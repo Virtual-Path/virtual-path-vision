@@ -434,7 +434,7 @@ Grab the latest self-contained package from [Releases](../../releases/latest):
 2. Extract it to any folder
 3. Run `VirtualPathVision.exe`
 
-> **Competition note:** the current `v3.1.1` release predates the Surface Defect mode and the OpenCV AI Competition pipeline. For the competition submission, build from source (below) or use the video/artifacts linked from the Devpost page.
+> **Competition note:** `v3.2.0` is the first release that includes the Surface Defect mode and the OpenCV AI Competition pipeline. The older `v3.1.1` release predates both.
 
 ### Build from source
 

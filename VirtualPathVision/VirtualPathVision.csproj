@@ -17,7 +17,7 @@
     <SelfContained>false</SelfContained>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.1.1</Version>
+    <Version>3.2.0</Version>
     <Product>Virtual Path Vision</Product>
     <Company>xianshi3 and contributors</Company>
     <Copyright>Copyright (C) 2026 xianshi3 and contributors</Copyright>
