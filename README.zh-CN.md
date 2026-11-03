@@ -423,6 +423,8 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 2. 解压到任意目录
 3. 运行 `VirtualPathVision.exe`
 
+> **比赛说明：** 当前 `v3.1.1` release 早于 Surface Defect 模式和 OpenCV AI Competition 流水线。参赛版本请从源码构建（见下）。
+
 ### 从源码构建
 
 ```bash

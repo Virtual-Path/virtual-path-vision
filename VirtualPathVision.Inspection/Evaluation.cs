@@ -29,19 +29,19 @@ public sealed record EvaluationReport(
     public string ToMarkdown()
     {
         var sb = new StringBuilder();
-        sb.AppendLine("| 指标 | 数值 |");
+        sb.AppendLine("| Metric | Value |");
         sb.AppendLine("|---|---|");
-        sb.AppendLine($"| 样本数 | {Total} |");
+        sb.AppendLine($"| Samples | {Total} |");
         sb.AppendLine($"| Precision | {Precision:P2} |");
         sb.AppendLine($"| Recall | {Recall:P2} |");
         sb.AppendLine($"| F1 | {F1:P2} |");
-        sb.AppendLine($"| 图像级准确率 | {Accuracy:P2} |");
-        sb.AppendLine($"| 缺陷分类准确率（TP 内） | {ClassAccuracy:P2} |");
-        sb.AppendLine($"| 定位平均 IoU | {MeanIou:F3} |");
-        sb.AppendLine($"| 单帧延迟 p50 / p95 | {LatencyP50Ms:F2} ms / {LatencyP95Ms:F2} ms |");
-        sb.AppendLine($"| 吞吐 | {ThroughputFps:F1} FPS |");
+        sb.AppendLine($"| Image-level accuracy | {Accuracy:P2} |");
+        sb.AppendLine($"| Defect-class accuracy (within true positives) | {ClassAccuracy:P2} |");
+        sb.AppendLine($"| Mean localization IoU | {MeanIou:F3} |");
+        sb.AppendLine($"| Per-frame latency p50 / p95 | {LatencyP50Ms:F2} ms / {LatencyP95Ms:F2} ms |");
+        sb.AppendLine($"| Throughput | {ThroughputFps:F1} FPS |");
         sb.AppendLine();
-        sb.AppendLine("| 类别 | 样本 | 检出 | 召回 |");
+        sb.AppendLine("| Class | Samples | Detected | Recall |");
         sb.AppendLine("|---|---|---|---|");
         foreach (var (name, stat) in PerClass)
             sb.AppendLine($"| {name} | {stat.Total} | {stat.Detected} | {stat.Recall:P2} |");

@@ -25,3 +25,6 @@ jobs:
 
       - name: Build (Release)
         run: dotnet build VirtualPathVision.sln -c Release --no-restore
+
+      - name: Tests
+        run: dotnet run --project VirtualPathVision.Tests/VirtualPathVision.Tests.csproj -c Release --no-build

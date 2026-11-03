@@ -2,7 +2,7 @@
 
 ## File
 
-- Video: `C:\Users\Reality\Videos\VirtualPathVision-Demo-2026.mp4` (local, not committed)
+- Video: `%USERPROFILE%\Videos\VirtualPathVision-Demo-2026.mp4` (local, not committed)
 - Duration: **1:26**
 - Format: 1920×1080, 30 fps, H.264, AAC mono
 - Thumbnail: `docs/competition/youtube-thumbnail.jpg` (1280×720)
@@ -59,7 +59,7 @@ AWS note: the repository includes a CloudFormation template and a dry-run receip
 ## Upload checklist
 
 1. Open YouTube Studio → **Create** → **Upload videos**.
-2. Select `C:\Users\Reality\Videos\VirtualPathVision-Demo-2026.mp4`.
+2. Select `%USERPROFILE%\Videos\VirtualPathVision-Demo-2026.mp4`.
 3. Paste the title and description above; add the tags.
 4. Set visibility to **Unlisted**; select **Not made for kids**.
 5. Upload `docs/competition/youtube-thumbnail.jpg` as the thumbnail.

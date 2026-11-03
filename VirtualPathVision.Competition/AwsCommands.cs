@@ -72,7 +72,7 @@ public static class AwsCommands
                 topic,
                 evidenceCount = evidence.Length,
                 reason = dryRun && string.IsNullOrWhiteSpace(bucket)
-                    ? "VPV_S3_BUCKET 未配置"
+                    ? "VPV_S3_BUCKET is not configured"
                     : "--dry-run"
             });
 
