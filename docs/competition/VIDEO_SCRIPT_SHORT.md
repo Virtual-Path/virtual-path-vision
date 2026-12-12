@@ -1,5 +1,7 @@
 # Short demo video script (≈ 1:20)
 
+> **Archive note:** this is a recording plan, not the final transcript. The submitted demo is 1:26; see VIDEO_TRANSCRIPT_EN.md.
+
 Use this if there is no time for the full 4:55 script. Record at 1080p30, English UI, one clean take. Upload to YouTube as **Unlisted** and paste the watch URL into Devpost.
 
 ## 0:00–0:10 · What it is

@@ -1,5 +1,7 @@
 # Video script (≤ 5:00)
 
+> **Archive note:** this is a recording plan, not the final transcript. The submitted demo is 1:26; see `VIDEO_TRANSCRIPT_EN.md`.
+
 Target length **4:55**. English narration, English UI, 1920×1080, 30 fps. Record with OBS; use a clean desktop (no unrelated windows, no personal notifications). Mouse out of the frame before each capture.
 
 The goal is not to show every feature. It is to make three things undeniable:
