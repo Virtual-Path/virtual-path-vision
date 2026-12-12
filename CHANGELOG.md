@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-12
+
+### Security
+- Updated the bundled `System.Text.Json` to 10.0.16, fixing CVE-2026-128145 and
+  CVE-2026-136570 (GHSA-jhxf-6qff-p2jg / GHSA-mr7c-36pq-2g89).
+
+## [3.2.0] - 2026-11-03
+
 ### Added
+- **Surface Defect mode** — OpenCV 5 two-scale scratch / spot / stain detection,
+  NG evidence PNGs, and a stabilised production-line verdict.
+- **OpenCV AI Competition pipeline** — synthetic 800-part benchmark, agentic
+  re-inspection, JSONL tool traces, and reproducible evidence artifacts.
+- **VirtualPath-Core virtual camera** — MJPEG `/cam1` support from the companion
+  headless 3D engine.
+- **AWS evidence path** — S3, Lambda, CloudWatch, SNS, and a CloudFormation
+  template; the included receipt is dry-run only.
 - **Production-line card** (`Industrial` panel): pass/fail counters, yield figure and bar, plus
   controls for the orchestration layer — enable switch, stable-frame count, inspection ROI,
   MES gateway URL and JWT. The card is **off by default**: it counts and reports to MES, both of
@@ -28,7 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missing leading slash is added — `cam1` and `/cam1` mean the same thing.
 - **Regression tests for shutdown** (`VirtualPathVision.Tests`): a deterministic check that
   `StopCapture` does not re-acquire the component lock after its wait, plus a Dispose-idempotency
-  check. 83 assertions total.
+  check. The suite later grew to 117 assertions with the inspection/agent tests.
+
+### Security
+- Updated `Microsoft.Data.Sqlite` to 8.0.33 / `SQLitePCLRaw` 2.1.13, fixing
+  GHSA-2m69-gcr7-jv3q.
 
 ### Fixed
 - **Closing the app with a camera open could hang forever.** `VideoCaptureComponent.StopCapture()`
@@ -151,7 +171,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Real-time i18n (Chinese / English) and GitHub-dark UI.
 - Video recording, screenshots and network camera (IP Webcam) support.
 
-[Unreleased]: https://github.com/virtual-path/virtual-path-vision/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/virtual-path/virtual-path-vision/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/virtual-path/virtual-path-vision/compare/v3.2.0...v3.2.1
+[3.2.0]: https://github.com/virtual-path/virtual-path-vision/compare/v3.1.1...v3.2.0
 [3.1.1]: https://github.com/virtual-path/virtual-path-vision/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/virtual-path/virtual-path-vision/compare/v2.3.0...v3.1.0
 [2.3.0]: https://github.com/virtual-path/virtual-path-vision/releases/tag/v2.3.0

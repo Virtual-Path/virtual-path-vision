@@ -20,4 +20,4 @@ Optional fifth image:
   Caption: `Surface Defect configuration: sensitivity 0.60, NG evidence enabled, and the live processing result.`  
   The lower half of this screenshot is mostly empty; use it only if you want a UI-settings image in the gallery.
 
-Do not use the v3.1.1 release binary for this submission: it predates the Surface Defect mode.
+Use the v3.2.1 release or build from source for this submission. The v3.1.1 binary predates the Surface Defect mode.

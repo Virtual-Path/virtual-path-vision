@@ -1,20 +1,29 @@
-# AWS 侧部署与验证
+# AWS evidence path — deployment and verification
 
-这条链路只做三件事，避免把竞赛变成"堆云服务"：
+This path is optional for local development and required only when you want to
+run the cloud evidence pipeline:
 
-1. **S3 证据湖**：每次运行把标注后的证据图、`evaluation.json`、`agent-summary.json` 上传到版本化、服务端加密的桶；
-2. **Lambda 聚合**：`vpv-defect-aggregator` 汇总本次运行的放行/剔除/隔离/升级数量，写入 CloudWatch 指标；
-3. **SNS 复核通知**：出现隔离或升级样本时通知质量负责人。
+1. **S3 evidence lake** — uploads annotated evidence images,
+   `evaluation.json` and `agent-summary.json` to a versioned bucket with
+   server-side encryption.
+2. **Lambda aggregation** — `vpv-defect-aggregator` receives the batch summary,
+   counts pass/reject/quarantine/escalate outcomes, and writes CloudWatch
+   metrics.
+3. **SNS review alerts** — notifies the quality owner when a run contains
+   quarantine or escalation cases.
 
-边缘端（本仓库的 WPF 程序与竞赛流水线）负责 OpenCV 5 检测与动作决策，AWS 只承担留存、聚合与通知。
+The edge side does the inspection: the WPF app and competition CLI run
+OpenCV 5 detection and the action policy locally. AWS only stores evidence,
+aggregates results, and sends notifications.
 
-## 1. 前置条件
+## 1. Prerequisites
 
-- AWS CLI v2，且已完成 `aws configure` / SSO 登录（`aws sts get-caller-identity` 能返回账号）。
-- 权限：创建 S3、SNS、Lambda、IAM 角色、CloudWatch 指标。
-- 区域建议与产线就近，例如 `ap-northeast-1`。
+- AWS CLI v2, configured with `aws configure` or SSO; verify with
+  `aws sts get-caller-identity`.
+- Permissions for S3, SNS, Lambda, IAM roles and CloudWatch metrics.
+- The examples below use `ap-northeast-1`; change the region if needed.
 
-## 2. 一键部署
+## 2. Deploy the stack
 
 ```powershell
 aws cloudformation deploy `
@@ -24,9 +33,9 @@ aws cloudformation deploy `
   --parameter-overrides AlertEmail=quality@example.com
 ```
 
-`AlertEmail` 可省略；省略时不会创建邮件订阅。
+`AlertEmail` is optional. If omitted, no email subscription is created.
 
-查看输出：
+Read the stack outputs:
 
 ```powershell
 aws cloudformation describe-stacks `
@@ -34,63 +43,72 @@ aws cloudformation describe-stacks `
   --query "Stacks[0].Outputs" --output table
 ```
 
-会得到 `BucketName`、`TopicArn`、`FunctionName`。
+Use the resulting `BucketName`, `TopicArn` and `FunctionName`.
 
-> 订阅是双重确认（double opt-in）：第一次部署后，收件人会收到 "AWS Notification - Subscription Confirmation" 邮件，必须点确认，SNS 才会真正投递。
+> **SNS double opt-in:** the first deployment sends an
+> "AWS Notification - Subscription Confirmation" email to the alert address.
+> SNS will not deliver notifications until the subscription is confirmed.
 
-## 3. 配置边缘端
+## 3. Configure the edge process
 
 ```powershell
-$env:AWS_REGION            = "ap-northeast-1"
-$env:VPV_S3_BUCKET         = "<BucketName 输出>"
-$env:VPV_LAMBDA_FUNCTION   = "<FunctionName 输出>"
-$env:VPV_SNS_TOPIC         = "<TopicArn 输出>"
+$env:AWS_REGION           = "ap-northeast-1"
+$env:VPV_S3_BUCKET        = "<BucketName output>"
+$env:VPV_LAMBDA_FUNCTION  = "<FunctionName output>"
+$env:VPV_SNS_TOPIC        = "<TopicArn output>"
 ```
 
-凭据使用 AWS SDK 默认链（环境变量、`~/.aws`、SSO、实例角色均可），程序里不落任何密钥。
+Credentials use the AWS SDK default chain (environment variables, `~/.aws`,
+SSO, or an instance role). No keys are written into this repository.
 
-## 4. 跑通并验证
+## 4. End-to-end verification
 
 ```powershell
-# 1) 本地全流程（数据集 → 评测 → 代理闭环 → dry-run）
+# 1) Full local pipeline: dataset -> evaluation -> agent loop -> dry-run AWS
 dotnet run --project VirtualPathVision.Competition -- all
 
-# 2) 真实上传 + 调用 Lambda + 按需发 SNS
+# 2) Real upload + Lambda invoke + optional SNS
 dotnet run --project VirtualPathVision.Competition -- aws
 ```
 
-验收点（缺一不可）：
+Acceptance checks (all required):
 
 ```powershell
-# 桶里能看到本次 runId 前缀下的对象
+# Bucket contains objects under the runId prefix
 aws s3 ls "s3://$env:VPV_S3_BUCKET/detections/" --recursive | Select-Object -Last 10
 
-# Lambda 返回聚合结果（Competition 的控制台也会打印）
+# Lambda returns an aggregation result (also printed by the competition console)
 aws lambda invoke `
   --function-name $env:VPV_LAMBDA_FUNCTION `
   --payload '{"runId":"smoke","agent":{"byAction":{"Pass":10,"Reject":2}}}' `
   out.json ; Get-Content out.json
 
-# CloudWatch 指标已产生
+# CloudWatch metrics were published
 aws cloudwatch list-metrics --namespace "VPV/Inspection"
 
-# 如需手工发一条通知
+# Optional: send one manual notification
 aws sns publish --topic-arn $env:VPV_SNS_TOPIC `
   --subject "VPV smoke test" --message "pipeline ok"
 ```
 
-`artifacts/aws-receipt.json` 会记录 `mode`、上传对象清单、Lambda 返回值和 `snsMessageId`，这是提交材料里的云端证据。
+`artifacts/aws-receipt.json` records `mode`, the uploaded object list, the
+Lambda response and `snsMessageId` after a live run. That receipt is the
+machine-readable evidence to attach to a submission.
 
-## 5. 没有凭据时
+## 5. Without credentials
 
-`aws` 命令在未配置 `VPV_S3_BUCKET` 或显式加 `--dry-run` 时不会发起任何网络请求，只输出计划和 `mode: dry-run` 的回执。这样可以先在本机把整条流水线跑通，再补云端证据。
+If `VPV_S3_BUCKET` is not configured, or `--dry-run` is passed, the `aws`
+command makes no network calls. It prints the plan and writes a receipt with
+`mode: dry-run`, so the full local pipeline can be reproduced without an AWS
+account. Do not describe this receipt as a live deployment.
 
-## 6. 清理
+## 6. Cleanup
 
 ```powershell
-# 桶是版本化的，先清空所有版本
+# Remove the bucket version history and the stack
 aws s3 rm "s3://$env:VPV_S3_BUCKET" --recursive
 aws cloudformation delete-stack --stack-name vpv-inspection
 ```
 
-生命周期规则会在 90 天后自动过期证据对象，非当前版本保留 30 天。
+The template's lifecycle policy expires evidence objects after 90 days, and
+non-current versions after 30 days.

@@ -3,14 +3,11 @@
 Thanks for your interest in improving **Virtual Path Vision**! This document describes how to
 report issues, propose features, and submit pull requests.
 
-> 感谢你参与 **Virtual Path Vision** 的开发！本文说明如何反馈问题、提出功能建议与提交代码。
-
 ---
 
 ## Code of Conduct
 
 By participating you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
-参与本项目即表示你同意遵守[行为准则](CODE_OF_CONDUCT.md)。
 
 ---
 
@@ -59,8 +56,6 @@ It prints one line per assertion and exits non-zero on failure. Coverage is desc
 
 ---
 
----
-
 ## Project Conventions
 
 - **Language** – C# with `<Nullable>enable</Nullable>`; keep the existing file-scoped namespace style.
@@ -85,8 +80,6 @@ It prints one line per assertion and exits non-zero on failure. Coverage is desc
   take everything it needs *before* waiting and to never touch `_lock` afterwards.
 - **Do not release native handles while the loop may still be using them.** `capture.Release()`
   and `Mat.Dispose()` must happen after the capture loop has exited, not after a fixed timeout.
-
----
 
 ---
 

@@ -351,9 +351,9 @@ Artifacts:
 | `artifacts/evidence/*.jpg` | stratified annotated evidence (12 images) |
 | `artifacts/aws-receipt.json` | dry-run or live AWS receipt |
 
-Pinned dependencies: `OpenCvSharp5 5.0.0.20260905`, `AWSSDK.S3 4.0.103.1`, `AWSSDK.Lambda`, `AWSSDK.SimpleNotificationService`; .NET 8.
+Pinned dependencies: `OpenCvSharp5 5.0.0.20260905`, `AWSSDK.S3 4.0.103.1`, `AWSSDK.Lambda`, `AWSSDK.SimpleNotificationService`, `Microsoft.Data.Sqlite 8.0.33`, `SQLitePCLRaw 2.1.13`, `System.Text.Json 10.0.16`; .NET 8.
 
-A recorded run is committed under [`results/`](results/) — evaluation, sweep, the full 800-part trace, the actuator log and the AWS dry-run receipt — so the numbers above can be inspected without running the pipeline.
+A recorded run is committed under [`artifacts/`](../../artifacts/) — evaluation, sweep, the full 800-part trace, the actuator log and the AWS dry-run receipt — so the numbers above can be inspected without running the pipeline.
 
 ---
 
