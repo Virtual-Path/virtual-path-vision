@@ -424,6 +424,8 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 3. 运行 `VirtualPathVision.exe`
 
 > **比赛说明：** `v3.2.0` 是第一个包含 Surface Defect 模式和 OpenCV AI Competition 流水线的版本；旧的 `v3.1.1` 早于这两项功能。
+>
+> `v3.2.1` 是安全补丁：将内置的 `System.Text.Json` 更新到 10.0.16（CVE-2026-128145 / CVE-2026-136570）。
 
 ### 从源码构建
 

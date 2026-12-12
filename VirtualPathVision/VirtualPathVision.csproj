@@ -17,7 +17,7 @@
     <SelfContained>false</SelfContained>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.2.0</Version>
+    <Version>3.2.1</Version>
     <Product>Virtual Path Vision</Product>
     <Company>xianshi3 and contributors</Company>
     <Copyright>Copyright (C) 2026 xianshi3 and contributors</Copyright>
@@ -36,6 +36,7 @@
     <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.0.0.20260905" />
     <PackageReference Include="OpenCvSharp5.WpfExtensions" Version="5.0.0.20260905" />
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="AWSSDK.S3" Version="4.0.103.1" />
     <PackageReference Include="AWSSDK.Lambda" Version="4.0.108" />

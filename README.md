@@ -435,6 +435,8 @@ Grab the latest self-contained package from [Releases](../../releases/latest):
 3. Run `VirtualPathVision.exe`
 
 > **Competition note:** `v3.2.0` is the first release that includes the Surface Defect mode and the OpenCV AI Competition pipeline. The older `v3.1.1` release predates both.
+>
+> `v3.2.1` is a security patch: it updates the bundled `System.Text.Json` to 10.0.16 (CVE-2026-128145 / CVE-2026-136570).
 
 ### Build from source
 
