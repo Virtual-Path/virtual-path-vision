@@ -654,8 +654,8 @@
         <!-- PLC recipe / alarm / handshake -->
         <Border x:Name="PlcCard"
                 Style="{StaticResource GlassPanel}"
-                Padding="20"
-                Margin="0,12,0,0">
+                Padding="24"
+                Margin="0,16,0,0">
             <StackPanel>
                 <Grid Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
@@ -684,6 +684,10 @@
                                Foreground="{DynamicResource TextMutedBrush}"
                                VerticalAlignment="Center" />
                 </Grid>
+
+                <Border Height="1"
+                        Background="{DynamicResource GlassBorderBrush}"
+                        Margin="0,0,0,16" />
 
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -790,22 +794,30 @@
                             HorizontalAlignment="Left" />
                 </Grid>
 
-                <TextBlock x:Name="PlcResultText"
-                           Text="Ready"
-                           FontSize="13"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,4" />
-                <TextBlock x:Name="PlcAlarmText"
-                           Text="Alarms: --"
-                           FontSize="13"
-                           Foreground="{DynamicResource TextMutedBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,4" />
-                <TextBlock x:Name="PlcHeartbeatText"
-                           Text="Heartbeat: --"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextMutedBrush}" />
+                <Border Background="{DynamicResource InsetBrush}"
+                        CornerRadius="{StaticResource CornerMd}"
+                        BorderBrush="{DynamicResource GlassBorderBrush}"
+                        BorderThickness="1"
+                        Padding="12">
+                    <StackPanel>
+                        <TextBlock x:Name="PlcResultText"
+                                   Text="Ready"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,4" />
+                        <TextBlock x:Name="PlcAlarmText"
+                                   Text="Alarms: --"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,4" />
+                        <TextBlock x:Name="PlcHeartbeatText"
+                                   Text="Heartbeat: --"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Border>
         </StackPanel>
