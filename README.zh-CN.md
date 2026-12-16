@@ -49,7 +49,7 @@
 - **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）
 - **AWS 云服务** – S3 截图上传、IoT Core 遥测、Lambda 调用
 - **工业互联** – Modbus TCP、OPC UA、串口 / TCP 条码枪与报工导出
-- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7/Modbus RTU 适配器待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
+- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 适配器已包含；Modbus RTU 适配器与 UI 待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
 - **自适应布局** – 窄窗口自动堆叠；2K/4K 屏清晰（PerMonitorV2 DPI）
 - **图片分析** – 加载静态图片并应用完整处理流水线
 - **实时统计** – FPS、处理耗时、人脸/轮廓计数

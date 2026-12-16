@@ -1,8 +1,9 @@
 # PLC recipe / alarm handshake protocol
 
-This document describes the protocol-neutral PLC layer added under
-`VirtualPathVision/Industrial/Plc/`. It is implemented and tested against an
-in-memory PLC simulator; a real S7 or Modbus RTU adapter is the next step.
+This document describes the protocol-neutral PLC layer under
+`VirtualPathVision/Industrial/Plc/`. It includes an in-memory simulator and an
+S7.NetPlus adapter. Snap7 hardware integration, Modbus RTU, and the UI tab are
+the next steps.
 
 ## Memory layout (S7-style)
 
@@ -42,18 +43,22 @@ Constants are in `PlcMemoryMap`; the alarm code mapping is implemented by
 `ReadAlarms()` reads DB2 and returns the active alarm bits. `HeartbeatTick()`
 toggles `M10.4` at most once per configured heartbeat interval.
 
-## Abstraction
+## Abstraction and adapters
 
 `IPlcClient` exposes block reads/writes and memory-bit reads/writes, so the
-recipe controller does not depend on a vendor SDK. Current implementations:
+recipe controller does not depend on a vendor SDK.
 
 - `InMemoryPlcClient` — deterministic simulator (DB1/DB2/M10) with optional
   automatic handshake and NG simulation; used by tests and local demos.
+- `S7PlcClient` — S7.NetPlus (`S7netplus` 0.20.0) adapter for S7-1200/1500.
+  It shares the same DB1/DB2/M10 map. It compiles, but has not been tested
+  against real hardware or a Snap7 simulator yet.
 
-Planned adapters:
+Planned work:
 
-- S7 (S7.NetPlus or Sharp7) with Snap7 simulator on a development machine;
-- Modbus RTU via NModbus + SerialPort.
+- Snap7 local integration test for the existing S7 adapter;
+- Modbus RTU adapter via NModbus + SerialPort;
+- PLC UI tab.
 
 ## Tests
 
@@ -72,5 +77,5 @@ Run:
 dotnet run --project VirtualPathVision.Tests/VirtualPathVision.Tests.csproj
 ```
 
-Current status: **protocol layer + simulator + tests done; real S7/RTU adapter
-and UI tab are not yet implemented.**
+Current status: **protocol layer + simulator + S7.NetPlus adapter + tests done;
+real PLC/Snap7 integration, Modbus RTU, and the UI tab are not yet implemented.**

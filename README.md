@@ -49,7 +49,7 @@
 - **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled)
 - **AWS Cloud** – S3 screenshot upload, IoT Core telemetry and Lambda invocation
 - **Industrial Connectivity** – Modbus TCP, OPC UA, serial / TCP barcode scanners and work-report export
-- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7/Modbus RTU adapters next; see [protocol notes](docs/PLC_PROTOCOL.md))
+- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus adapter included; Modbus RTU adapter and UI next; see [protocol notes](docs/PLC_PROTOCOL.md))
 - **Responsive Layout** – panels adapt and stack on narrow windows; crisp on 2K/4K displays (PerMonitorV2 DPI)
 - **Image Analysis** – Load static images and apply the full processing pipeline
 - **Real-time Stats** – FPS counter, processing time, face/contour counts

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **PLC recipe/alarm foundation** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 request/ack/complete/NG handshake, heartbeat, in-memory PLC simulator, and 22 protocol tests (timeout/retry, NG no-retry, readback verification, alarm parsing). Real S7/Modbus RTU adapters and the UI tab are next.
+- **PLC recipe/alarm foundation** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 request/ack/complete/NG handshake, heartbeat, in-memory PLC simulator, and 22 protocol tests (timeout/retry, NG no-retry, readback verification, alarm parsing). The S7.NetPlus adapter is included; Modbus RTU, Snap7 local integration and the UI tab are next.
 
 ## [3.2.1] - 2026-12-12
 
