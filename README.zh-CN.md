@@ -49,6 +49,7 @@
 - **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）
 - **AWS 云服务** – S3 截图上传、IoT Core 遥测、Lambda 调用
 - **工业互联** – Modbus TCP、OPC UA、串口 / TCP 条码枪与报工导出
+- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7/Modbus RTU 适配器待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
 - **自适应布局** – 窄窗口自动堆叠；2K/4K 屏清晰（PerMonitorV2 DPI）
 - **图片分析** – 加载静态图片并应用完整处理流水线
 - **实时统计** – FPS、处理耗时、人脸/轮廓计数
@@ -332,7 +333,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（117 条断言）
+├── VirtualPathVision.Tests/         # 无界面回归测试（139 项断言，含 22 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   └── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检

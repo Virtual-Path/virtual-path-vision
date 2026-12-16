@@ -18,6 +18,7 @@
     <Compile Include="ProductionLineTests.cs" />
     <Compile Include="ShutdownDeadlockTests.cs" />
     <Compile Include="InspectionTests.cs" />
+    <Compile Include="PlcTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

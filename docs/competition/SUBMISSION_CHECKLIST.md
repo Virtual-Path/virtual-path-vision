@@ -51,7 +51,7 @@ Deadline: **2026-10-27 14:45 GMT+8** (= 2026-10-26 23:59 PT). Judging 10-27 → 
 ## What is already proven locally
 
 - `dotnet build VirtualPathVision.sln`: 0 warnings, 0 errors.
-- `VirtualPathVision.Tests`: 117 assertions (87 production-line + 30 inspection), 0 failures.
+- `VirtualPathVision.Tests`: 117 assertions at competition submission (87 production-line + 30 inspection); current HEAD also includes 22 PLC protocol checks (139 total), 0 failures.
 - 800-part evaluation: precision 100.00 %, recall 82.50 %, F1 90.41 %, p95 8.79 ms.
 - Agent loop: 514 pass / 240 reject / 45 quarantine / 1 escalate; 211 vision-driven re-inspections.
 - Desktop Surface Defect mode, live MJPEG: 0400 (scratch) → `NG Scratch 0.56` + evidence PNG; 0401 (scratch) → `NG Spot 0.38` (MJPEG re-encode; `0.41` in the PNG trace; documented class confusion).
