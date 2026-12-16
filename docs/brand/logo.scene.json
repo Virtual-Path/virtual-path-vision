@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "title": "logo",
+  "size": 512,
+  "palette": null,
+  "font": "inter-bold",
+  "background": null,
+  "elements": [
+    {
+      "id": "element-1",
+      "name": "Blade 1",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#1c1c1e",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 329.11 256 L 430.08 256 L 412.84 331.53 L 364.54 392.1 L 301.59 313.16 Z"
+    },
+    {
+      "id": "element-2",
+      "name": "Blade 2",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0a84ff",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 301.59 313.16 L 364.54 392.1 L 294.74 425.72 L 217.26 425.72 L 239.73 327.28 Z"
+    },
+    {
+      "id": "element-3",
+      "name": "Blade 3",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#1c1c1e",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 239.73 327.28 L 217.26 425.72 L 147.46 392.1 L 99.16 331.53 L 190.13 287.72 Z"
+    },
+    {
+      "id": "element-4",
+      "name": "Blade 4",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#1c1c1e",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 190.13 287.72 L 99.16 331.53 L 81.92 256 L 99.16 180.47 L 190.13 224.28 Z"
+    },
+    {
+      "id": "element-5",
+      "name": "Blade 5",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0a84ff",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 190.13 224.28 L 99.16 180.47 L 147.46 119.9 L 217.26 86.28 L 239.73 184.72 Z"
+    },
+    {
+      "id": "element-6",
+      "name": "Blade 6",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#1c1c1e",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 239.73 184.72 L 217.26 86.28 L 294.74 86.28 L 364.54 119.9 L 301.59 198.84 Z"
+    },
+    {
+      "id": "element-7",
+      "name": "Blade 7",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#1c1c1e",
+      "strokeWidth": 2,
+      "type": "path",
+      "d": "M 301.59 198.84 L 364.54 119.9 L 412.84 180.47 L 430.08 256 L 329.11 256 Z"
+    },
+    {
+      "id": "element-8",
+      "name": "Lens core",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#1c1c1e",
+      "strokeWidth": 2,
+      "type": "circle",
+      "cx": 256,
+      "cy": 256,
+      "r": 52.22
+    }
+  ]
+}

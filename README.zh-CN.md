@@ -2,6 +2,13 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg"/>
+    <img src="docs/brand/wordmark.svg" alt="Virtual Path Vision" width="360"/>
+  </picture>
+</p>
+
 <h1 align="center">Virtual Path Vision</h1>
 
 <p align="center">
@@ -49,8 +56,8 @@
 - **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）
 - **AWS 云服务** – S3 截图上传、IoT Core 遥测、Lambda 调用
 - **工业互联** – Modbus TCP、OPC UA、串口 / TCP 条码枪与报工导出
-- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 与 Modbus RTU 适配器、Industrial 页 PLC 卡片已包含；Snap7 本地联调与 UI 本地化待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
-- **3D 视觉** — 深度图转点云、可交互 3D 点云视图（旋转/缩放/平移）、局部 ROI 提取、体素降采样、统计滤波去离群点、欧氏连通域聚类、RANSAC 平面拟合、PCA + ICP 配准、Delaunay 三角化与带位姿精化的 3D 表面匹配（见 [3D 视觉说明](docs/3D_VISION.md)）
+- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 与 Modbus RTU 适配器、Industrial 页 PLC 卡片已包含；Snap7 本地联调待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
+- **3D 视觉** — 从 Virtual-Path-Core（`/cam1/depth`、`/cam1/rgb`、`/cam1/intrinsics`）或本地文件获取彩色/深度数据；可拾取点的交互式 3D 点云视图；带畸变校正的深度图转点云；包围盒/球体/位姿 ROI；中值/双边深度滤波、体素降采样、统计/半径离群点滤波；欧氏连通域聚类与单簇选择；RANSAC/多平面拟合、点到平面距离统计与平面坐标系；主成分/特征粗配准 + 点到点/点到面 ICP、多视角配准与融合；Delaunay/深度网格/Surface Nets 隐式重建、网格平滑、补洞与 OBJ/STL 导出；PLY 导出；多模板 3D 表面匹配、模型存取（`.sm3d`）与 ICP 精化。见 [3D 视觉说明](docs/3D_VISION.md)
 - **自适应布局** – 窄窗口自动堆叠；2K/4K 屏清晰（PerMonitorV2 DPI）
 - **图片分析** – 加载静态图片并应用完整处理流水线
 - **实时统计** – FPS、处理耗时、人脸/轮廓计数
@@ -336,7 +343,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（139 项断言，含 22 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（194 项断言，含 22 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   └── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检

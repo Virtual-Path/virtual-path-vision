@@ -748,4 +748,70 @@
   <data name="Nav3D" xml:space="preserve">
     <value>3D</value>
   </data>
+  <data name="PlcSectionTitle" xml:space="preserve">
+    <value>PLC 配方与报警</value>
+  </data>
+  <data name="PlcProtocol" xml:space="preserve">
+    <value>协议</value>
+  </data>
+  <data name="PlcSimulator" xml:space="preserve">
+    <value>内存仿真器</value>
+  </data>
+  <data name="PlcIp" xml:space="preserve">
+    <value>PLC IP</value>
+  </data>
+  <data name="PlcPort" xml:space="preserve">
+    <value>端口</value>
+  </data>
+  <data name="PlcRack" xml:space="preserve">
+    <value>机架</value>
+  </data>
+  <data name="PlcSlot" xml:space="preserve">
+    <value>槽位</value>
+  </data>
+  <data name="PlcRecipeId" xml:space="preserve">
+    <value>配方 ID</value>
+  </data>
+  <data name="PlcVersion" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="PlcParameters" xml:space="preserve">
+    <value>参数（14 个字）</value>
+  </data>
+  <data name="PlcDownload" xml:space="preserve">
+    <value>下发配方</value>
+  </data>
+  <data name="PlcReadBack" xml:space="preserve">
+    <value>回读</value>
+  </data>
+  <data name="PlcReadAlarms" xml:space="preserve">
+    <value>读取报警</value>
+  </data>
+  <data name="PlcHeartbeat" xml:space="preserve">
+    <value>心跳触发</value>
+  </data>
+  <data name="PlcSimulateNg" xml:space="preserve">
+    <value>模拟 NG（仿真器）</value>
+  </data>
+  <data name="PlcSeedAlarm" xml:space="preserve">
+    <value>写入测试报警</value>
+  </data>
+  <data name="PlcComPort" xml:space="preserve">
+    <value>串口</value>
+  </data>
+  <data name="PlcBaud" xml:space="preserve">
+    <value>波特率</value>
+  </data>
+  <data name="PlcUnitId" xml:space="preserve">
+    <value>从站地址</value>
+  </data>
+  <data name="PlcParity" xml:space="preserve">
+    <value>校验位</value>
+  </data>
+  <data name="PlcS7" xml:space="preserve">
+    <value>S7 (S7.NetPlus)</value>
+  </data>
+  <data name="PlcRtu" xml:space="preserve">
+    <value>Modbus RTU</value>
+  </data>
 </root>

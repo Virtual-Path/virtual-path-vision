@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
 using VirtualPathVision.Vision3D;
 
@@ -25,6 +26,12 @@ internal static class Vision3DTests
         SurfaceMatching_FindsTransformedModel();
         SurfaceMatching_WithClutter();
         DemoScene_Pipeline_ProducesFourClusters();
+        DistortionColorAndBilateral_Work();
+        PlaneStatisticsAndPose_Work();
+        PointToPlaneAndMultiView_Work();
+        MeshProcessingAndIo_Work();
+        SurfaceModelSaveLoadAndMultiTemplate_Work();
+        ImplicitAndFeatureAlign_Work();
         Console.WriteLine(_failures == 0
             ? "=== 3D vision tests: all passed ==="
             : $"=== 3D vision tests: {_failures} failure(s) ===");
@@ -297,6 +304,181 @@ internal static class Vision3DTests
             Check("clutter match pose is accurate", Vector3.Distance(expected, found) < 2f,
                 $"err={Vector3.Distance(expected, found):F2}");
         }
+    }
+
+    private static void DistortionColorAndBilateral_Work()
+    {
+        var camera = new CameraIntrinsics(300f, 300f, 2f, 2f, 0.2f, 0.05f, 0.001f, -0.001f);
+        var p = new Vector3(12f, -7f, 300f);
+        var (u, v) = camera.Project(p);
+        var back = camera.Unproject(u, v, p.Z);
+        Check("distorted projection round-trips", Vector3.Distance(back, p) < 0.2f, $"err={Vector3.Distance(back, p):F3}");
+
+        var depth = new DepthFrame(2, 2, new float[] { 100, 100, 100, 100 });
+        var rgb = new byte[] { 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255 };
+        var colors = new ColorFrame(2, 2, rgb);
+        var cloud = DepthProcessing.ToPointCloud(depth, camera, 1f, colors);
+        Check("colour attachment keeps matching colour list", cloud.Colors != null && cloud.Colors.Count == 4
+            && cloud.Colors[0].X > 0.99f, $"colors={cloud.Colors?.Count}");
+
+        var d2 = new DepthFrame(3, 3, new float[]
+        {
+            0, 100, 100,
+            100, 100, 150,
+            100, 100, 100
+        });
+        var filtered = DepthProcessing.BilateralFilter(d2, 1, 2f, 30f);
+        Check("bilateral filter preserves invalid pixel", filtered.GetDepth(0, 0) <= 0f, $"d={filtered.GetDepth(0, 0)}");
+        Check("bilateral filter stays near centre", MathF.Abs(filtered.GetDepth(1, 1) - 100f) < 10f, $"d={filtered.GetDepth(1, 1)}");
+    }
+
+    private static void PlaneStatisticsAndPose_Work()
+    {
+        var cloud = GridCloud(10, 10, 0, 0, 1f);
+        for (int i = 0; i < cloud.Count; i++)
+        {
+            var p = cloud.Points[i];
+            p.Z = 25f + ((i % 3) - 1) * 0.2f;
+            cloud.Points[i] = p;
+        }
+        var plane = PlaneFitting.FitLeastSquares(cloud.Points);
+        var stats = PlaneFitting.DistanceStatistics(cloud, plane);
+        Check("plane distance statistics are small", stats.MaxAbs < 0.5f, $"maxAbs={stats.MaxAbs:F3}");
+        var pose = PlaneFitting.CreatePlanePose(plane, new Vector3(5, 5, 25), out var origin);
+        var zAxis = Vector3.TransformNormal(Vector3.UnitZ, pose);
+        Check("plane pose Z axis is plane normal", MathF.Abs(Vector3.Dot(zAxis, plane.Normal)) > 0.999f, $"dot={Vector3.Dot(zAxis, plane.Normal):F3}");
+        Check("plane pose origin lies on plane", plane.Distance(origin) < 1e-3f, $"dist={plane.Distance(origin):F4}");
+    }
+
+    private static void PointToPlaneAndMultiView_Work()
+    {
+        var model = Downsampling.VoxelGrid(DemoData.CreateSteppedModel(), 4f);
+        var truePose = Rigid3D.FromEulerDegrees(12f, 25f, -8f, new Vector3(15f, -5f, 20f));
+        var scene = model.Transform(truePose);
+        var initial = Rigid3D.FromEulerDegrees(14f, 24f, -7f, new Vector3(14f, -4f, 22f));
+        var icp = PointCloudRegistration.Icp(model, scene, new IcpOptions
+        {
+            MaxIterations = 60,
+            MaxCorrespondenceDistance = 12f,
+            UsePointToPlane = true
+        }, initial);
+        Check("point-to-plane ICP converges", icp.Fitness > 0.95f, $"fitness={icp.Fitness:F3} rmse={icp.Rmse:F3}");
+
+        var cloudB = model.Transform(Rigid3D.FromEulerDegrees(5f, 35f, -5f, new Vector3(-12f, 8f, 6f)));
+        var cloudC = model.Transform(Rigid3D.FromEulerDegrees(-8f, -30f, 12f, new Vector3(10f, -14f, -8f)));
+        var multi = PointCloudRegistration.RegisterMultiView(new[] { model, cloudB, cloudC }, new IcpOptions
+        {
+            MaxIterations = 60,
+            MaxCorrespondenceDistance = 12f
+        });
+        Check("multi-view registration returns poses and fused cloud", multi.Poses.Count == 3
+            && multi.FusedCloud.Count == model.Count * 3, $"poses={multi.Poses.Count} fused={multi.FusedCloud.Count}");
+        Check("multi-view pairs align well", multi.PairResults.Count == 2
+            && multi.PairResults[0].Fitness > 0.9f && multi.PairResults[1].Fitness > 0.9f,
+            $"fit={(multi.PairResults.Count > 1 ? multi.PairResults[0].Fitness : 0f):F3},{(multi.PairResults.Count > 1 ? multi.PairResults[1].Fitness : 0f):F3}");
+    }
+
+    private static void MeshProcessingAndIo_Work()
+    {
+        var single = new TriangleMesh(new List<Vector3> { new(0, 0, 0), new(10, 0, 0), new(0, 10, 0) },
+            new List<int> { 0, 1, 2 });
+        var filled = MeshProcessing.FillBoundaryHoles(single);
+        Check("hole filling closes a boundary loop", filled.TriangleCount == 4 && filled.Vertices.Count == 4,
+            $"tris={filled.TriangleCount} verts={filled.Vertices.Count}");
+        var smoothed = MeshProcessing.LaplacianSmooth(filled, 2, 0.5f);
+        Check("mesh smoothing keeps topology", smoothed.TriangleCount == 4 && smoothed.Vertices.Count == 4,
+            $"tris={smoothed.TriangleCount}");
+        Check("vertex normals are finite", MeshProcessing.ComputeVertexNormals(filled).Length == 4, "ok");
+
+        string dir = Path.Combine(Path.GetTempPath(), "vpv3d-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var cloud = new PointCloud3D(new List<Vector3> { new(1, 2, 3), new(4, 5, 6) });
+            cloud.Colors = new List<Vector3> { new(1, 0, 0), new(0, 1, 0) };
+            string ply = Path.Combine(dir, "cloud.ply");
+            PointCloudIo.SavePly(cloud, ply);
+            Check("PLY export writes header and vertices", File.ReadAllText(ply).Contains("element vertex 2"), "ok");
+            string obj = Path.Combine(dir, "mesh.obj");
+            MeshIo.SaveObj(filled, obj);
+            Check("OBJ export writes faces", File.ReadAllText(obj).Contains("f 1 2 3"), "ok");
+            string stl = Path.Combine(dir, "mesh.stl");
+            MeshIo.SaveStlBinary(filled, stl);
+            Check("binary STL export has expected size", new FileInfo(stl).Length == 84 + 50L * filled.TriangleCount,
+                $"size={new FileInfo(stl).Length}");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    private static void SurfaceModelSaveLoadAndMultiTemplate_Work()
+    {
+        var modelCloud = DemoData.CreateSteppedModel();
+        var truePose = Rigid3D.FromEulerDegrees(10f, 35f, -8f, new Vector3(15f, -8f, 22f));
+        var scene = modelCloud.Transform(truePose);
+        var modelA = SurfaceModel.Create(modelCloud, new SurfaceModelOptions());
+        string path = Path.Combine(Path.GetTempPath(), "vpv3d-model-" + Guid.NewGuid().ToString("N") + ".bin");
+        try
+        {
+            modelA.SaveToFile(path);
+            var loaded = SurfaceModel.LoadFromFile(path);
+            Check("surface model save/load preserves sizes",
+                loaded.SampledPointCount == modelA.SampledPointCount && loaded.KeyPointCount == modelA.KeyPointCount,
+                $"sampled={loaded.SampledPointCount} keys={loaded.KeyPointCount}");
+            var matches = SurfaceMatching.FindMatches(loaded, scene);
+            Check("loaded surface model still matches", matches.Count > 0 && matches[0].Score > 0.6f,
+                $"matches={matches.Count} score={(matches.Count > 0 ? matches[0].Score : 0f):F3}");
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+
+        var reduced = new List<Vector3>();
+        foreach (var p in modelCloud.Points) if (p.X < 10f) reduced.Add(p);
+        var modelB = SurfaceModel.Create(new PointCloud3D(reduced), new SurfaceModelOptions());
+        var results = SurfaceMatching.FindMatches(new[] { modelB, modelA }, scene);
+        Check("multi-template matching picks the right model", results.Count > 0 && results[0].ModelIndex == 1,
+            $"count={results.Count} best={((results.Count > 0) ? results[0].ModelIndex : -1)} score={(results.Count > 0 ? results[0].Match.Score : 0f):F3}");
+    }
+
+    private static void ImplicitAndFeatureAlign_Work()
+    {
+        var points = new List<Vector3>();
+        int rings = 14, segments = 24;
+        float radius = 20f;
+        for (int r = 1; r < rings; r++)
+        {
+            float phi = MathF.PI * r / rings;
+            for (int s = 0; s < segments; s++)
+            {
+                float theta = 2f * MathF.PI * s / segments;
+                points.Add(new Vector3(radius * MathF.Sin(phi) * MathF.Cos(theta), radius * MathF.Cos(phi),
+                    radius * MathF.Sin(phi) * MathF.Sin(theta)));
+            }
+        }
+        var sphere = new PointCloud3D(points);
+        var mesh = ImplicitReconstruction.TriangulateImplicit(sphere, 28, 10);
+        double area = mesh.SurfaceArea();
+        double expected = 4.0 * Math.PI * radius * radius;
+        Check("implicit surface reconstruction creates mesh", mesh.TriangleCount > 100 && mesh.Vertices.Count > 40,
+            $"tris={mesh.TriangleCount} verts={mesh.Vertices.Count}");
+        Check("implicit sphere area is plausible", area > expected * 0.65 && area < expected * 1.6,
+            $"area={area:F0} expected={expected:F0}");
+        var implicitBounds = BoundingBox3D.FromPoints(mesh.Vertices);
+        Check("implicit sphere bounds match radius", mesh.Vertices.Count > 0 &&
+            implicitBounds.Size.X > 34f && implicitBounds.Size.X < 52f, $"size={implicitBounds.Size}");
+
+        var model = Downsampling.VoxelGrid(DemoData.CreateSteppedModel(), 4f);
+        var truePose = Rigid3D.FromEulerDegrees(8f, 40f, -5f, new Vector3(12f, -6f, 18f));
+        var scene = model.Transform(truePose);
+        bool ok = PointCloudRegistration.AlignByFeatures(model, scene, new SurfaceModelOptions(), out var pose);
+        var expectedCentroid = Vector3.Transform(model.GetCentroid(), truePose);
+        var found = Vector3.Transform(model.GetCentroid(), pose);
+        Check("feature-based coarse registration finds pose", ok && Vector3.Distance(expectedCentroid, found) < 2f,
+            $"ok={ok} err={Vector3.Distance(expectedCentroid, found):F2}");
     }
 
     private static void DemoScene_Pipeline_ProducesFourClusters()

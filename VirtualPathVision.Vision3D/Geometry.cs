@@ -67,6 +67,17 @@ public static class Rigid3D
         return FromRotationTranslation(q, translation);
     }
 
+    /// <summary>Build a pose whose local X/Y/Z axes and origin are given in world space.</summary>
+    public static Matrix4x4 FromBasis(Vector3 xAxis, Vector3 yAxis, Vector3 zAxis, Vector3 origin)
+    {
+        var m = Matrix4x4.Identity;
+        m.M11 = xAxis.X; m.M12 = yAxis.X; m.M13 = zAxis.X;
+        m.M21 = xAxis.Y; m.M22 = yAxis.Y; m.M23 = zAxis.Y;
+        m.M31 = xAxis.Z; m.M32 = yAxis.Z; m.M33 = zAxis.Z;
+        m.M41 = origin.X; m.M42 = origin.Y; m.M43 = origin.Z; m.M44 = 1f;
+        return m;
+    }
+
     public static Matrix4x4 Compose(Matrix4x4 first, Matrix4x4 second)
         => Matrix4x4.Multiply(first, second);
 

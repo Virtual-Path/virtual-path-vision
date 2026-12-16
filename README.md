@@ -2,6 +2,13 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg"/>
+    <img src="docs/brand/wordmark.svg" alt="Virtual Path Vision" width="360"/>
+  </picture>
+</p>
+
 <h1 align="center">Virtual Path Vision</h1>
 
 <p align="center">
@@ -49,8 +56,8 @@
 - **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled)
 - **AWS Cloud** – S3 screenshot upload, IoT Core telemetry and Lambda invocation
 - **Industrial Connectivity** – Modbus TCP, OPC UA, serial / TCP barcode scanners and work-report export
-- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus Industrial-page PLC card included; Snap7 local integration and UI localization next; see [protocol notes](docs/PLC_PROTOCOL.md))
-- **3D Vision** — depth image to point cloud, interactive 3D point-cloud viewer (rotate / zoom / pan), ROI extraction, voxel downsampling, statistical outlier removal, Euclidean connected components, RANSAC plane fitting, PCA + ICP registration, Delaunay triangulation and 3D surface matching with pose refinement (see [3D vision guide](docs/3D_VISION.md))
+- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus Industrial-page PLC card included; Snap7 local integration next; see [protocol notes](docs/PLC_PROTOCOL.md))
+- **3D Vision** — color/depth capture from Virtual-Path-Core (`/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`) or local files, interactive 3D point-cloud viewer with point picking, distortion-aware depth to point cloud, ROI boxes/spheres/poses, median/bilateral depth filtering, voxel downsampling, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion, Delaunay/depth/Surface Nets triangulation with smoothing, hole filling and OBJ/STL export, PLY export, and multi-template 3D surface matching with model save/load (`.sm3d`) and ICP refinement. See [3D vision guide](docs/3D_VISION.md)
 - **Responsive Layout** – panels adapt and stack on narrow windows; crisp on 2K/4K displays (PerMonitorV2 DPI)
 - **Image Analysis** – Load static images and apply the full processing pipeline
 - **Real-time Stats** – FPS counter, processing time, face/contour counts
@@ -343,7 +350,7 @@ Read: [project story](docs/competition/DEVPOST_PROJECT_STORY.md) ·
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # Headless regression tests (139 assertions, including 22 PLC protocol checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (194 assertions, including 22 PLC protocol checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   └── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan

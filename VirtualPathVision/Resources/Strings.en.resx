@@ -748,4 +748,70 @@
   <data name="Nav3D" xml:space="preserve">
     <value>3D</value>
   </data>
+  <data name="PlcSectionTitle" xml:space="preserve">
+    <value>PLC Recipe &amp; Alarm</value>
+  </data>
+  <data name="PlcProtocol" xml:space="preserve">
+    <value>Protocol</value>
+  </data>
+  <data name="PlcSimulator" xml:space="preserve">
+    <value>In-memory Simulator</value>
+  </data>
+  <data name="PlcIp" xml:space="preserve">
+    <value>PLC IP</value>
+  </data>
+  <data name="PlcPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="PlcRack" xml:space="preserve">
+    <value>Rack</value>
+  </data>
+  <data name="PlcSlot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="PlcRecipeId" xml:space="preserve">
+    <value>Recipe ID</value>
+  </data>
+  <data name="PlcVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="PlcParameters" xml:space="preserve">
+    <value>Parameters (14 words)</value>
+  </data>
+  <data name="PlcDownload" xml:space="preserve">
+    <value>Download Recipe</value>
+  </data>
+  <data name="PlcReadBack" xml:space="preserve">
+    <value>Read Back</value>
+  </data>
+  <data name="PlcReadAlarms" xml:space="preserve">
+    <value>Read Alarms</value>
+  </data>
+  <data name="PlcHeartbeat" xml:space="preserve">
+    <value>Heartbeat Tick</value>
+  </data>
+  <data name="PlcSimulateNg" xml:space="preserve">
+    <value>Simulate NG (simulator)</value>
+  </data>
+  <data name="PlcSeedAlarm" xml:space="preserve">
+    <value>Seed Test Alarm</value>
+  </data>
+  <data name="PlcComPort" xml:space="preserve">
+    <value>COM Port</value>
+  </data>
+  <data name="PlcBaud" xml:space="preserve">
+    <value>Baud</value>
+  </data>
+  <data name="PlcUnitId" xml:space="preserve">
+    <value>Unit ID</value>
+  </data>
+  <data name="PlcParity" xml:space="preserve">
+    <value>Parity</value>
+  </data>
+  <data name="PlcS7" xml:space="preserve">
+    <value>S7 (S7.NetPlus)</value>
+  </data>
+  <data name="PlcRtu" xml:space="preserve">
+    <value>Modbus RTU</value>
+  </data>
 </root>

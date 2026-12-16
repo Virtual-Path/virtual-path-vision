@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Net.Http;
 using System.Numerics;
+using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using VirtualPathVision.Vision3D;
 using VirtualPathVision.Views.Controls;
@@ -15,12 +19,17 @@ namespace VirtualPathVision.Views;
 
 public partial class Vision3DPanel : UserControl
 {
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
     private DepthFrame? _depthFrame;
+    private ColorFrame? _colorFrame;
     private CameraIntrinsics _camera = new(300f, 300f, 96f, 72f);
     private float _depthScale = 1f;
     private PointCloud3D? _cloud;
     private PointCloud3D? _referenceCloud;
+    private readonly List<SurfaceModel> _surfaceModels = new();
     private SurfaceModel? _surfaceModel;
+    private List<PointCloud3D> _lastClusters = new();
+    private bool _suppressComboEvents;
     private PlaneFitResult? _lastPlaneFit;
     private float _lastPlaneThreshold = 2f;
 
@@ -42,6 +51,15 @@ public partial class Vision3DPanel : UserControl
         RefreshTexts();
         InfoTextBox.Text = string.Empty;
         PointCloudViewCtrl.ColorMode = PointColorMode.Height;
+        PointCloudViewCtrl.PointPicked += OnPointPicked;
+        _suppressComboEvents = false;
+    }
+
+    private void OnPointPicked(Vector3 p)
+    {
+        AppendInfo(IsChinese
+            ? $"拾取点：({F(p.X)}, {F(p.Y)}, {F(p.Z)})"
+            : $"Picked point: ({F(p.X)}, {F(p.Y)}, {F(p.Z)})");
     }
 
     private static bool IsChinese =>
@@ -106,7 +124,92 @@ public partial class Vision3DPanel : UserControl
         CreateModelButton.Content = zh ? "从当前点云创建表面模型" : "Create surface model from current cloud";
         MatchButton.Content = zh ? "在当前点云中匹配模型" : "Match model in current cloud";
         MatchDemoButton.Content = zh ? "运行表面匹配演示（模型 + 场景）" : "Run matching demo (model + scene)";
+        RefreshExtraTexts(zh);
         UpdateSummary();
+    }
+
+    private void RefreshExtraTexts(bool zh)
+    {
+        K1Label.Text = "k1"; K2Label.Text = "k2"; P1Label.Text = "p1"; P2Label.Text = "p2";
+        CoreUrlLabel.Text = zh ? "Virtual-Path-Core 服务地址" : "Virtual-Path-Core base URL";
+        FetchCoreButton.Content = zh ? "从 Core 获取深度帧" : "Fetch Core depth";
+        CoreLiveCheckBox.Content = zh ? "Core 实时刷新（约 1 帧/秒）" : "Live from Core (~1 fps)";
+        LoadColorButton.Content = zh ? "加载彩色图..." : "Load colour image...";
+        ColorModeLabel.Text = zh ? "着色方式" : "Colour mode";
+        _suppressComboEvents = true;
+        int colorIndex = ColorModeCombo.SelectedIndex < 0 ? 0 : ColorModeCombo.SelectedIndex;
+        ColorModeCombo.ItemsSource = new[]
+        {
+            zh ? "按高度" : "Height",
+            zh ? "点云颜色" : "Point colour",
+            zh ? "单色" : "Single"
+        };
+        ColorModeCombo.SelectedIndex = colorIndex;
+        _suppressComboEvents = false;
+
+        SphereCxLabel.Text = zh ? "球心 X" : "sphere cx";
+        SphereCyLabel.Text = zh ? "球心 Y" : "sphere cy";
+        SphereCzLabel.Text = zh ? "球心 Z" : "sphere cz";
+        SphereRadiusLabel.Text = zh ? "半径" : "radius";
+        CropSphereButton.Content = zh ? "提取球体 ROI" : "Extract sphere ROI";
+        CropDepthRangeButton.Content = zh ? "按 Z 范围提取" : "Extract by Z range";
+        PoseTxLabel.Text = "tx"; PoseTyLabel.Text = "ty"; PoseTzLabel.Text = "tz";
+        PoseRxLabel.Text = zh ? "rx°" : "rx deg";
+        PoseRyLabel.Text = zh ? "ry°" : "ry deg";
+        PoseRzLabel.Text = zh ? "rz°" : "rz deg";
+        CropPoseButton.Content = zh ? "按局部 ROI 位姿提取" : "Extract ROI in local pose";
+
+        RadiusLabel.Text = zh ? "半径滤波半径" : "Radius";
+        RadiusMinLabel.Text = zh ? "最少邻点数" : "Min neighbours";
+        RadiusButton.Content = zh ? "半径滤波去离群点" : "Remove outliers (radius)";
+        BilateralButton.Content = zh ? "深度图双边滤波" : "Bilateral filter depth image";
+        ClusterSelectLabel.Text = zh ? "连通簇" : "Clusters";
+        UseClusterButton.Content = zh ? "使用选中簇" : "Use cluster";
+        UpdateClusterComboItems();
+        MultiPlaneButton.Content = zh ? "多平面分割（最多 3 个）" : "Segment multiple planes (up to 3)";
+        PlaneStatsButton.Content = zh ? "距离统计与平面坐标系" : "Distance statistics and plane pose";
+        MultiViewDemoButton.Content = zh ? "运行多视角配准演示" : "Run multi-view registration demo";
+        SmoothMeshButton.Content = zh ? "网格平滑（Laplacian）" : "Smooth current mesh (Laplacian)";
+        ImplicitMeshButton.Content = zh ? "隐式曲面重建（Surface Nets）" : "Reconstruct implicit surface (Surface Nets)";
+        FillHolesButton.Content = zh ? "填补网格边界孔洞" : "Fill mesh boundary holes";
+        ExportMeshButton.Content = zh ? "导出网格（OBJ / STL）..." : "Export mesh (OBJ / STL)...";
+        ExportCloudButton.Content = zh ? "导出点云（PLY）..." : "Export point cloud (PLY)...";
+
+        SampleDistLabel.Text = zh ? "采样体素" : "sample dist";
+        FeatureRadiusLabel.Text = zh ? "特征半径" : "feature radius";
+        MatchInlierLabel.Text = zh ? "内点距离" : "inlier dist";
+        MinScoreLabel.Text = zh ? "最低得分" : "min score";
+        CreateModelButton.Content = zh ? "从当前点云创建表面模型" : "Create surface model from current cloud";
+        MatchButton.Content = zh ? "在当前点云中匹配模型库" : "Match models in current cloud";
+        MatchDemoButton.Content = zh ? "运行表面匹配演示（模型 + 场景）" : "Run matching demo (model + scene)";
+        DeleteModelButton.Content = zh ? "移除" : "Remove";
+        SaveModelButton.Content = zh ? "保存模型..." : "Save model...";
+        LoadModelButton.Content = zh ? "加载模型..." : "Load model...";
+        RefreshModelCombo();
+    }
+
+    private void UpdateClusterComboItems()
+    {
+        _suppressComboEvents = true;
+        int index = ClusterSelectCombo.SelectedIndex;
+        var items = new List<string>();
+        for (int i = 0; i < _lastClusters.Count; i++)
+            items.Add($"{i + 1}: {_lastClusters[i].Count:N0} {(IsChinese ? "点" : "pts")}");
+        ClusterSelectCombo.ItemsSource = items;
+        ClusterSelectCombo.SelectedIndex = items.Count == 0 ? -1 : Math.Clamp(index, 0, items.Count - 1);
+        _suppressComboEvents = false;
+    }
+
+    private void RefreshModelCombo()
+    {
+        _suppressComboEvents = true;
+        int index = ModelCombo.SelectedIndex;
+        var items = new List<string>();
+        for (int i = 0; i < _surfaceModels.Count; i++)
+            items.Add($"Model {i + 1} ({_surfaceModels[i].SampledPointCount:N0} pts, {_surfaceModels[i].KeyPointCount:N0} keys)");
+        ModelCombo.ItemsSource = items;
+        ModelCombo.SelectedIndex = items.Count == 0 ? -1 : Math.Clamp(index < 0 ? 0 : index, 0, items.Count - 1);
+        _suppressComboEvents = false;
     }
 
     private static float ParseFloat(TextBox box, float fallback)
@@ -178,7 +281,11 @@ public partial class Vision3DPanel : UserControl
             ParseFloat(FxBox, _camera.Fx),
             ParseFloat(FyBox, _camera.Fy),
             ParseFloat(CxBox, _camera.Cx),
-            ParseFloat(CyBox, _camera.Cy));
+            ParseFloat(CyBox, _camera.Cy),
+            ParseFloat(K1Box, 0f),
+            ParseFloat(K2Box, 0f),
+            ParseFloat(P1Box, 0f),
+            ParseFloat(P2Box, 0f));
         _depthScale = ParseFloat(ScaleBox, 1f);
         if (_depthScale <= 0f) _depthScale = 1f;
         return _camera;
@@ -192,12 +299,32 @@ public partial class Vision3DPanel : UserControl
             return;
         }
         var camera = ReadCamera();
-        var cloud = DepthProcessing.ToPointCloud(_depthFrame, camera, _depthScale);
+        var color = _colorFrame != null ? new ColorFrame(_depthFrame.Width, _depthFrame.Height, ResampleColorToDepth(_colorFrame, _depthFrame.Width, _depthFrame.Height)) : null;
+        var cloud = DepthProcessing.ToPointCloud(_depthFrame, camera, _depthScale, color);
         SetCloud(cloud, resetView);
         FillRoiFromBounds();
         AppendInfo(IsChinese
             ? $"深度图 {_depthFrame.Width}×{_depthFrame.Height} → 点云 {cloud.Count:N0} 点（fx={F(camera.Fx)}, fy={F(camera.Fy)}, 比例={F(_depthScale)}）"
             : $"Depth {_depthFrame.Width}×{_depthFrame.Height} → {cloud.Count:N0} points (fx={F(camera.Fx)}, fy={F(camera.Fy)}, scale={F(_depthScale)})");
+    }
+
+    private static byte[] ResampleColorToDepth(ColorFrame color, int width, int height)
+    {
+        var output = new byte[width * height * 3];
+        for (int y = 0; y < height; y++)
+        {
+            int cy = Math.Min(color.Height - 1, (int)((long)y * color.Height / height));
+            for (int x = 0; x < width; x++)
+            {
+                int cx = Math.Min(color.Width - 1, (int)((long)x * color.Width / width));
+                int src = (cy * color.Width + cx) * 3;
+                int dst = (y * width + x) * 3;
+                output[dst] = color.Rgb[src];
+                output[dst + 1] = color.Rgb[src + 1];
+                output[dst + 2] = color.Rgb[src + 2];
+            }
+        }
+        return output;
     }
 
     private void DemoSceneButton_Click(object sender, RoutedEventArgs e)
@@ -210,7 +337,9 @@ public partial class Vision3DPanel : UserControl
         FyBox.Text = F(camera.Fy);
         CxBox.Text = F(camera.Cx);
         CyBox.Text = F(camera.Cy);
+        K1Box.Text = "0"; K2Box.Text = "0"; P1Box.Text = "0"; P2Box.Text = "0";
         ScaleBox.Text = "1";
+        _colorFrame = null;
         ConvertDepthFrame(true);
         AppendInfo(IsChinese
             ? $"已生成示例深度场景（地面平面 + 3 个工件），可继续尝试 ROI、聚类、平面拟合、三角化和表面匹配。"
@@ -229,6 +358,7 @@ public partial class Vision3DPanel : UserControl
         {
             var frame = LoadDepthImage(dialog.FileName);
             _depthFrame = frame;
+            _colorFrame = null;
             CxBox.Text = F(frame.Width * 0.5f);
             CyBox.Text = F(frame.Height * 0.5f);
             ConvertDepthFrame(true);
@@ -243,7 +373,13 @@ public partial class Vision3DPanel : UserControl
 
     private static DepthFrame LoadDepthImage(string path)
     {
-        var decoder = BitmapDecoder.Create(new Uri(path, UriKind.Absolute),
+        using var stream = File.OpenRead(path);
+        return DecodeDepthImage(stream);
+    }
+
+    private static DepthFrame DecodeDepthImage(Stream stream)
+    {
+        var decoder = BitmapDecoder.Create(stream,
             BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
         var source = decoder.Frames[0];
         int w = source.PixelWidth, h = source.PixelHeight;
@@ -275,6 +411,37 @@ public partial class Vision3DPanel : UserControl
                 data[i] = 0.114f * pixels[i * 4] + 0.587f * pixels[i * 4 + 1] + 0.299f * pixels[i * 4 + 2];
         }
         return new DepthFrame(w, h, data);
+    }
+
+    private static DepthFrame DecodeDepthBytes(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        return DecodeDepthImage(stream);
+    }
+
+    private static ColorFrame DecodeColorImage(Stream stream)
+    {
+        var decoder = BitmapDecoder.Create(stream,
+            BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        var source = decoder.Frames[0];
+        int w = source.PixelWidth, h = source.PixelHeight;
+        var converted = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        var pixels = new byte[w * h * 4];
+        converted.CopyPixels(pixels, w * 4, 0);
+        var rgb = new byte[w * h * 3];
+        for (int i = 0; i < w * h; i++)
+        {
+            rgb[i * 3] = pixels[i * 4 + 2];
+            rgb[i * 3 + 1] = pixels[i * 4 + 1];
+            rgb[i * 3 + 2] = pixels[i * 4];
+        }
+        return new ColorFrame(w, h, rgb);
+    }
+
+    private static ColorFrame DecodeColorBytes(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        return DecodeColorImage(stream);
     }
 
     private void ConvertDepthButton_Click(object sender, RoutedEventArgs e) => ConvertDepthFrame(false);
@@ -331,6 +498,8 @@ public partial class Vision3DPanel : UserControl
                 : $"Connected components (eps={F(eps)}, min points={minPts}): no cluster found");
             return;
         }
+        _lastClusters = clusters;
+        UpdateClusterComboItems();
         var merged = new PointCloud3D();
         merged.Colors = new List<Vector3>();
         for (int c = 0; c < clusters.Count; c++)
@@ -343,6 +512,7 @@ public partial class Vision3DPanel : UserControl
             }
         }
         SetCloud(merged, false);
+        _suppressComboEvents = true; ColorModeCombo.SelectedIndex = 1; _suppressComboEvents = false;
         PointCloudViewCtrl.ColorMode = PointColorMode.CloudColors;
         var sizes = new List<string>();
         int top = Math.Min(5, clusters.Count);
@@ -361,9 +531,11 @@ public partial class Vision3DPanel : UserControl
         }
         var camera = ReadCamera();
         _depthFrame = DepthProcessing.MedianFilter(_depthFrame, 1);
-        var cloud = DepthProcessing.ToPointCloud(_depthFrame, camera, _depthScale);
+        ColorFrame? color = null;
+        if (_colorFrame != null) color = new ColorFrame(_depthFrame.Width, _depthFrame.Height, ResampleColorToDepth(_colorFrame, _depthFrame.Width, _depthFrame.Height));
+        var cloud = DepthProcessing.ToPointCloud(_depthFrame, camera, _depthScale, color);
         SetCloud(cloud, false);
-        AppendInfo(IsChinese ? $"深度图中值滤波（3×3）→ {cloud.Count:N0} 点" : $"Median depth filter (3x3) → {cloud.Count:N0} points");
+        AppendInfo(IsChinese ? $"深度图中值滤波（3×3）→ {cloud.Count:N0} 点" : $"Median depth filter (3×3) → {cloud.Count:N0} points");
     }
 
     private void PlaneFitButton_Click(object sender, RoutedEventArgs e)
@@ -465,58 +637,109 @@ public partial class Vision3DPanel : UserControl
             : $"Triangulation: {mesh.TriangleCount:N0} triangles, area {mesh.SurfaceArea():F2} mm²{note}");
     }
 
-    private void CreateModelButton_Click(object sender, RoutedEventArgs e)
+    private SurfaceModelOptions ReadSurfaceOptions() => new()
+    {
+        SamplingDistance = Math.Clamp(ParseFloat(SampleDistBox, 4f), 0.05f, 100f),
+        FeatureRadius = Math.Clamp(ParseFloat(FeatureRadiusBox, 18f), 0.1f, 10000f),
+        InlierDistance = Math.Clamp(ParseFloat(MatchInlierBox, 3f), 0.05f, 10000f),
+        MinScore = Math.Clamp(ParseFloat(MinScoreBox, 0.25f), 0.01f, 1f)
+    };
+
+    private async void CreateModelButton_Click(object sender, RoutedEventArgs e)
     {
         if (!EnsureCloud()) return;
+        var button = sender as Button;
+        if (button != null) button.IsEnabled = false;
         try
         {
-            _surfaceModel = SurfaceModel.Create(_cloud!, new SurfaceModelOptions());
+            var cloud = _cloud!.Clone();
+            var options = ReadSurfaceOptions();
+            MatchStatusText.Text = IsChinese ? "正在创建表面模型..." : "Creating surface model...";
+            var model = await Task.Run(() => SurfaceModel.Create(cloud, options));
+            _surfaceModels.Add(model);
+            _surfaceModel = model;
+            RefreshModelCombo();
+            _suppressComboEvents = true;
+            ModelCombo.SelectedIndex = _surfaceModels.Count - 1;
+            _suppressComboEvents = false;
             MatchStatusText.Text = IsChinese
-                ? $"模型已创建：采样点 {_surfaceModel.SampledPointCount:N0}，关键点 {_surfaceModel.KeyPointCount:N0}"
-                : $"Model ready: {_surfaceModel.SampledPointCount:N0} sampled points, {_surfaceModel.KeyPointCount:N0} key points";
+                ? $"模型库共 {_surfaceModels.Count} 个模型，最新：采样点 {model.SampledPointCount:N0}，关键点 {model.KeyPointCount:N0}"
+                : $"{_surfaceModels.Count} model(s); latest: {model.SampledPointCount:N0} samples, {model.KeyPointCount:N0} key points";
             AppendInfo(MatchStatusText.Text);
         }
         catch (Exception ex)
         {
-            _surfaceModel = null;
             MatchStatusText.Text = ex.Message;
             AppendInfo((IsChinese ? "创建表面模型失败：" : "Create surface model failed: ") + ex.Message);
             AppLogger.Instance.Error("3D surface model creation failed: " + ex.Message);
         }
+        finally
+        {
+            if (button != null) button.IsEnabled = true;
+        }
     }
 
-    private void MatchButton_Click(object sender, RoutedEventArgs e)
+    private async void MatchButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_surfaceModel == null)
+        if (_surfaceModels.Count == 0 && _surfaceModel != null)
         {
-            AppendInfo(IsChinese ? "请先创建表面模型。" : "Create a surface model first.");
+            _surfaceModels.Add(_surfaceModel);
+            RefreshModelCombo();
+        }
+        if (_surfaceModels.Count == 0)
+        {
+            AppendInfo(IsChinese ? "请先创建或加载表面模型。" : "Create or load a surface model first.");
             return;
         }
         if (!EnsureCloud()) return;
-        PointCloudViewCtrl.ColorMode = PointColorMode.Height;
-        var matches = SurfaceMatching.FindMatches(_surfaceModel, _cloud!);
-        if (matches.Count == 0)
-        {
-            PointCloudViewCtrl.Overlay = null;
-            MatchStatusText.Text = IsChinese ? "未找到匹配。" : "No match found.";
-            AppendInfo(MatchStatusText.Text);
-            return;
-        }
-        var best = matches[0];
-        var overlayPoints = new List<Vector3>(_surfaceModel.SampledPoints.Length);
-        foreach (var p in _surfaceModel.SampledPoints)
-            overlayPoints.Add(Vector3.Transform(p, best.Pose));
-        PointCloudViewCtrl.Overlay = new PointCloud3D(overlayPoints);
-        MatchStatusText.Text = IsChinese
-            ? $"匹配成功：得分 {best.Score:P1}（内点 {best.Inliers:N0}/{best.ModelPoints:N0}），RMSE {F(best.Rmse)} mm"
-            : $"Match found: score {best.Score:P1} (inliers {best.Inliers:N0}/{best.ModelPoints:N0}), RMSE {F(best.Rmse)} mm";
-        AppendInfo(MatchStatusText.Text);
-    }
-
-    private void MatchDemoButton_Click(object sender, RoutedEventArgs e)
-    {
+        var button = sender as Button;
+        if (button != null) button.IsEnabled = false;
         try
         {
+            PointCloudViewCtrl.ColorMode = PointColorMode.Height;
+            _suppressComboEvents = true;
+            ColorModeCombo.SelectedIndex = 0;
+            _suppressComboEvents = false;
+            var scene = _cloud!.Clone();
+            var models = _surfaceModels.ToArray();
+            MatchStatusText.Text = IsChinese ? "匹配中..." : "Matching...";
+            var results = await Task.Run(() => SurfaceMatching.FindMatches(models, scene));
+            if (results.Count == 0)
+            {
+                PointCloudViewCtrl.Overlay = null;
+                MatchStatusText.Text = IsChinese ? "未找到匹配。" : "No match found.";
+                AppendInfo(MatchStatusText.Text);
+                return;
+            }
+            var best = results[0];
+            var bestModel = models[best.ModelIndex];
+            var match = best.Match;
+            var overlayPoints = new List<Vector3>(bestModel.SampledPoints.Length);
+            foreach (var p in bestModel.SampledPoints)
+                overlayPoints.Add(Vector3.Transform(p, match.Pose));
+            PointCloudViewCtrl.Overlay = new PointCloud3D(overlayPoints);
+            MatchStatusText.Text = IsChinese
+                ? $"匹配成功：模型 {best.ModelIndex + 1}，得分 {match.Score:P1}（内点 {match.Inliers:N0}/{match.ModelPoints:N0}），RMSE {F(match.Rmse)} mm"
+                : $"Match found: model {best.ModelIndex + 1}, score {match.Score:P1} (inliers {match.Inliers:N0}/{match.ModelPoints:N0}), RMSE {F(match.Rmse)} mm";
+            AppendInfo(MatchStatusText.Text);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "匹配失败：" : "Matching failed: ") + ex.Message);
+        }
+        finally
+        {
+            if (button != null) button.IsEnabled = true;
+        }
+    }
+
+    private async void MatchDemoButton_Click(object sender, RoutedEventArgs e)
+    {
+        var button = sender as Button;
+        if (button != null) button.IsEnabled = false;
+        try
+        {
+            var options = ReadSurfaceOptions();
             var modelCloud = DemoData.CreateSteppedModel();
             var truePose = Rigid3D.FromEulerDegrees(15f, 30f, -10f, new Vector3(20f, -10f, 25f));
             var scene = modelCloud.Transform(truePose);
@@ -532,13 +755,18 @@ public partial class Vision3DPanel : UserControl
                 for (int x = -80; x <= 80; x += 10)
                     scene.Points.Add(new Vector3(x, y, 5f));
 
-            _surfaceModel = SurfaceModel.Create(modelCloud, new SurfaceModelOptions());
+            MatchStatusText.Text = IsChinese ? "正在创建模型并匹配..." : "Building model and matching...";
+            var model = await Task.Run(() => SurfaceModel.Create(modelCloud, options));
+            _surfaceModels.Clear();
+            _surfaceModels.Add(model);
+            _surfaceModel = model;
+            RefreshModelCombo();
             SetCloud(scene, true);
             FillRoiFromBounds();
             AppendInfo(IsChinese
-                ? $"表面匹配演示：模型 {_surfaceModel.SampledPointCount:N0} 采样点，场景 {scene.Count:N0} 点（含噪声地面）。"
-                : $"Surface matching demo: model {_surfaceModel.SampledPointCount:N0} sampled points, scene {scene.Count:N0} points with noisy floor.");
-            var matches = SurfaceMatching.FindMatches(_surfaceModel, scene);
+                ? $"表面匹配演示：模型 {model.SampledPointCount:N0} 采样点，场景 {scene.Count:N0} 点（含噪声地面）。"
+                : $"Surface matching demo: model {model.SampledPointCount:N0} sampled points, scene {scene.Count:N0} points with noisy floor.");
+            var matches = await Task.Run(() => SurfaceMatching.FindMatches(model, scene));
             if (matches.Count == 0)
             {
                 MatchStatusText.Text = IsChinese ? "演示未找到匹配。" : "Demo: no match found.";
@@ -546,8 +774,8 @@ public partial class Vision3DPanel : UserControl
                 return;
             }
             var best = matches[0];
-            var overlayPoints = new List<Vector3>(_surfaceModel.SampledPoints.Length);
-            foreach (var p in _surfaceModel.SampledPoints)
+            var overlayPoints = new List<Vector3>(model.SampledPoints.Length);
+            foreach (var p in model.SampledPoints)
                 overlayPoints.Add(Vector3.Transform(p, best.Pose));
             PointCloudViewCtrl.Overlay = new PointCloud3D(overlayPoints);
             var expectedCentroid = Vector3.Transform(modelCloud.GetCentroid(), truePose);
@@ -565,5 +793,453 @@ public partial class Vision3DPanel : UserControl
             AppendInfo((IsChinese ? "匹配演示失败：" : "Matching demo failed: ") + ex.Message);
             AppLogger.Instance.Error("3D matching demo failed: " + ex.Message);
         }
+        finally
+        {
+            if (button != null) button.IsEnabled = true;
+        }
+    }
+
+    private void ColorModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressComboEvents || PointCloudViewCtrl == null) return;
+        PointCloudViewCtrl.ColorMode = ColorModeCombo.SelectedIndex switch
+        {
+            1 => PointColorMode.CloudColors,
+            2 => PointColorMode.Single,
+            _ => PointColorMode.Height
+        };
+    }
+
+    private void ModelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressComboEvents) return;
+        if (ModelCombo.SelectedIndex >= 0 && ModelCombo.SelectedIndex < _surfaceModels.Count)
+            _surfaceModel = _surfaceModels[ModelCombo.SelectedIndex];
+    }
+
+    private async Task<bool> FetchCoreOnceAsync(bool verbose)
+    {
+        try
+        {
+            string baseUrl = (CoreUrlBox.Text ?? string.Empty).Trim().TrimEnd('/');
+            if (baseUrl.Length == 0) baseUrl = "http://127.0.0.1:8080";
+            if (verbose) AppendInfo(IsChinese ? $"正在从 {baseUrl} 读取深度帧..." : $"Fetching depth frame from {baseUrl}...");
+            byte[] depthBytes = await Http.GetByteArrayAsync(baseUrl + "/cam1/depth");
+            string intrinsicsJson = await Http.GetStringAsync(baseUrl + "/cam1/intrinsics");
+            ColorFrame? color = null;
+            try
+            {
+                byte[] rgbBytes = await Http.GetByteArrayAsync(baseUrl + "/cam1/rgb");
+                color = DecodeColorBytes(rgbBytes);
+            }
+            catch
+            {
+                color = null;
+            }
+            var frame = DecodeDepthBytes(depthBytes);
+            using var doc = JsonDocument.Parse(intrinsicsJson);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("fx", out var fx)) FxBox.Text = F(fx.GetSingle());
+            if (root.TryGetProperty("fy", out var fy)) FyBox.Text = F(fy.GetSingle());
+            if (root.TryGetProperty("cx", out var cx)) CxBox.Text = F(cx.GetSingle());
+            if (root.TryGetProperty("cy", out var cy)) CyBox.Text = F(cy.GetSingle());
+            K1Box.Text = "0"; K2Box.Text = "0"; P1Box.Text = "0"; P2Box.Text = "0";
+            ScaleBox.Text = root.TryGetProperty("depthScale", out var ds) ? F(ds.GetSingle()) : "1";
+            _depthFrame = frame;
+            _colorFrame = color;
+            ConvertDepthFrame(verbose);
+            if (verbose) AppendInfo(IsChinese
+                ? $"已从 Core 获取 {frame.Width}×{frame.Height} 深度图（毫米，16-bit）" + (color != null ? " 和 RGB 彩色图" : string.Empty)
+                : $"Fetched {frame.Width}×{frame.Height} depth frame from Core (mm, 16-bit)" + (color != null ? " and RGB colour image" : string.Empty));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            if (verbose)
+            {
+                AppendInfo((IsChinese ? "读取 Core 深度帧失败：" : "Fetch Core depth failed: ") + ex.Message);
+                AppLogger.Instance.Error("3D Core fetch failed: " + ex.Message);
+            }
+            return false;
+        }
+    }
+
+    private async void FetchCoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        var button = sender as Button;
+        if (button != null) button.IsEnabled = false;
+        try
+        {
+            await FetchCoreOnceAsync(true);
+        }
+        finally
+        {
+            if (button != null) button.IsEnabled = true;
+        }
+    }
+
+    private DispatcherTimer? _coreLiveTimer;
+    private bool _coreFetchBusy;
+
+    private void CoreLiveCheckBox_Checked(object sender, RoutedEventArgs e)
+    {
+        _coreLiveTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+        _coreLiveTimer.Tick -= CoreLiveTick;
+        _coreLiveTimer.Tick += CoreLiveTick;
+        _coreLiveTimer.Start();
+        if (CoreLiveCheckBox != null)
+            CoreLiveCheckBox.Content = IsChinese ? "Core 实时刷新（运行中）" : "Live from Core (running)";
+    }
+
+    private void CoreLiveCheckBox_Unchecked(object sender, RoutedEventArgs e)
+    {
+        _coreLiveTimer?.Stop();
+        if (CoreLiveCheckBox != null)
+            CoreLiveCheckBox.Content = IsChinese ? "Core 实时刷新（约 1 帧/秒）" : "Live from Core (~1 fps)";
+    }
+
+    private async void CoreLiveTick(object? sender, EventArgs e)
+    {
+        if (_coreFetchBusy) return;
+        _coreFetchBusy = true;
+        try
+        {
+            await FetchCoreOnceAsync(false);
+        }
+        finally
+        {
+            _coreFetchBusy = false;
+        }
+    }
+
+
+    private void LoadColorButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = IsChinese ? "加载彩色图" : "Load colour image",
+            Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            using (var stream = File.OpenRead(dialog.FileName))
+                _colorFrame = DecodeColorImage(stream);
+            AppendInfo(IsChinese
+                ? $"已加载彩色图：{Path.GetFileName(dialog.FileName)}（{_colorFrame.Width}×{_colorFrame.Height}）"
+                : $"Loaded colour image: {Path.GetFileName(dialog.FileName)} ({_colorFrame.Width}×{_colorFrame.Height})");
+            if (_depthFrame != null) ConvertDepthFrame(false);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "加载彩色图失败：" : "Load colour image failed: ") + ex.Message);
+        }
+    }
+
+    private void CropSphereButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        var center = new Vector3(ParseFloat(SphereCxBox, 0f), ParseFloat(SphereCyBox, 0f), ParseFloat(SphereCzBox, 600f));
+        float radius = Math.Clamp(ParseFloat(SphereRadiusBox, 80f), 0.01f, 1e6f);
+        int before = _cloud!.Count;
+        var cropped = PointCloudSegmentation.CropSphere(_cloud, center, radius);
+        SetCloud(cropped, false);
+        AppendInfo(IsChinese
+            ? $"球体 ROI 提取：{cropped.Count:N0} / {before:N0} 点"
+            : $"Sphere ROI crop: {cropped.Count:N0} / {before:N0} points");
+    }
+
+    private void CropDepthRangeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        float zMin = ParseFloat(RoiZMinBox, 0f);
+        float zMax = ParseFloat(RoiZMaxBox, 2000f);
+        int before = _cloud!.Count;
+        var cropped = PointCloudSegmentation.CropDepthRange(_cloud, zMin, zMax);
+        SetCloud(cropped, false);
+        AppendInfo(IsChinese
+            ? $"高度范围提取（Z {F(zMin)}..{F(zMax)}）：{cropped.Count:N0} / {before:N0} 点"
+            : $"Z range crop ({F(zMin)}..{F(zMax)}): {cropped.Count:N0} / {before:N0} points");
+    }
+
+    private void CropPoseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        var pose = Rigid3D.FromEulerDegrees(
+            ParseFloat(PoseRxBox, 0f), ParseFloat(PoseRyBox, 0f), ParseFloat(PoseRzBox, 0f),
+            new Vector3(ParseFloat(PoseTxBox, 0f), ParseFloat(PoseTyBox, 0f), ParseFloat(PoseTzBox, 0f)));
+        var min = new Vector3(ParseFloat(RoiXMinBox, -1000f), ParseFloat(RoiYMinBox, -1000f), ParseFloat(RoiZMinBox, -1000f));
+        var max = new Vector3(ParseFloat(RoiXMaxBox, 1000f), ParseFloat(RoiYMaxBox, 1000f), ParseFloat(RoiZMaxBox, 1000f));
+        int before = _cloud!.Count;
+        var cropped = PointCloudSegmentation.CropBoxByPose(_cloud, pose, min, max);
+        SetCloud(cropped, false);
+        AppendInfo(IsChinese
+            ? $"局部坐标系 ROI 提取：{cropped.Count:N0} / {before:N0} 点"
+            : $"Local pose ROI crop: {cropped.Count:N0} / {before:N0} points");
+    }
+
+    private void RadiusButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        float radius = Math.Clamp(ParseFloat(RadiusBox, 3f), 0.001f, 10000f);
+        int minNeighbours = Math.Clamp(ParseInt(RadiusMinBox, 3), 0, 1000);
+        int before = _cloud!.Count;
+        var filtered = OutlierRemoval.Radius(_cloud, radius, minNeighbours);
+        SetCloud(filtered, false);
+        AppendInfo(IsChinese
+            ? $"半径滤波（r={F(radius)}, 最少邻点={minNeighbours}）：{before:N0} → {filtered.Count:N0} 点"
+            : $"Radius outlier removal (r={F(radius)}, min neighbours={minNeighbours}): {before:N0} → {filtered.Count:N0} points");
+    }
+
+    private void BilateralButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_depthFrame == null)
+        {
+            AppendInfo(IsChinese ? "请先加载深度图或生成示例场景。" : "Load a depth image or generate the demo scene first.");
+            return;
+        }
+        var camera = ReadCamera();
+        _depthFrame = DepthProcessing.BilateralFilter(_depthFrame, 2, 2f, 25f);
+        ColorFrame? color = null;
+        if (_colorFrame != null) color = new ColorFrame(_depthFrame.Width, _depthFrame.Height, ResampleColorToDepth(_colorFrame, _depthFrame.Width, _depthFrame.Height));
+        var cloud = DepthProcessing.ToPointCloud(_depthFrame, camera, _depthScale, color);
+        SetCloud(cloud, false);
+        AppendInfo(IsChinese ? $"深度图双边滤波 → {cloud.Count:N0} 点" : $"Bilateral depth filter → {cloud.Count:N0} points");
+    }
+
+    private void UseClusterButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastClusters.Count == 0 || ClusterSelectCombo.SelectedIndex < 0 || ClusterSelectCombo.SelectedIndex >= _lastClusters.Count)
+        {
+            AppendInfo(IsChinese ? "请先运行连通域聚类。" : "Run connected components first.");
+            return;
+        }
+        var selected = _lastClusters[ClusterSelectCombo.SelectedIndex];
+        SetCloud(selected, false);
+        _suppressComboEvents = true; ColorModeCombo.SelectedIndex = 0; _suppressComboEvents = false;
+        AppendInfo(IsChinese
+            ? $"已选用第 {ClusterSelectCombo.SelectedIndex + 1} 个簇：{selected.Count:N0} 点"
+            : $"Using cluster {ClusterSelectCombo.SelectedIndex + 1}: {selected.Count:N0} points");
+    }
+
+    private void MultiPlaneButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        float threshold = Math.Clamp(ParseFloat(PlaneThreshBox, 2f), 0.001f, 10000f);
+        int iterations = Math.Clamp(ParseInt(PlaneIterBox, 800), 10, 200000);
+        int minInliers = Math.Max(3, _cloud!.Count / 50);
+        var planes = PlaneFitting.SegmentPlanes(_cloud, threshold, 3, minInliers, iterations);
+        if (planes.Count == 0)
+        {
+            AppendInfo(IsChinese ? "多平面分割：未找到平面" : "Multi-plane segmentation: no plane found");
+            return;
+        }
+        var lines = new List<string>();
+        for (int i = 0; i < planes.Count; i++)
+        {
+            var pl = planes[i];
+            var n = pl.Plane.Normal;
+            lines.Add($"#{i + 1} n=({F(n.X)},{F(n.Y)},{F(n.Z)}) d={F(pl.Plane.D)} inliers={pl.InlierCount:N0} ({pl.InlierRatio:P1}) rmse={F(pl.Rmse)}");
+        }
+        AppendInfo((IsChinese ? "多平面分割：\n" : "Multi-plane segmentation:\n") + string.Join("\n", lines));
+    }
+
+    private void PlaneStatsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        float threshold = Math.Clamp(ParseFloat(PlaneThreshBox, 2f), 0.001f, 10000f);
+        int iterations = Math.Clamp(ParseInt(PlaneIterBox, 800), 10, 200000);
+        var fit = _lastPlaneFit ?? PlaneFitting.FitRansac(_cloud!, threshold, iterations, 3);
+        var stats = PlaneFitting.DistanceStatistics(_cloud!, fit.Plane);
+        var pose = PlaneFitting.CreatePlanePose(fit.Plane, _cloud!.GetCentroid(), out var origin);
+        _lastPlaneFit = fit;
+        _lastPlaneThreshold = threshold;
+        AppendInfo(IsChinese
+            ? $"点到平面距离统计：min={F(stats.Min)}, max={F(stats.Max)}, 平均|d|={F(stats.MeanAbs)}, RMS={F(stats.Rms)}, 最大|d|={F(stats.MaxAbs)}\n平面坐标系原点=({F(origin.X)}, {F(origin.Y)}, {F(origin.Z)}), Z轴=({F(fit.Plane.Normal.X)}, {F(fit.Plane.Normal.Y)}, {F(fit.Plane.Normal.Z)}), 姿态平移=({F(pose.M41)}, {F(pose.M42)}, {F(pose.M43)})"
+            : $"Point-to-plane distance: min={F(stats.Min)}, max={F(stats.Max)}, meanAbs={F(stats.MeanAbs)}, RMS={F(stats.Rms)}, maxAbs={F(stats.MaxAbs)}\nPlane frame origin=({F(origin.X)}, {F(origin.Y)}, {F(origin.Z)}), Z axis=({F(fit.Plane.Normal.X)}, {F(fit.Plane.Normal.Y)}, {F(fit.Plane.Normal.Z)}), pose translation=({F(pose.M41)}, {F(pose.M42)}, {F(pose.M43)})");
+    }
+
+    private async void MultiViewDemoButton_Click(object sender, RoutedEventArgs e)
+    {
+        var button = sender as Button;
+        if (button != null) button.IsEnabled = false;
+        try
+        {
+            var model = Downsampling.VoxelGrid(DemoData.CreateSteppedModel(), 4f);
+            var poseB = Rigid3D.FromEulerDegrees(6f, 35f, -5f, new Vector3(12f, 6f, -8f));
+            var poseC = Rigid3D.FromEulerDegrees(-8f, -28f, 10f, new Vector3(-10f, 8f, 5f));
+            var viewB = model.Transform(poseB);
+            var viewC = model.Transform(poseC);
+            if (MatchStatusText != null) MatchStatusText.Text = IsChinese ? "多视角配准中..." : "Registering multiple views...";
+            var result = await Task.Run(() => PointCloudRegistration.RegisterMultiView(new[] { model, viewB, viewC },
+                new IcpOptions { MaxIterations = 80, MaxCorrespondenceDistance = 12f, ConvergenceDelta = 1e-4f }));
+            SetCloud(result.FusedCloud, true);
+            FillRoiFromBounds();
+            var centroid = model.GetCentroid();
+            float errB = Vector3.Distance(Vector3.Transform(centroid, result.Poses[1]), Vector3.Transform(centroid, poseB));
+            float errC = Vector3.Distance(Vector3.Transform(centroid, result.Poses[2]), Vector3.Transform(centroid, poseC));
+            var fits = new List<string>();
+            foreach (var p in result.PairResults) fits.Add($"{p.Fitness:P1}/{F(p.Rmse)}");
+            AppendInfo(IsChinese
+                ? $"多视角配准演示：3 个视角融合为 {result.FusedCloud.Count:N0} 点；成对重合率/RMSE：{string.Join(", ", fits)}；位姿误差 {F(errB)} mm / {F(errC)} mm"
+                : $"Multi-view registration demo: 3 views fused into {result.FusedCloud.Count:N0} points; pair fitness/RMSE: {string.Join(", ", fits)}; pose errors {F(errB)} mm / {F(errC)} mm");
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "多视角配准演示失败：" : "Multi-view demo failed: ") + ex.Message);
+        }
+        finally
+        {
+            if (button != null) button.IsEnabled = true;
+        }
+    }
+
+    private async void ImplicitMeshButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        var button = sender as Button;
+        if (button != null) button.IsEnabled = false;
+        try
+        {
+            var cloud = _cloud!.Clone();
+            MatchStatusText.Text = IsChinese ? "隐式曲面重建中..." : "Reconstructing implicit surface...";
+            var mesh = await Task.Run(() => ImplicitReconstruction.TriangulateImplicit(cloud, 28, 10));
+            PointCloudViewCtrl.Mesh = mesh;
+            PointCloudViewCtrl.ShowMesh = true;
+            AppendInfo(IsChinese
+                ? $"隐式曲面重建（Surface Nets）：{mesh.TriangleCount:N0} 个三角形，{mesh.Vertices.Count:N0} 个顶点，表面积 {mesh.SurfaceArea():F2} mm²"
+                : $"Implicit surface (Surface Nets): {mesh.TriangleCount:N0} triangles, {mesh.Vertices.Count:N0} vertices, area {mesh.SurfaceArea():F2} mm²");
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "隐式曲面重建失败：" : "Implicit reconstruction failed: ") + ex.Message);
+        }
+        finally
+        {
+            if (button != null) button.IsEnabled = true;
+        }
+    }
+
+    private void SmoothMeshButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (PointCloudViewCtrl.Mesh == null) { AppendInfo(IsChinese ? "请先三角化生成网格。" : "Triangulate a cloud first."); return; }
+        var smoothed = MeshProcessing.LaplacianSmooth(PointCloudViewCtrl.Mesh, 2, 0.5f);
+        PointCloudViewCtrl.Mesh = smoothed;
+        PointCloudViewCtrl.ShowMesh = true;
+        AppendInfo(IsChinese
+            ? $"网格 Laplacian 平滑完成（2 次迭代）：{smoothed.TriangleCount:N0} 三角形，表面积 {smoothed.SurfaceArea():F2} mm²"
+            : $"Laplacian mesh smoothing done (2 iterations): {smoothed.TriangleCount:N0} triangles, area {smoothed.SurfaceArea():F2} mm²");
+    }
+
+    private void FillHolesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (PointCloudViewCtrl.Mesh == null) { AppendInfo(IsChinese ? "请先三角化生成网格。" : "Triangulate a cloud first."); return; }
+        int before = PointCloudViewCtrl.Mesh!.TriangleCount;
+        var filled = MeshProcessing.FillBoundaryHoles(PointCloudViewCtrl.Mesh);
+        PointCloudViewCtrl.Mesh = filled;
+        PointCloudViewCtrl.ShowMesh = true;
+        AppendInfo(IsChinese
+            ? $"网格孔洞填补：{before:N0} → {filled.TriangleCount:N0} 个三角形"
+            : $"Mesh hole filling: {before:N0} → {filled.TriangleCount:N0} triangles");
+    }
+
+    private void ExportMeshButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (PointCloudViewCtrl.Mesh == null) { AppendInfo(IsChinese ? "请先三角化生成网格。" : "Triangulate a cloud first."); return; }
+        var dialog = new SaveFileDialog
+        {
+            Title = IsChinese ? "导出网格" : "Export mesh",
+            Filter = "Wave POSIX OBJ (*.obj)|*.obj|Binary STL (*.stl)|*.stl"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            if (dialog.FileName.EndsWith(".stl", StringComparison.OrdinalIgnoreCase))
+                MeshIo.SaveStlBinary(PointCloudViewCtrl.Mesh, dialog.FileName);
+            else
+                MeshIo.SaveObj(PointCloudViewCtrl.Mesh, dialog.FileName);
+            AppendInfo((IsChinese ? "已导出网格：" : "Exported mesh: ") + dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "导出网格失败：" : "Export mesh failed: ") + ex.Message);
+        }
+    }
+
+    private void ExportCloudButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        var dialog = new SaveFileDialog
+        {
+            Title = IsChinese ? "导出点云" : "Export point cloud",
+            Filter = "PLY point cloud (*.ply)|*.ply"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            PointCloudIo.SavePly(_cloud!, dialog.FileName);
+            AppendInfo((IsChinese ? "已导出点云：" : "Exported point cloud: ") + dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "导出点云失败：" : "Export point cloud failed: ") + ex.Message);
+        }
+    }
+
+    private void SaveModelButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_surfaceModels.Count == 0) { AppendInfo(IsChinese ? "模型库为空。" : "Model library is empty."); return; }
+        int index = Math.Clamp(ModelCombo.SelectedIndex, 0, _surfaceModels.Count - 1);
+        var dialog = new SaveFileDialog
+        {
+            Title = IsChinese ? "保存表面模型" : "Save surface model",
+            Filter = "VirtualPath surface model (*.sm3d)|*.sm3d"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            _surfaceModels[index].SaveToFile(dialog.FileName);
+            AppendInfo((IsChinese ? "已保存表面模型：" : "Saved surface model: ") + dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "保存模型失败：" : "Save model failed: ") + ex.Message);
+        }
+    }
+
+    private void LoadModelButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+                       Title = IsChinese ? "加载表面模型" : "Load surface model",
+            Filter = "VirtualPath surface model (*.sm3d)|*.sm3d|All files (*.*)|*.*"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var model = SurfaceModel.LoadFromFile(dialog.FileName);
+            _surfaceModels.Add(model);
+            _surfaceModel = model;
+            RefreshModelCombo();
+            _suppressComboEvents = true; ModelCombo.SelectedIndex = _surfaceModels.Count - 1; _suppressComboEvents = false;
+            MatchStatusText.Text = IsChinese
+                ? $"模型库 {_surfaceModels.Count} 个模型：已加载 {Path.GetFileName(dialog.FileName)}"
+                : $"Model library: {_surfaceModels.Count} model(s), loaded {Path.GetFileName(dialog.FileName)}";
+            AppendInfo(MatchStatusText.Text);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "加载模型失败：" : "Load model failed: ") + ex.Message);
+        }
+    }
+
+    private void DeleteModelButton_Click(object sender, RoutedEventArgs e)
+    {
+        int index = ModelCombo.SelectedIndex;
+        if (index < 0 || index >= _surfaceModels.Count) return;
+        _surfaceModels.RemoveAt(index);
+        _surfaceModel = _surfaceModels.Count > 0 ? _surfaceModels[0] : null;
+        RefreshModelCombo();
+        AppendInfo(IsChinese ? $"已移除模型，剩余 {_surfaceModels.Count} 个。" : $"Model removed, {_surfaceModels.Count} left.");
     }
 }

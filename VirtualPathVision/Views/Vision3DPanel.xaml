@@ -110,6 +110,35 @@
                             </StackPanel>
                         </WrapPanel>
                         <Button x:Name="ConvertDepthButton" Style="{StaticResource ActionButton}" Content="Convert depth to point cloud" Click="ConvertDepthButton_Click" />
+                        <WrapPanel Margin="0,4,0,0">
+                            <StackPanel Width="68" Margin="0,0,6,6">
+                                <TextBlock x:Name="K1Label" Style="{StaticResource MiniLabel}" Text="k1" />
+                                <TextBox x:Name="K1Box" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="68" Margin="0,0,6,6">
+                                <TextBlock x:Name="K2Label" Style="{StaticResource MiniLabel}" Text="k2" />
+                                <TextBox x:Name="K2Box" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="68" Margin="0,0,6,6">
+                                <TextBlock x:Name="P1Label" Style="{StaticResource MiniLabel}" Text="p1" />
+                                <TextBox x:Name="P1Box" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="68" Margin="0,0,6,6">
+                                                           <TextBlock x:Name="P2Label" Style="{StaticResource MiniLabel}" Text="p2" />
+                                <TextBox x:Name="P2Box" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock x:Name="CoreUrlLabel" Style="{StaticResource MiniLabel}" Text="Virtual-Path-Core base URL" Margin="0,4,0,2" />
+                        <TextBox x:Name="CoreUrlBox" Style="{StaticResource FieldBox}" Text="http://127.0.0.1:8080" />
+                        <WrapPanel Margin="0,2,0,0">
+                            <Button x:Name="FetchCoreButton" Style="{StaticResource GlassButton}" Content="Fetch Core depth" Padding="10,6" FontSize="12" Margin="0,4,6,0" Click="FetchCoreButton_Click" />
+                            <Button x:Name="LoadColorButton" Style="{StaticResource GlassButton}" Content="Load colour image..." Padding="10,6" FontSize="12" Margin="0,4,6,0" Click="LoadColorButton_Click" />
+                        </WrapPanel>
+                        <CheckBox x:Name="CoreLiveCheckBox" Style="{StaticResource GlassCheckBox}" Content="Live from Core (~1 fps)" Margin="0,4,0,0" Checked="CoreLiveCheckBox_Checked" Unchecked="CoreLiveCheckBox_Unchecked" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock x:Name="ColorModeLabel" Text="Colour mode" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox x:Name="ColorModeCombo" Style="{StaticResource GlassComboBox}" Width="150" SelectionChanged="ColorModeCombo_SelectionChanged" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -143,6 +172,53 @@
                             </StackPanel>
                         </WrapPanel>
                         <Button x:Name="CropButton" Style="{StaticResource ActionButton}" Content="Extract ROI box" Click="CropButton_Click" />
+                        <WrapPanel Margin="0,4,0,0">
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="SphereCxLabel" Style="{StaticResource MiniLabel}" Text="sphere cx" />
+                                <TextBox x:Name="SphereCxBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="SphereCyLabel" Style="{StaticResource MiniLabel}" Text="sphere cy" />
+                                <TextBox x:Name="SphereCyBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="SphereCzLabel" Style="{StaticResource MiniLabel}" Text="sphere cz" />
+                                <TextBox x:Name="SphereCzBox" Style="{StaticResource FieldBox}" Text="600" />
+                            </StackPanel>
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="SphereRadiusLabel" Style="{StaticResource MiniLabel}" Text="radius" />
+                                <TextBox x:Name="SphereRadiusBox" Style="{StaticResource FieldBox}" Text="80" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Button x:Name="CropSphereButton" Style="{StaticResource ActionButton}" Content="Extract sphere ROI" Click="CropSphereButton_Click" />
+                        <Button x:Name="CropDepthRangeButton" Style="{StaticResource ActionButton}" Content="Extract by Z range" Click="CropDepthRangeButton_Click" />
+                        <WrapPanel Margin="0,4,0,0">
+                            <StackPanel Width="54" Margin="0,0,4,4">
+                                <TextBlock x:Name="PoseTxLabel" Style="{StaticResource MiniLabel}" Text="tx" />
+                                <TextBox x:Name="PoseTxBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="54" Margin="0,0,4,4">
+                                <TextBlock x:Name="PoseTyLabel" Style="{StaticResource MiniLabel}" Text="ty" />
+                                <TextBox x:Name="PoseTyBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="54" Margin="0,0,4,4">
+                                <TextBlock x:Name="PoseTzLabel" Style="{StaticResource MiniLabel}" Text="tz" />
+                                <TextBox x:Name="PoseTzBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="54" Margin="0,0,4,4">
+                                <TextBlock x:Name="PoseRxLabel" Style="{StaticResource MiniLabel}" Text="rx deg" />
+                                <TextBox x:Name="PoseRxBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="54" Margin="0,0,4,4">
+                                <TextBlock x:Name="PoseRyLabel" Style="{StaticResource MiniLabel}" Text="ry deg" />
+                                <TextBox x:Name="PoseRyBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                            <StackPanel Width="54" Margin="0,0,4,4">
+                                <TextBlock x:Name="PoseRzLabel" Style="{StaticResource MiniLabel}" Text="rz deg" />
+                                <TextBox x:Name="PoseRzBox" Style="{StaticResource FieldBox}" Text="0" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Button x:Name="CropPoseButton" Style="{StaticResource ActionButton}" Content="Extract ROI in local pose" Click="CropPoseButton_Click" />
                     </StackPanel>
                 </Border>
 
@@ -175,6 +251,23 @@
                         <Button x:Name="SorButton" Style="{StaticResource ActionButton}" Content="Remove outliers (statistical)" Click="SorButton_Click" />
                         <Button x:Name="ClusterButton" Style="{StaticResource ActionButton}" Content="Euclidean clustering (connected components)" Click="ClusterButton_Click" />
                         <Button x:Name="MedianButton" Style="{StaticResource ActionButton}" Content="Median filter depth image" Click="MedianButton_Click" />
+                        <WrapPanel Margin="0,4,0,0">
+                            <StackPanel Width="112" Margin="0,0,6,6">
+                                <TextBlock x:Name="RadiusLabel" Style="{StaticResource MiniLabel}" Text="Radius" />
+                                <TextBox x:Name="RadiusBox" Style="{StaticResource FieldBox}" Text="3" />
+                            </StackPanel>
+                            <StackPanel Width="112" Margin="0,0,6,6">
+                                <TextBlock x:Name="RadiusMinLabel" Style="{StaticResource MiniLabel}" Text="Min neighbours" />
+                                <TextBox x:Name="RadiusMinBox" Style="{StaticResource FieldBox}" Text="3" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Button x:Name="RadiusButton" Style="{StaticResource ActionButton}" Content="Remove outliers (radius)" Click="RadiusButton_Click" />
+                        <Button x:Name="BilateralButton" Style="{StaticResource ActionButton}" Content="Bilateral filter depth image" Click="BilateralButton_Click" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock x:Name="ClusterSelectLabel" Text="Clusters" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="ClusterSelectCombo" Style="{StaticResource GlassComboBox}" Width="170" Margin="8,0,0,0" />
+                            <Button x:Name="UseClusterButton" Style="{StaticResource GlassButton}" Content="Use cluster" Padding="10,5" FontSize="12" Margin="8,0,0,0" Click="UseClusterButton_Click" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -193,6 +286,8 @@
                         </WrapPanel>
                         <Button x:Name="PlaneFitButton" Style="{StaticResource ActionButton}" Content="Fit plane (RANSAC)" Click="PlaneFitButton_Click" />
                         <Button x:Name="PlaneRemoveButton" Style="{StaticResource ActionButton}" Content="Remove dominant plane" Click="PlaneRemoveButton_Click" />
+                        <Button x:Name="MultiPlaneButton" Style="{StaticResource ActionButton}" Content="Segment multiple planes (up to 3)" Click="MultiPlaneButton_Click" />
+                        <Button x:Name="PlaneStatsButton" Style="{StaticResource ActionButton}" Content="Distance statistics and plane pose" Click="PlaneStatsButton_Click" />
                     </StackPanel>
                 </Border>
 
@@ -201,6 +296,7 @@
                         <TextBlock x:Name="RegCardTitle" Style="{StaticResource CardTitle}" Text="Registration (PCA coarse + ICP)" />
                         <Button x:Name="SaveRefButton" Style="{StaticResource ActionButton}" Content="Save current cloud as reference" Click="SaveRefButton_Click" />
                         <Button x:Name="RegisterButton" Style="{StaticResource ActionButton}" Content="Align current cloud to reference" Click="RegisterButton_Click" />
+                        <Button x:Name="MultiViewDemoButton" Style="{StaticResource ActionButton}" Content="Run multi-view registration demo" Click="MultiViewDemoButton_Click" />
                     </StackPanel>
                 </Border>
 
@@ -212,6 +308,11 @@
                             <TextBox x:Name="MaxEdgeBox" Style="{StaticResource FieldBox}" Text="0" />
                         </StackPanel>
                         <Button x:Name="TriangulateButton" Style="{StaticResource ActionButton}" Content="Triangulate (Delaunay)" Click="TriangulateButton_Click" />
+                        <Button x:Name="ImplicitMeshButton" Style="{StaticResource ActionButton}" Content="Reconstruct implicit surface (Surface Nets)" Click="ImplicitMeshButton_Click" />
+                        <Button x:Name="SmoothMeshButton" Style="{StaticResource ActionButton}" Content="Smooth current mesh (Laplacian)" Click="SmoothMeshButton_Click" />
+                        <Button x:Name="FillHolesButton" Style="{StaticResource ActionButton}" Content="Fill mesh boundary holes" Click="FillHolesButton_Click" />
+                        <Button x:Name="ExportMeshButton" Style="{StaticResource ActionButton}" Content="Export mesh (OBJ / STL)..." Click="ExportMeshButton_Click" />
+                        <Button x:Name="ExportCloudButton" Style="{StaticResource ActionButton}" Content="Export point cloud (PLY)..." Click="ExportCloudButton_Click" />
                     </StackPanel>
                 </Border>
 
@@ -219,9 +320,35 @@
                     <StackPanel>
                         <TextBlock x:Name="MatchCardTitle" Style="{StaticResource CardTitle}" Text="3D surface matching" />
                         <TextBlock x:Name="MatchHintText" Text="Create a surface model from the current cloud, then match it in a scene." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                        <WrapPanel Margin="0,4,0,0">
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="SampleDistLabel" Style="{StaticResource MiniLabel}" Text="sample dist" />
+                                <TextBox x:Name="SampleDistBox" Style="{StaticResource FieldBox}" Text="4" />
+                            </StackPanel>
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="FeatureRadiusLabel" Style="{StaticResource MiniLabel}" Text="feature radius" />
+                                <TextBox x:Name="FeatureRadiusBox" Style="{StaticResource FieldBox}" Text="18" />
+                            </StackPanel>
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="MatchInlierLabel" Style="{StaticResource MiniLabel}" Text="inlier dist" />
+                                <TextBox x:Name="MatchInlierBox" Style="{StaticResource FieldBox}" Text="3" />
+                            </StackPanel>
+                            <StackPanel Width="84" Margin="0,0,6,6">
+                                <TextBlock x:Name="MinScoreLabel" Style="{StaticResource MiniLabel}" Text="min score" />
+                                <TextBox x:Name="MinScoreBox" Style="{StaticResource FieldBox}" Text="0.25" />
+                            </StackPanel>
+                        </WrapPanel>
                         <Button x:Name="CreateModelButton" Style="{StaticResource ActionButton}" Content="Create surface model from current cloud" Click="CreateModelButton_Click" />
-                        <Button x:Name="MatchButton" Style="{StaticResource ActionButton}" Content="Match model in current cloud" Click="MatchButton_Click" />
+                        <Button x:Name="MatchButton" Style="{StaticResource ActionButton}" Content="Match models in current cloud" Click="MatchButton_Click" />
                         <Button x:Name="MatchDemoButton" Style="{StaticResource ActionButton}" Content="Run matching demo (model + scene)" Click="MatchDemoButton_Click" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <ComboBox x:Name="ModelCombo" Style="{StaticResource GlassComboBox}" Width="180" SelectionChanged="ModelCombo_SelectionChanged" />
+                            <Button x:Name="DeleteModelButton" Style="{StaticResource GlassButton}" Content="Remove" Padding="10,5" FontSize="12" Margin="8,0,0,0" Click="DeleteModelButton_Click" />
+                        </StackPanel>
+                        <WrapPanel Margin="0,2,0,0">
+                            <Button x:Name="SaveModelButton" Style="{StaticResource GlassButton}" Content="Save model..." Padding="10,6" FontSize="12" Margin="0,4,6,0" Click="SaveModelButton_Click" />
+                            <Button x:Name="LoadModelButton" Style="{StaticResource GlassButton}" Content="Load model..." Padding="10,6" FontSize="12" Margin="0,4,6,0" Click="LoadModelButton_Click" />
+                        </WrapPanel>
                         <TextBlock x:Name="MatchStatusText" Text="" FontSize="11" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
                 </Border>

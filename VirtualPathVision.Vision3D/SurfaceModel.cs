@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Text;
 
 namespace VirtualPathVision.Vision3D;
 
@@ -149,5 +151,98 @@ public sealed class SurfaceModel
             validIndices = reduced;
         }
         return new SurfaceModel(options, points, normals, descriptors, valid, validIndices.ToArray());
+    }
+
+    private static readonly byte[] FileMagic = Encoding.ASCII.GetBytes("VPVSM3D1");
+
+    public void SaveToFile(string path)
+    {
+        if (path == null) throw new ArgumentNullException(nameof(path));
+        using var fs = File.Create(path);
+        using var bw = new BinaryWriter(fs, Encoding.UTF8, leaveOpen: false);
+        bw.Write(FileMagic);
+        var o = Options;
+        bw.Write(o.SamplingDistance);
+        bw.Write(o.FeatureRadius);
+        bw.Write(o.MaxNeighbors);
+        bw.Write(o.NormalNeighbors);
+        bw.Write(o.MaxDescriptorDistance);
+        bw.Write(o.SecondBestRatio);
+        bw.Write(o.RansacIterations);
+        bw.Write(o.InlierDistance);
+        bw.Write(o.MinScore);
+        bw.Write(o.MaxMatches);
+        bw.Write(o.MaxKeyPoints);
+        bw.Write(o.RefineWithIcp);
+        bw.Write(o.Seed);
+
+        bw.Write(SampledPoints.Length);
+        for (int i = 0; i < SampledPoints.Length; i++)
+        {
+            bw.Write(SampledPoints[i].X);
+            bw.Write(SampledPoints[i].Y);
+            bw.Write(SampledPoints[i].Z);
+        }
+        for (int i = 0; i < SampledNormals.Length; i++)
+        {
+            bw.Write(SampledNormals[i].X);
+            bw.Write(SampledNormals[i].Y);
+            bw.Write(SampledNormals[i].Z);
+        }
+        bw.Write(PointDescriptors.Length);
+        for (int i = 0; i < PointDescriptors.Length; i++) bw.Write(PointDescriptors[i]);
+        for (int i = 0; i < ValidPoints.Length; i++) bw.Write(ValidPoints[i]);
+        bw.Write(KeyPointIndices.Length);
+        for (int i = 0; i < KeyPointIndices.Length; i++) bw.Write(KeyPointIndices[i]);
+    }
+
+    public static SurfaceModel LoadFromFile(string path)
+    {
+        if (path == null) throw new ArgumentNullException(nameof(path));
+        using var fs = File.OpenRead(path);
+        using var br = new BinaryReader(fs, Encoding.UTF8, leaveOpen: false);
+        var magic = br.ReadBytes(FileMagic.Length);
+        if (magic.Length != FileMagic.Length)
+            throw new InvalidDataException("Surface model file is truncated.");
+        for (int i = 0; i < FileMagic.Length; i++)
+            if (magic[i] != FileMagic[i]) throw new InvalidDataException("Invalid surface model file header.");
+
+        var o = new SurfaceModelOptions
+        {
+            SamplingDistance = br.ReadSingle(),
+            FeatureRadius = br.ReadSingle(),
+            MaxNeighbors = br.ReadInt32(),
+            NormalNeighbors = br.ReadInt32(),
+            MaxDescriptorDistance = br.ReadSingle(),
+            SecondBestRatio = br.ReadSingle(),
+            RansacIterations = br.ReadInt32(),
+            InlierDistance = br.ReadSingle(),
+            MinScore = br.ReadSingle(),
+            MaxMatches = br.ReadInt32(),
+            MaxKeyPoints = br.ReadInt32(),
+            RefineWithIcp = br.ReadBoolean(),
+            Seed = br.ReadInt32()
+        };
+
+        int count = br.ReadInt32();
+        if (count < 0 || count > 20_000_000) throw new InvalidDataException("Invalid point count.");
+        var points = new Vector3[count];
+        for (int i = 0; i < count; i++)
+            points[i] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+        var normals = new Vector3[count];
+        for (int i = 0; i < count; i++)
+            normals[i] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+        int descLength = br.ReadInt32();
+        if (descLength < 0 || descLength > count * FeatureDescriptor.Length)
+            throw new InvalidDataException("Invalid descriptor buffer length.");
+        var descriptors = new float[descLength];
+        for (int i = 0; i < descLength; i++) descriptors[i] = br.ReadSingle();
+        var valid = new bool[count];
+        for (int i = 0; i < count; i++) valid[i] = br.ReadBoolean();
+        int keyCount = br.ReadInt32();
+        if (keyCount < 0 || keyCount > count) throw new InvalidDataException("Invalid key point count.");
+        var keyIndices = new int[keyCount];
+        for (int i = 0; i < keyCount; i++) keyIndices[i] = br.ReadInt32();
+        return new SurfaceModel(o, points, normals, descriptors, valid, keyIndices);
     }
 }

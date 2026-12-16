@@ -186,4 +186,31 @@ public static class SurfaceMatching
         }
         return final;
     }
+
+    /// <summary>Match every model in a small library and return all poses sorted by score.</summary>
+    public static List<TemplateSurfaceMatchResult> FindMatches(IReadOnlyList<SurfaceModel> models, PointCloud3D scene)
+    {
+        if (models == null) throw new ArgumentNullException(nameof(models));
+        var all = new List<TemplateSurfaceMatchResult>();
+        for (int i = 0; i < models.Count; i++)
+        {
+            foreach (var match in FindMatches(models[i], scene))
+                all.Add(new TemplateSurfaceMatchResult { ModelIndex = i, Match = match });
+        }
+        all.Sort((a, b) =>
+        {
+            int cmp = b.Match.Score.CompareTo(a.Match.Score);
+            if (cmp != 0) return cmp;
+            cmp = b.Match.Inliers.CompareTo(a.Match.Inliers);
+            if (cmp != 0) return cmp;
+            return b.Match.ModelPoints.CompareTo(a.Match.ModelPoints);
+        });
+        return all;
+    }
+}
+
+public sealed class TemplateSurfaceMatchResult
+{
+    public int ModelIndex { get; init; }
+    public SurfaceMatchResult Match { get; init; } = new();
 }

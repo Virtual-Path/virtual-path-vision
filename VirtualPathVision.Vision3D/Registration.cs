@@ -9,6 +9,14 @@ public sealed class IcpOptions
     public int MaxIterations { get; set; } = 50;
     public float MaxCorrespondenceDistance { get; set; } = 10f;
     public float ConvergenceDelta { get; set; } = 1e-4f;
+    public bool UsePointToPlane { get; set; }
+}
+
+public sealed class MultiViewRegistrationResult
+{
+    public List<Matrix4x4> Poses { get; init; } = new();
+    public List<IcpResult> PairResults { get; init; } = new();
+    public PointCloud3D FusedCloud { get; init; } = new();
 }
 
 public sealed class IcpResult
@@ -90,18 +98,23 @@ public static class PointCloudRegistration
             return new IcpResult { Transform = initialTransform ?? Matrix4x4.Identity };
 
         var tree = new KdTree3D(target.Points);
+        Vector3[]? targetNormals = options.UsePointToPlane
+            ? PointCloudNormals.Estimate(target.Points, tree, 10)
+            : null;
         float maxDistSq = options.MaxCorrespondenceDistance * options.MaxCorrespondenceDistance;
         var accumulated = initialTransform ?? Matrix4x4.Identity;
         var srcPairs = new List<Vector3>(source.Count);
         var dstPairs = new List<Vector3>(source.Count);
+        var dstIndices = new List<int>(source.Count);
         float lastRmse = float.PositiveInfinity;
         int iterations = 0;
-        int inliers = 0;
+        // removed unused counter
 
         for (int iter = 0; iter < options.MaxIterations; iter++)
         {
             srcPairs.Clear();
             dstPairs.Clear();
+            dstIndices.Clear();
             foreach (var p in source.Points)
             {
                 var current = Vector3.Transform(p, accumulated);
@@ -109,9 +122,14 @@ public static class PointCloudRegistration
                 if (j < 0) continue;
                 srcPairs.Add(current);
                 dstPairs.Add(target.Points[j]);
+                dstIndices.Add(j);
             }
             if (srcPairs.Count < 3) break;
-            if (!SolveRigid(srcPairs, dstPairs, out var delta)) break;
+            Matrix4x4 delta = Matrix4x4.Identity;
+            bool solved = false;
+            if (options.UsePointToPlane && targetNormals != null)
+                solved = TrySolvePointToPlane(srcPairs, dstPairs, dstIndices, targetNormals, out delta);
+            if (!solved && !SolveRigid(srcPairs, dstPairs, out delta)) break;
 
             double sumSq = 0.0;
             for (int i = 0; i < srcPairs.Count; i++)
@@ -120,7 +138,6 @@ public static class PointCloudRegistration
             var next = Matrix4x4.Multiply(accumulated, delta);
 
             iterations = iter + 1;
-            inliers = srcPairs.Count;
             bool converged = Rigid3D.TranslationDistance(next, accumulated) < options.ConvergenceDelta
                           && Rigid3D.RotationAngleDegrees(delta) < 0.02f;
             float previousRmse = lastRmse;
@@ -204,6 +221,125 @@ public static class PointCloudRegistration
             }
         }
         return best;
+    }
+
+    private static bool TrySolvePointToPlane(IReadOnlyList<Vector3> src, IReadOnlyList<Vector3> dst,
+        IReadOnlyList<int> dstIndices, Vector3[] normals, out Matrix4x4 delta)
+    {
+        delta = Matrix4x4.Identity;
+        if (src.Count != dst.Count || src.Count != dstIndices.Count || src.Count < 6) return false;
+        var a = new double[6, 6];
+        var b = new double[6];
+        for (int i = 0; i < src.Count; i++)
+        {
+            var n = normals[dstIndices[i]];
+            if (n.LengthSquared() < 1e-10f) continue;
+            var p = src[i];
+            var q = dst[i];
+            var rot = Vector3.Cross(p, n);
+            double e = Vector3.Dot(n, p - q);
+            var row = new double[6] { rot.X, rot.Y, rot.Z, n.X, n.Y, n.Z };
+            for (int r = 0; r < 6; r++)
+            {
+                b[r] -= e * row[r];
+                for (int c = 0; c < 6; c++) a[r, c] += row[r] * row[c];
+            }
+        }
+        if (!SolveLinear6(a, b, out var x)) return false;
+        var omega = new Vector3((float)x[0], (float)x[1], (float)x[2]);
+        float angle = omega.Length();
+        var rotation = angle > 1e-9f
+            ? Quaternion.CreateFromAxisAngle(omega / angle, angle)
+            : Quaternion.Identity;
+        var translation = new Vector3((float)x[3], (float)x[4], (float)x[5]);
+        delta = Rigid3D.FromRotationTranslation(rotation, translation);
+        return true;
+    }
+
+    private static bool SolveLinear6(double[,] matrix, double[] rhs, out double[] solution)
+    {
+        solution = new double[6];
+        var a = (double[,])matrix.Clone();
+        var b = (double[])rhs.Clone();
+        for (int col = 0; col < 6; col++)
+        {
+            int pivot = col;
+            double maxAbs = Math.Abs(a[col, col]);
+            for (int r = col + 1; r < 6; r++)
+            {
+                double v = Math.Abs(a[r, col]);
+                if (v > maxAbs) { maxAbs = v; pivot = r; }
+            }
+            if (maxAbs < 1e-12) return false;
+            if (pivot != col)
+            {
+                for (int c = 0; c < 6; c++) (a[col, c], a[pivot, c]) = (a[pivot, c], a[col, c]);
+                (b[col], b[pivot]) = (b[pivot], b[col]);
+            }
+            for (int r = col + 1; r < 6; r++)
+            {
+                double factor = a[r, col] / a[col, col];
+                for (int c = col; c < 6; c++) a[r, c] -= factor * a[col, c];
+                b[r] -= factor * b[col];
+            }
+        }
+        for (int r = 5; r >= 0; r--)
+        {
+            double sum = b[r];
+            for (int c = r + 1; c < 6; c++) sum -= a[r, c] * solution[c];
+            solution[r] = sum / a[r, r];
+        }
+        return true;
+    }
+
+    /// <summary>Descriptor-based coarse alignment using the 3D surface matching pipeline.</summary>
+    public static bool AlignByFeatures(PointCloud3D source, PointCloud3D target, SurfaceModelOptions? options, out Matrix4x4 transform)
+    {
+        transform = Matrix4x4.Identity;
+        if (source == null || target == null || source.Count < 20 || target.Count < 20) return false;
+        try
+        {
+            var model = SurfaceModel.Create(source, options ?? new SurfaceModelOptions());
+            var matches = SurfaceMatching.FindMatches(model, target);
+            if (matches.Count == 0) return false;
+            transform = matches[0].Pose;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Register a sequence of point clouds into the first cloud's frame and fuse them.</summary>
+    public static MultiViewRegistrationResult RegisterMultiView(IReadOnlyList<PointCloud3D> clouds, IcpOptions? options = null)
+    {
+        if (clouds == null) throw new ArgumentNullException(nameof(clouds));
+        if (clouds.Count == 0) throw new ArgumentException("At least one cloud is required.", nameof(clouds));
+        var opts = options ?? new IcpOptions();
+        var poses = new List<Matrix4x4> { Matrix4x4.Identity };
+        var pairResults = new List<IcpResult>();
+        var fused = clouds[0].Clone();
+        for (int i = 1; i < clouds.Count; i++)
+        {
+            var source = clouds[i];
+            var size = fused.GetBounds().Size;
+            float diag = Math.Max(1f, size.Length());
+            var coarse = AlignByPrincipalAxes(source, fused, Math.Clamp(diag * 0.03f, 1f, 20f));
+            var icpOptions = new IcpOptions
+            {
+                MaxIterations = opts.MaxIterations,
+                MaxCorrespondenceDistance = Math.Max(opts.MaxCorrespondenceDistance, diag * 0.08f),
+                ConvergenceDelta = opts.ConvergenceDelta,
+                UsePointToPlane = opts.UsePointToPlane
+            };
+            var pair = Icp(source, fused, icpOptions, coarse);
+            pairResults.Add(pair);
+            poses.Add(pair.Transform);
+            var aligned = source.Transform(pair.Transform);
+            fused = PointCloud3D.Merge(new[] { fused, aligned });
+        }
+        return new MultiViewRegistrationResult { Poses = poses, PairResults = pairResults, FusedCloud = fused };
     }
 
     private static double[,] PrincipalAxes(PointCloud3D cloud, out Vector3 centroid)

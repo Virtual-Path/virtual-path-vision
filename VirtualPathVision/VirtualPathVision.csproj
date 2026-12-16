@@ -17,6 +17,7 @@
     <SelfContained>false</SelfContained>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\Brand\icon.ico</ApplicationIcon>
     <Version>3.2.1</Version>
     <Product>Virtual Path Vision</Product>
     <Company>xianshi3 and contributors</Company>
@@ -47,6 +48,12 @@
   <ItemGroup>
     <ProjectReference Include="..\VirtualPathVision.Inspection\VirtualPathVision.Inspection.csproj" />
     <ProjectReference Include="..\VirtualPathVision.Vision3D\VirtualPathVision.Vision3D.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\Brand\*.png" />
+    <Resource Include="Resources\Brand\*.svg" />
+    <Resource Include="Resources\Brand\icon.ico" />
   </ItemGroup>
 
   <ItemGroup>

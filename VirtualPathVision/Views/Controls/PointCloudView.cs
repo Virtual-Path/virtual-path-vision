@@ -50,8 +50,14 @@ public sealed class PointCloudView : FrameworkElement
     private float _maxZ = 1f;
 
     private Point _lastMouse;
+    private Point _pressPoint;
     private bool _rotating;
     private bool _panning;
+    private bool _moved;
+    private Vector3 _pickedPoint;
+    private bool _hasPicked;
+
+    public event Action<Vector3>? PointPicked;
 
     private readonly struct RenderPoint
     {
@@ -132,6 +138,8 @@ public sealed class PointCloudView : FrameworkElement
         }
         _rotating = true;
         _lastMouse = e.GetPosition(this);
+        _pressPoint = _lastMouse;
+        _moved = false;
         CaptureMouse();
         e.Handled = true;
     }
@@ -149,6 +157,7 @@ public sealed class PointCloudView : FrameworkElement
     {
         base.OnMouseLeftButtonUp(e);
         _rotating = false;
+        if (!_moved) PickAt(e.GetPosition(this));
         if (!_panning) ReleaseMouseCapture();
     }
 
@@ -169,6 +178,7 @@ public sealed class PointCloudView : FrameworkElement
         _lastMouse = pos;
         if (_rotating)
         {
+            if (Math.Abs(pos.X - _pressPoint.X) > 3 || Math.Abs(pos.Y - _pressPoint.Y) > 3) _moved = true;
             _yaw += dx * 0.009f;
             _pitch = Math.Clamp(_pitch + dy * 0.009f, -1.55f, 1.55f);
         }
@@ -216,6 +226,35 @@ public sealed class PointCloudView : FrameworkElement
         _bitmap.WritePixels(new Int32Rect(0, 0, w, h), _pixels, w * 4, 0);
         dc.DrawImage(_bitmap, new Rect(0, 0, ActualWidth, ActualHeight));
         DrawHud(dc, w, h);
+    }
+
+    private void PickAt(Point screen)
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0) return;
+        int w = (int)Math.Round(ActualWidth), h = (int)Math.Round(ActualHeight);
+        if (!_viewValid) RecomputeView();
+        float scale = Math.Min(w, h) * 0.42f * _zoom / Math.Max(_radius, 1e-4f);
+        double bestDistSq = 10.0 * 10.0;
+        bool found = false;
+        Vector3 bestPoint = default;
+        void Check(PointCloud3D? cloud)
+        {
+            if (cloud == null) return;
+            for (int i = 0; i < cloud.Count; i++)
+            {
+                Project(cloud.Points[i], w, h, scale, out int sx, out int sy, out _);
+                double dx = sx - screen.X, dy = sy - screen.Y;
+                double d2 = dx * dx + dy * dy;
+                if (d2 <= bestDistSq) { bestDistSq = d2; bestPoint = cloud.Points[i]; found = true; }
+            }
+        }
+        Check(_cloud);
+        Check(_overlay);
+        if (!found) return;
+        _pickedPoint = bestPoint;
+        _hasPicked = true;
+        PointPicked?.Invoke(bestPoint);
+        InvalidateVisual();
     }
 
     private void EnsureTarget(int w, int h)
@@ -428,6 +467,18 @@ public sealed class PointCloudView : FrameworkElement
             var text = new FormattedText(axis.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 new Typeface("Segoe UI"), 10, axis.Brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(text, new Point(end.X + 2, end.Y - 7));
+        }
+        if (_hasPicked)
+        {
+            if (w > 0 && h > 0)
+            {
+                float scale = Math.Min(w, h) * 0.42f * _zoom / Math.Max(_radius, 1e-4f);
+                Project(_pickedPoint, w, h, scale, out int px, out int py, out _);
+                var pen = new Pen(new SolidColorBrush(Color.FromRgb(255, 214, 64)), 1.5);
+                dc.DrawEllipse(null, pen, new Point(px, py), 5, 5);
+                dc.DrawLine(pen, new Point(px - 9, py), new Point(px + 9, py));
+                dc.DrawLine(pen, new Point(px, py - 9), new Point(px, py + 9));
+            }
         }
         if (!string.IsNullOrWhiteSpace(_hintText))
         {

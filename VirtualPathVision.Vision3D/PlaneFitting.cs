@@ -20,6 +20,8 @@ public sealed class PlaneFitResult
     public int InlierCount => InlierIndices.Length;
 }
 
+public readonly record struct PlaneDistanceStats(float Min, float Max, float MeanAbs, float Rms, float MaxAbs);
+
 public static class PlaneFitting
 {
     public static Plane3D FitLeastSquares(IReadOnlyList<Vector3> points)
@@ -144,5 +146,35 @@ public static class PlaneFitting
             if (plane.Distance(cloud.Points[i]) <= threshold) inlierIdx.Add(i);
             else outlierIdx.Add(i);
         return (cloud.Subset(inlierIdx), cloud.Subset(outlierIdx));
+    }
+
+    public static PlaneDistanceStats DistanceStatistics(PointCloud3D cloud, Plane3D plane)
+    {
+        if (cloud == null) throw new ArgumentNullException(nameof(cloud));
+        if (cloud.Count == 0) return new PlaneDistanceStats(0f, 0f, 0f, 0f, 0f);
+        float min = float.PositiveInfinity, max = float.NegativeInfinity, maxAbs = 0f;
+        double absSum = 0.0, sqSum = 0.0;
+        foreach (var p in cloud.Points)
+        {
+            float d = plane.SignedDistance(p);
+            if (d < min) min = d;
+            if (d > max) max = d;
+            float ad = MathF.Abs(d);
+            if (ad > maxAbs) maxAbs = ad;
+            absSum += ad;
+            sqSum += (double)d * d;
+        }
+        return new PlaneDistanceStats(min, max, (float)(absSum / cloud.Count),
+            (float)Math.Sqrt(sqSum / cloud.Count), maxAbs);
+    }
+
+    public static Matrix4x4 CreatePlanePose(Plane3D plane, Vector3 originOnPlane, out Vector3 projectedOrigin)
+    {
+        var n = Vector3.Normalize(plane.Normal);
+        projectedOrigin = originOnPlane - n * plane.SignedDistance(originOnPlane);
+        var reference = MathF.Abs(Vector3.Dot(n, Vector3.UnitZ)) < 0.95f ? Vector3.UnitZ : Vector3.UnitY;
+        var x = Vector3.Normalize(Vector3.Cross(reference, n));
+        var y = Vector3.Normalize(Vector3.Cross(n, x));
+        return Rigid3D.FromBasis(x, y, n, projectedOrigin);
     }
 }

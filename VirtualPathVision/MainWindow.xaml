@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:VirtualPathVision"
         xmlns:views="clr-namespace:VirtualPathVision.Views"
-        Title="Virtual Path Vision" WindowState="Normal" WindowStyle="None" AllowsTransparency="False"
+        Title="Virtual Path Vision" Icon="/Resources/Brand/icon.ico"
+        WindowState="Normal" WindowStyle="None" AllowsTransparency="False"
         Width="1400" Height="850" MinWidth="900" MinHeight="600"
         Background="{DynamicResource BgBrush}" ResizeMode="CanResizeWithGrip"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
@@ -29,15 +30,14 @@
                         MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                     <StackPanel x:Name="SidebarLogoStack" Orientation="Horizontal"
                                 VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <Border Width="34" Height="34" CornerRadius="10"
-                                Background="{DynamicResource AccentBrush}">
+                        <Border Width="38" Height="38">
                             <Border.Effect>
                                 <DropShadowEffect Color="#0A84FF" ShadowDepth="0"
-                                                  BlurRadius="12" Opacity="0.45" />
+                                                  BlurRadius="12" Opacity="0.3" />
                             </Border.Effect>
-                            <TextBlock Text="VP" FontSize="12.5" FontWeight="Black"
-                                       Foreground="{DynamicResource TextDarkBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Image Source="/Resources/Brand/icon.png" Width="38" Height="38"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
                         <TextBlock x:Name="SidebarText" Text="Virtual Path Vision"
                                    FontSize="14.5" FontWeight="SemiBold"

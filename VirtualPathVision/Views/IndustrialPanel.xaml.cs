@@ -160,12 +160,9 @@ public partial class IndustrialPanel : UserControl
     {
         if (PlcIpLabel is null) return;
 
+        UpdatePlcFieldLabels();
         if (PlcProtocolComboBox.SelectedIndex == 2)
         {
-            PlcIpLabel.Text = "COM Port";
-            PlcPortLabel.Text = "Baud";
-            PlcRackLabel.Text = "Unit ID";
-            PlcSlotLabel.Text = "Parity";
             PlcIpTextBox.Text = "COM1";
             PlcPortTextBox.Text = "9600";
             PlcRackTextBox.Text = "1";
@@ -173,15 +170,21 @@ public partial class IndustrialPanel : UserControl
         }
         else
         {
-            PlcIpLabel.Text = "PLC IP";
-            PlcPortLabel.Text = "Port";
-            PlcRackLabel.Text = "Rack";
-            PlcSlotLabel.Text = "Slot";
             PlcIpTextBox.Text = "127.0.0.1";
             PlcPortTextBox.Text = "102";
             PlcRackTextBox.Text = "0";
             PlcSlotTextBox.Text = "0";
         }
+    }
+
+    private void UpdatePlcFieldLabels()
+    {
+        var t = TranslationService.Instance;
+        bool rtu = PlcProtocolComboBox.SelectedIndex == 2;
+        PlcIpLabel.Text = rtu ? t.PlcComPort : t.PlcIp;
+        PlcPortLabel.Text = rtu ? t.PlcBaud : t.PlcPort;
+        PlcRackLabel.Text = rtu ? t.PlcUnitId : t.PlcRack;
+        PlcSlotLabel.Text = rtu ? t.PlcParity : t.PlcSlot;
     }
 
     private void IndustrialPanel_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -235,6 +238,21 @@ public partial class IndustrialPanel : UserControl
         ClearReportButton.Content = t.ClearLog;
         PlcConnectButton.Content = t.Connect;
         PlcDisconnectButton.Content = t.Disconnect;
+        PlcDownloadButton.Content = t.PlcDownload;
+        PlcReadBackButton.Content = t.PlcReadBack;
+        PlcReadAlarmsButton.Content = t.PlcReadAlarms;
+        PlcHeartbeatButton.Content = t.PlcHeartbeat;
+        PlcSimulateNgCheckBox.Content = t.PlcSimulateNg;
+        PlcSeedAlarmButton.Content = t.PlcSeedAlarm;
+        SectionPlcTitle.Text = t.PlcSectionTitle;
+        PlcProtocolLabel.Text = t.PlcProtocol;
+        PlcSimulatorItem.Content = t.PlcSimulator;
+        PlcS7Item.Content = t.PlcS7;
+        PlcRtuItem.Content = t.PlcRtu;
+        PlcRecipeIdLabel.Text = t.PlcRecipeId;
+        PlcVersionLabel.Text = t.PlcVersion;
+        PlcParametersLabel.Text = t.PlcParameters;
+        UpdatePlcFieldLabels();
 
         SectionModbusTitle.Text = t.SectionModbusTCP;
         SectionOPCUATitle.Text = t.SectionOPCUA;
