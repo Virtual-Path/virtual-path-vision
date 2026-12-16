@@ -3,10 +3,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg"/>
-    <img src="docs/brand/wordmark.svg" alt="Virtual Path Vision" width="360"/>
-  </picture>
+  <img src="docs/brand/icon.png" alt="Virtual Path Vision" width="64"/>
 </p>
 
 <h1 align="center">Virtual Path Vision</h1>

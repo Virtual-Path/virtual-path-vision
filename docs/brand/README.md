@@ -24,8 +24,8 @@ shadow.
 | `wordmark-dark.svg` / `wordmark-dark.png` | Horizontal lockup for dark surfaces |
 | `*.scene.json` | Editable Sigilgen scene document for each asset (open in the studio or pass to `render_scene`) |
 
-The two READMEs embed the wordmark with a `<picture>` element that switches to the dark variant under
-`prefers-color-scheme: dark`.
+The two READMEs use the square aperture icon followed by a plain H1 title, keeping the header compact
+and easy to read in both light and dark themes.
 
 ## Colours
 
@@ -40,8 +40,7 @@ surface colour, so the mark sits cleanly on light and dark grounds without a bac
 
 ## Typography
 
-The wordmark sets `VIRTUAL PATH VISION` in Inter Bold (700) with open tracking, compiled to outlines in
-the SVG. The mark is scaled to the cap height of the name and centred on the two inks.
+The wordmark asset remains an optional all-caps lockup (`VIRTUAL PATH VISION`, Inter Bold 700 with open tracking, compiled to outlines). For the READMEs and app chrome, use the simpler title-case `Virtual Path Vision` in the UI font so the brand stays clean and does not compete with page content.
 
 ## Regenerating
 

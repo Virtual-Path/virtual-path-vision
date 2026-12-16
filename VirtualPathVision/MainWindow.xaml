@@ -30,19 +30,15 @@
                         MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                     <StackPanel x:Name="SidebarLogoStack" Orientation="Horizontal"
                                 VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <Border Width="38" Height="38">
-                            <Border.Effect>
-                                <DropShadowEffect Color="#0A84FF" ShadowDepth="0"
-                                                  BlurRadius="12" Opacity="0.3" />
-                            </Border.Effect>
-                            <Image Source="/Resources/Brand/icon.png" Width="38" Height="38"
+                        <Border Width="34" Height="34">
+                            <Image Source="/Resources/Brand/icon.png" Width="34" Height="34"
                                    Stretch="Uniform"
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
                         <TextBlock x:Name="SidebarText" Text="Virtual Path Vision"
-                                   FontSize="14.5" FontWeight="SemiBold"
+                                   FontSize="14" FontWeight="Medium"
                                    Foreground="{DynamicResource TextPrimaryBrush}"
-                                   Margin="10,0,0,0" VerticalAlignment="Center"
+                                   Margin="9,0,0,0" VerticalAlignment="Center"
                                    Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
@@ -208,7 +204,7 @@
             </Grid>
 
             <!-- Content Panels -->
-            <Grid Grid.Row="1" Margin="10,8,10,8" Background="{DynamicResource BgBrush}">
+            <Grid Grid.Row="1" Margin="16,12,16,12" Background="{DynamicResource BgBrush}">
                 <views:CameraPanel x:Name="CameraPanelCtrl" Visibility="Visible"/>
                 <views:ProcessingPanel x:Name="ProcessingPanelCtrl" Visibility="Collapsed"/>
                 <views:AIPanel x:Name="AIPanelCtrl" Visibility="Collapsed"/>

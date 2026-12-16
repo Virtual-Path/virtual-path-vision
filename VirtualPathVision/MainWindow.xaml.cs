@@ -413,7 +413,7 @@ namespace VirtualPathVision
             if (SidebarLogoStack != null)
             {
                 SidebarLogoStack.HorizontalAlignment = expanded ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-                SidebarLogoStack.Margin = expanded ? new Thickness(27, 0, 0, 0) : new Thickness(0);
+                SidebarLogoStack.Margin = expanded ? new Thickness(24, 0, 0, 0) : new Thickness(0);
             }
 
             if (SidebarToggleButton != null)
