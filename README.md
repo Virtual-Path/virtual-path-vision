@@ -56,7 +56,7 @@
 - **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled)
 - **AWS Cloud** – S3 screenshot upload, IoT Core telemetry and Lambda invocation
 - **Industrial Connectivity** – Modbus TCP, OPC UA, serial / TCP barcode scanners and work-report export
-- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus Industrial-page PLC card included; Snap7 local integration next; see [protocol notes](docs/PLC_PROTOCOL.md))
+- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus localized Industrial-page PLC card included; Snap7 local integration next; see [protocol notes](docs/PLC_PROTOCOL.md))
 - **3D Vision** — color/depth capture from Virtual-Path-Core (`/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`) or local files, interactive 3D point-cloud viewer with point picking, distortion-aware depth to point cloud, ROI boxes/spheres/poses, median/bilateral depth filtering, voxel downsampling, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion, Delaunay/depth/Surface Nets triangulation with smoothing, hole filling and OBJ/STL export, PLY export, and multi-template 3D surface matching with model save/load (`.sm3d`) and ICP refinement. See [3D vision guide](docs/3D_VISION.md)
 - **Responsive Layout** – panels adapt and stack on narrow windows; crisp on 2K/4K displays (PerMonitorV2 DPI)
 - **Image Analysis** – Load static images and apply the full processing pipeline
@@ -90,6 +90,20 @@ Every screenshot in the table below was produced by the app itself from the bund
     <td align="center"><b>Face Detection</b><br/><img src="docs/images/11_face.png" width="360"/></td>
   </tr>
 </table>
+
+---
+
+## 3D Vision
+
+Open the **3D** page from the sidebar; see [docs/3D_VISION.md](docs/3D_VISION.md) for the full workflow, API and test details.
+
+1. **Demo scene** – generate a synthetic 192×144 depth scene (floor + three objects).
+2. **Load depth... / Load colour...** – load a depth image (16-bit greyscale PNG/TIFF/BMP, millimetres) and optional RGB image; set `fx/fy/cx/cy`, depth scale and optional distortion `k1,k2,p1,p2`.
+3. **Virtual-Path-Core** – start Core's headless virtual camera (`dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080`), enter `http://127.0.0.1:8080`, then click **Fetch Core depth** or enable **Live from Core (~1 fps)**. The panel pulls `/cam1/depth` (PNG16 mm), `/cam1/rgb` (JPEG) and `/cam1/intrinsics` (JSON).
+4. **View & interact** – left-drag rotate, wheel zoom, right-drag pan, double-click reset, click a point to read its XYZ coordinates.
+5. **Process** – ROI box/sphere/pose/Z-range crop, median/bilateral depth filter, voxel downsample, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion.
+6. **Mesh & export** – Delaunay triangulation or Surface Nets implicit reconstruction, Laplacian smoothing, boundary hole filling; export PLY point cloud, OBJ/STL mesh.
+7. **3D surface matching** – create/load surface models (`.sm3d`), tune sampling distance / feature radius / inlier distance / minimum score, match the model library and overlay the best pose in green; or run the built-in demo.
 
 ---
 
