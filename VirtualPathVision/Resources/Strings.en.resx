@@ -745,4 +745,7 @@
   <data name="PromptInitLambda" xml:space="preserve">
     <value>Initialize the Lambda client first</value>
   </data>
+  <data name="Nav3D" xml:space="preserve">
+    <value>3D</value>
+  </data>
 </root>

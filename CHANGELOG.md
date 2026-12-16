@@ -8,7 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **PLC recipe/alarm foundation** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 request/ack/complete/NG handshake, heartbeat, in-memory PLC simulator, and 22 protocol tests (timeout/retry, NG no-retry, readback verification, alarm parsing). The S7.NetPlus adapter is included; Modbus RTU, Snap7 local integration and the UI tab are next.
+- **3D Vision module** - new framework-free `VirtualPathVision.Vision3D` library and the **3D** panel (`Vision3DPanel` + software-rendered `PointCloudView`): depth image to point cloud, interactive rotate/zoom/pan viewer, ROI box extraction, voxel downsampling, median depth filter, statistical outlier removal, Euclidean connected components, RANSAC plane fitting, PCA + ICP registration, depth-grid and Delaunay triangulation, and 3D surface matching (feature descriptors + RANSAC + ICP refinement) with a built-in demo scene. See [docs/3D_VISION.md](docs/3D_VISION.md).
+- **PLC recipe/alarm foundation** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 request/ack/complete/NG handshake, heartbeat, in-memory PLC simulator, and 22 protocol tests (timeout/retry, NG no-retry, readback verification, alarm parsing). The S7.NetPlus and Modbus RTU adapters plus the Industrial-page PLC card (connect, recipe download/readback, alarms, heartbeat, simulator NG/alarm controls) are included; Snap7 local integration and UI localization are next.
+
+### Fixed
+- Repaired a malformed `ColumnDefinition` attribute in `IndustrialPanel.xaml` that prevented the solution from building.
+- Added the missing `Nav3D` resource string and sidebar navigation entry for the new 3D panel.
 
 ## [3.2.1] - 2026-12-12
 
@@ -180,3 +185,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [3.1.1]: https://github.com/virtual-path/virtual-path-vision/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/virtual-path/virtual-path-vision/compare/v2.3.0...v3.1.0
 [2.3.0]: https://github.com/virtual-path/virtual-path-vision/releases/tag/v2.3.0
+
+### Fixed
+- Repaired a malformed `ColumnDefinition` attribute in `IndustrialPanel.xaml` that prevented the solution from building.

@@ -650,6 +650,164 @@
             </Border>
 
         </Grid>
+
+        <!-- PLC recipe / alarm / handshake -->
+        <Border x:Name="PlcCard"
+                Style="{StaticResource GlassPanel}"
+                Padding="20"
+                Margin="0,12,0,0">
+            <StackPanel>
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Ellipse x:Name="PlcStatusDot"
+                             Grid.Column="0"
+                             Width="10"
+                             Height="10"
+                             Fill="{DynamicResource TextMutedBrush}"
+                             Margin="0,0,10,0"
+                             VerticalAlignment="Center" />
+                    <TextBlock x:Name="SectionPlcTitle"
+                               Grid.Column="1"
+                               Text="PLC Recipe &amp; Alarm"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="PlcStatusText"
+                               Grid.Column="2"
+                               Text="Disconnected"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Protocol" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="PlcProtocolComboBox"
+                                  Style="{StaticResource GlassComboBox}"
+                                  FontSize="13"
+                                  SelectedIndex="0">
+                            <ComboBoxItem Content="In-memory Simulator" />
+                            <ComboBoxItem Content="S7 (S7.NetPlus)" />
+                            <ComboBoxItem Content="Modbus RTU" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock x:Name="PlcIpLabel" Text="PLC IP" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcIpTextBox" Text="127.0.0.1" Style="{StaticResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock x:Name="PlcPortLabel" Text="Port" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcPortTextBox" Text="102" Style="{StaticResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="6">
+                        <TextBlock x:Name="PlcRackLabel" Text="Rack" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcRackTextBox" Text="0" Style="{StaticResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="8">
+                        <TextBlock x:Name="PlcSlotLabel" Text="Slot" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcSlotTextBox" Text="0" Style="{DynamicResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="4*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Recipe ID" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcRecipeIdTextBox" Text="1" Style="{StaticResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Version" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcRecipeVersionTextBox" Text="1" Style="{StaticResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Parameters (14 words)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBox x:Name="PlcParamsTextBox" Text="100,101,102,103,104,105,106,107,108,109,110,111,112,113" Style="{StaticResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
+                    </StackPanel>
+                    <Button x:Name="PlcDownloadButton" Grid.Column="6" Content="Download Recipe" Style="{StaticResource GlassButton}" Padding="10,6" FontSize="12" VerticalAlignment="Bottom" />
+                    <Button x:Name="PlcReadBackButton" Grid.Column="8" Content="Read Back" Style="{StaticResource GlassButton}" Padding="10,6" FontSize="12" VerticalAlignment="Bottom" />
+                </Grid>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="1.4*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="PlcConnectButton" Grid.Column="0" Content="Connect" Style="{StaticResource GlassButton}" Padding="12,8" FontSize="13" />
+                    <Button x:Name="PlcDisconnectButton" Grid.Column="2" Content="Disconnect" Style="{StaticResource GlassButton}" Padding="12,8" FontSize="13" IsEnabled="False" />
+                    <Button x:Name="PlcReadAlarmsButton" Grid.Column="4" Content="Read Alarms" Style="{StaticResource GlassButton}" Padding="12,8" FontSize="13" IsEnabled="False" />
+                    <Button x:Name="PlcHeartbeatButton" Grid.Column="6" Content="Heartbeat Tick" Style="{StaticResource GlassButton}" Padding="12,8" FontSize="13" IsEnabled="False" />
+                </Grid>
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox x:Name="PlcSimulateNgCheckBox"
+                              Grid.Column="0"
+                              Content="Simulate NG (simulator)"
+                              Style="{StaticResource GlassCheckBox}"
+                              VerticalAlignment="Center" />
+                    <Button x:Name="PlcSeedAlarmButton"
+                            Grid.Column="2"
+                            Content="Seed Test Alarm"
+                            Style="{StaticResource GlassButton}"
+                            Padding="12,8"
+                            FontSize="13"
+                            HorizontalAlignment="Left" />
+                </Grid>
+
+                <TextBlock x:Name="PlcResultText"
+                           Text="Ready"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,4" />
+                <TextBlock x:Name="PlcAlarmText"
+                           Text="Alarms: --"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,4" />
+                <TextBlock x:Name="PlcHeartbeatText"
+                           Text="Heartbeat: --"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+            </StackPanel>
+        </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -57,6 +57,29 @@ public partial class IndustrialPanel : UserControl
     public TextBox TcpScanPortTextBoxEl => TcpScanPortTextBox;
     public Button TcpToggleButtonEl => TcpToggleButton;
 
+    // PLC Recipe / Alarm
+    public ComboBox PlcProtocolComboBoxEl => PlcProtocolComboBox;
+    public Ellipse PlcStatusDotEl => PlcStatusDot;
+    public TextBlock PlcStatusTextEl => PlcStatusText;
+    public TextBox PlcIpTextBoxEl => PlcIpTextBox;
+    public TextBox PlcPortTextBoxEl => PlcPortTextBox;
+    public TextBox PlcRackTextBoxEl => PlcRackTextBox;
+    public TextBox PlcSlotTextBoxEl => PlcSlotTextBox;
+    public TextBox PlcRecipeIdTextBoxEl => PlcRecipeIdTextBox;
+    public TextBox PlcRecipeVersionTextBoxEl => PlcRecipeVersionTextBox;
+    public TextBox PlcParamsTextBoxEl => PlcParamsTextBox;
+    public Button PlcConnectButtonEl => PlcConnectButton;
+    public Button PlcDisconnectButtonEl => PlcDisconnectButton;
+    public Button PlcDownloadButtonEl => PlcDownloadButton;
+    public Button PlcReadBackButtonEl => PlcReadBackButton;
+    public Button PlcReadAlarmsButtonEl => PlcReadAlarmsButton;
+    public Button PlcHeartbeatButtonEl => PlcHeartbeatButton;
+    public TextBlock PlcResultTextEl => PlcResultText;
+    public TextBlock PlcAlarmTextEl => PlcAlarmText;
+    public TextBlock PlcHeartbeatTextEl => PlcHeartbeatText;
+    public CheckBox PlcSimulateNgCheckBoxEl => PlcSimulateNgCheckBox;
+    public Button PlcSeedAlarmButtonEl => PlcSeedAlarmButton;
+
     // Work Report
     public TextBox WorkOrderTextBoxEl => WorkOrderTextBox;
     public CheckBox CameraReportCheckBoxEl => CameraReportCheckBox;
@@ -88,6 +111,14 @@ public partial class IndustrialPanel : UserControl
 
     public event Action<int>? ScanSourceChanged;
 
+    public event EventHandler? PlcConnectRequested;
+    public event EventHandler? PlcDisconnectRequested;
+    public event EventHandler? PlcDownloadRequested;
+    public event EventHandler? PlcReadBackRequested;
+    public event EventHandler? PlcReadAlarmsRequested;
+    public event EventHandler? PlcHeartbeatRequested;
+    public event EventHandler? PlcSeedAlarmRequested;
+
     // ── Constructor ──────────────────────────────────────────────────
 
     public IndustrialPanel()
@@ -110,12 +141,49 @@ public partial class IndustrialPanel : UserControl
         ExportCsvButton.Click += (_, _) => ExportCsvRequested?.Invoke(this, EventArgs.Empty);
         ClearReportButton.Click += (_, _) => ClearReportRequested?.Invoke(this, EventArgs.Empty);
 
+        PlcConnectButton.Click += (_, _) => PlcConnectRequested?.Invoke(this, EventArgs.Empty);
+        PlcDisconnectButton.Click += (_, _) => PlcDisconnectRequested?.Invoke(this, EventArgs.Empty);
+        PlcDownloadButton.Click += (_, _) => PlcDownloadRequested?.Invoke(this, EventArgs.Empty);
+        PlcReadBackButton.Click += (_, _) => PlcReadBackRequested?.Invoke(this, EventArgs.Empty);
+        PlcReadAlarmsButton.Click += (_, _) => PlcReadAlarmsRequested?.Invoke(this, EventArgs.Empty);
+        PlcHeartbeatButton.Click += (_, _) => PlcHeartbeatRequested?.Invoke(this, EventArgs.Empty);
+        PlcSeedAlarmButton.Click += (_, _) => PlcSeedAlarmRequested?.Invoke(this, EventArgs.Empty);
+        PlcProtocolComboBox.SelectionChanged += PlcProtocolComboBox_SelectionChanged;
+
         ScanSourceComboBox.SelectionChanged += ScanSourceComboBox_SelectionChanged;
 
         SizeChanged += IndustrialPanel_SizeChanged;
     }
 
     /// <summary>自适应：窄窗口时 2×2 卡片改为单列堆叠。</summary>
+    private void PlcProtocolComboBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (PlcIpLabel is null) return;
+
+        if (PlcProtocolComboBox.SelectedIndex == 2)
+        {
+            PlcIpLabel.Text = "COM Port";
+            PlcPortLabel.Text = "Baud";
+            PlcRackLabel.Text = "Unit ID";
+            PlcSlotLabel.Text = "Parity";
+            PlcIpTextBox.Text = "COM1";
+            PlcPortTextBox.Text = "9600";
+            PlcRackTextBox.Text = "1";
+            PlcSlotTextBox.Text = "None";
+        }
+        else
+        {
+            PlcIpLabel.Text = "PLC IP";
+            PlcPortLabel.Text = "Port";
+            PlcRackLabel.Text = "Rack";
+            PlcSlotLabel.Text = "Slot";
+            PlcIpTextBox.Text = "127.0.0.1";
+            PlcPortTextBox.Text = "102";
+            PlcRackTextBox.Text = "0";
+            PlcSlotTextBox.Text = "0";
+        }
+    }
+
     private void IndustrialPanel_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         bool narrow = e.NewSize.Width < 980;
@@ -165,6 +233,8 @@ public partial class IndustrialPanel : UserControl
         TcpToggleButton.Content = t.Start;
         ExportCsvButton.Content = t.ExportCsv;
         ClearReportButton.Content = t.ClearLog;
+        PlcConnectButton.Content = t.Connect;
+        PlcDisconnectButton.Content = t.Disconnect;
 
         SectionModbusTitle.Text = t.SectionModbusTCP;
         SectionOPCUATitle.Text = t.SectionOPCUA;
@@ -231,6 +301,28 @@ public partial class IndustrialPanel : UserControl
         if (!string.IsNullOrEmpty(text))
             OpcUaResultText.Foreground = (Brush)FindResource("TextSecondaryBrush");
     }
+
+    /// <summary>Updates the PLC connection indicator and command buttons.</summary>
+    public void SetPlcState(bool connected, string statusText)
+    {
+        PlcStatusDot.Fill = connected
+            ? (Brush)FindResource("SuccessBrush")
+            : (Brush)FindResource("TextMutedBrush");
+        PlcStatusText.Text = statusText;
+        PlcConnectButton.IsEnabled = !connected;
+        PlcDisconnectButton.IsEnabled = connected;
+        PlcDownloadButton.IsEnabled = connected;
+        PlcReadBackButton.IsEnabled = connected;
+        PlcReadAlarmsButton.IsEnabled = connected;
+        PlcHeartbeatButton.IsEnabled = connected;
+        PlcSeedAlarmButton.IsEnabled = connected;
+    }
+
+    public void UpdatePlcResult(string text) => PlcResultText.Text = text;
+
+    public void UpdatePlcAlarms(string text) => PlcAlarmText.Text = text;
+
+    public void UpdatePlcHeartbeat(string text) => PlcHeartbeatText.Text = text;
 
     public void UpdateReportStats(int todayCount, string lastBarcode)
     {

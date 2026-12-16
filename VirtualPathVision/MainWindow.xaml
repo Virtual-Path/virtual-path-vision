@@ -86,6 +86,17 @@
                                        Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="Nav3D" GroupName="Nav"
+                                 Click="NavButton_Click" Tag="Vision3D"
+                                 ToolTip="3D Vision"
+                                 Style="{StaticResource SidebarNavRadio}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE809;" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                       Width="22" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="Nav3DLabel" Text="3D" FontSize="13"
+                                       Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </RadioButton>
                 </StackPanel>
 
                 <!-- Divider between nav groups -->
@@ -201,6 +212,7 @@
                 <views:CameraPanel x:Name="CameraPanelCtrl" Visibility="Visible"/>
                 <views:ProcessingPanel x:Name="ProcessingPanelCtrl" Visibility="Collapsed"/>
                 <views:AIPanel x:Name="AIPanelCtrl" Visibility="Collapsed"/>
+                <views:Vision3DPanel x:Name="Vision3DPanelCtrl" Visibility="Collapsed"/>
                 <views:CloudPanel x:Name="CloudPanelCtrl" Visibility="Collapsed"/>
                 <views:IndustrialPanel x:Name="IndustrialPanelCtrl" Visibility="Collapsed"/>
                 <views:LogPanel x:Name="LogPanelCtrl" Visibility="Collapsed"/>

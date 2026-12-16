@@ -49,7 +49,8 @@
 - **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）
 - **AWS 云服务** – S3 截图上传、IoT Core 遥测、Lambda 调用
 - **工业互联** – Modbus TCP、OPC UA、串口 / TCP 条码枪与报工导出
-- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 适配器已包含；Modbus RTU 适配器与 UI 待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
+- **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 与 Modbus RTU 适配器、Industrial 页 PLC 卡片已包含；Snap7 本地联调与 UI 本地化待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
+- **3D 视觉** — 深度图转点云、可交互 3D 点云视图（旋转/缩放/平移）、局部 ROI 提取、体素降采样、统计滤波去离群点、欧氏连通域聚类、RANSAC 平面拟合、PCA + ICP 配准、Delaunay 三角化与带位姿精化的 3D 表面匹配（见 [3D 视觉说明](docs/3D_VISION.md)）
 - **自适应布局** – 窄窗口自动堆叠；2K/4K 屏清晰（PerMonitorV2 DPI）
 - **图片分析** – 加载静态图片并应用完整处理流水线
 - **实时统计** – FPS、处理耗时、人脸/轮廓计数
@@ -315,6 +316,8 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   │   ├── CameraPanel.xaml / .cs   # 首页：采集、预览、截图/录像
 │   │   ├── ProcessingPanel.xaml / .cs   # 12 种处理模式 + 阈值
 │   │   ├── AIPanel.xaml / .cs       # YOLO 检测、跟踪、数字孪生
+│   │   ├── Vision3DPanel.xaml / .cs  # 3D 深度图转点云、滤波、拟合、配准与表面匹配
+│   │   ├── Controls/PointCloudView.cs # 软件渲染的可交互 3D 点云视图
 │   │   ├── CloudPanel.xaml / .cs    # AWS S3 / IoT Core / Lambda
 │   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / 条码枪 / 报工
 │   │   ├── ProductionLineCard.xaml / .cs # 产线统计卡片（计数 / 良率 / MES）
@@ -338,6 +341,8 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   └── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
 ├── VirtualPathVision.Inspection/    # 无界面检测器、代理闭环、数据集与评测
+├── VirtualPathVision.Vision3D/      # 无框架依赖的 3D 视觉算法库（纯 C#）
+├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
 ├── VirtualPathVision.Competition/   # 命令行：dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation 模板 + AWS 部署验证说明
 ├── docs/competition/                # 技术报告、架构图、提交清单、视频脚本

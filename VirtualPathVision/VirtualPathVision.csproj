@@ -46,6 +46,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VirtualPathVision.Inspection\VirtualPathVision.Inspection.csproj" />
+    <ProjectReference Include="..\VirtualPathVision.Vision3D\VirtualPathVision.Vision3D.csproj" />
   </ItemGroup>
 
   <ItemGroup>

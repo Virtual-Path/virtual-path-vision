@@ -19,6 +19,7 @@
     <Compile Include="ShutdownDeadlockTests.cs" />
     <Compile Include="InspectionTests.cs" />
     <Compile Include="PlcTests.cs" />
+    <Compile Include="Vision3DTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,6 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VirtualPathVision.Inspection\VirtualPathVision.Inspection.csproj" />
+    <ProjectReference Include="..\VirtualPathVision.Vision3D\VirtualPathVision.Vision3D.csproj" />
   </ItemGroup>
 
 </Project>

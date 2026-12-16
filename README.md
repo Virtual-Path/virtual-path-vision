@@ -49,7 +49,8 @@
 - **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled)
 - **AWS Cloud** – S3 screenshot upload, IoT Core telemetry and Lambda invocation
 - **Industrial Connectivity** – Modbus TCP, OPC UA, serial / TCP barcode scanners and work-report export
-- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus adapter included; Modbus RTU adapter and UI next; see [protocol notes](docs/PLC_PROTOCOL.md))
+- **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus Industrial-page PLC card included; Snap7 local integration and UI localization next; see [protocol notes](docs/PLC_PROTOCOL.md))
+- **3D Vision** — depth image to point cloud, interactive 3D point-cloud viewer (rotate / zoom / pan), ROI extraction, voxel downsampling, statistical outlier removal, Euclidean connected components, RANSAC plane fitting, PCA + ICP registration, Delaunay triangulation and 3D surface matching with pose refinement (see [3D vision guide](docs/3D_VISION.md))
 - **Responsive Layout** – panels adapt and stack on narrow windows; crisp on 2K/4K displays (PerMonitorV2 DPI)
 - **Image Analysis** – Load static images and apply the full processing pipeline
 - **Real-time Stats** – FPS counter, processing time, face/contour counts
@@ -322,6 +323,8 @@ Read: [project story](docs/competition/DEVPOST_PROJECT_STORY.md) ·
 │   │   ├── CameraPanel.xaml / .cs   # Home: capture, preview, screenshot / record
 │   │   ├── ProcessingPanel.xaml / .cs   # 12 processing modes + thresholds
 │   │   ├── AIPanel.xaml / .cs       # YOLO detection, tracking, digital twin
+│   │   ├── Vision3DPanel.xaml / .cs  # 3D depth → point cloud, filters, fitting, registration, matching
+│   │   ├── Controls/PointCloudView.cs # Software-rendered interactive 3D point cloud viewer
 │   │   ├── CloudPanel.xaml / .cs    # AWS S3 / IoT Core / Lambda
 │   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / scanners / work report
 │   │   ├── ProductionLineCard.xaml / .cs # Production-line card (counts / yield / MES)
@@ -345,6 +348,8 @@ Read: [project story](docs/competition/DEVPOST_PROJECT_STORY.md) ·
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   └── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
 ├── VirtualPathVision.Inspection/    # Headless detector, agent loop, dataset and evaluation
+├── VirtualPathVision.Vision3D/      # Framework-free 3D vision algorithms (pure C#)
+├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
 ├── VirtualPathVision.Competition/   # CLI: dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation stack + AWS deploy and verification notes
 ├── docs/competition/                # Technical report, architecture, checklist, video script

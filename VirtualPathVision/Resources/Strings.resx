@@ -745,4 +745,7 @@
   <data name="PromptInitLambda" xml:space="preserve">
     <value>请先初始化 Lambda 客户端</value>
   </data>
+  <data name="Nav3D" xml:space="preserve">
+    <value>3D</value>
+  </data>
 </root>

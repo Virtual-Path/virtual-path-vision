@@ -263,6 +263,7 @@ namespace VirtualPathVision
         public string NavCamera => GetString("NavCamera");
         public string NavImage => GetString("NavImage");
         public string NavAI => GetString("NavAI");
+        public string Nav3D => GetString("Nav3D");
         public string NavCloud => GetString("NavCloud");
         public string NavIndustrial => GetString("NavIndustrial");
         public string NavLog => GetString("NavLog");

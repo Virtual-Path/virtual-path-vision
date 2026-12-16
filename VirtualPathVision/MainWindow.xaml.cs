@@ -12,6 +12,7 @@ using VirtualPathVision.AI;
 using VirtualPathVision.Cloud;
 using VirtualPathVision.Inspection;
 using VirtualPathVision.Industrial;
+using VirtualPathVision.Industrial.Plc;
 using VirtualPathVision.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
@@ -152,6 +153,9 @@ namespace VirtualPathVision
         private Industrial.TcpScanDriver _tcpDriver;
         private Industrial.WorkReportService _workReportService;
         private Industrial.IndustrialConfig _industrialConfig;
+        private IPlcClient? _plcClient;
+        private PlcRecipeController? _plcController;
+        private DispatcherTimer? _plcHeartbeatTimer;
         private AppConfig _appConfig = new();
 
         // ---- AI 模块 ----
@@ -303,11 +307,21 @@ namespace VirtualPathVision
             IndustrialPanelCtrl.ExportCsvRequested += IndustrialPanelCtrl_ExportCsvRequested;
             IndustrialPanelCtrl.ClearReportRequested += IndustrialPanelCtrl_ClearReportRequested;
             IndustrialPanelCtrl.ScanSourceChanged += IndustrialPanelCtrl_ScanSourceChanged;
+            IndustrialPanelCtrl.PlcConnectRequested += IndustrialPanelCtrl_PlcConnectRequested;
+            IndustrialPanelCtrl.PlcDisconnectRequested += IndustrialPanelCtrl_PlcDisconnectRequested;
+            IndustrialPanelCtrl.PlcDownloadRequested += IndustrialPanelCtrl_PlcDownloadRequested;
+            IndustrialPanelCtrl.PlcReadBackRequested += IndustrialPanelCtrl_PlcReadBackRequested;
+            IndustrialPanelCtrl.PlcReadAlarmsRequested += IndustrialPanelCtrl_PlcReadAlarmsRequested;
+            IndustrialPanelCtrl.PlcHeartbeatRequested += IndustrialPanelCtrl_PlcHeartbeatRequested;
+            IndustrialPanelCtrl.PlcSeedAlarmRequested += IndustrialPanelCtrl_PlcSeedAlarmRequested;
+            IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+            _plcHeartbeatTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _plcHeartbeatTimer.Tick += PlcHeartbeatTimer_Tick;
 
             LogPanelCtrl.ClearRequested += LogPanelCtrl_ClearRequested;
 
             // 侧栏行控件缓存：折叠/展开时需要批量切换内容对齐方式
-            _sidebarNavItems = new Control[] { NavVision, NavProcessing, NavAI, NavCloud, NavIndustrial, NavLog };
+            _sidebarNavItems = new Control[] { NavVision, NavProcessing, NavAI, Nav3D, NavCloud, NavIndustrial, NavLog };
             _sidebarFooterItems = new Control[] { SettingsButton, SidebarToggleButton };
 
             // 尽早应用侧栏布局：此前等到 Loaded 才设置，首帧会先按 XAML 里的
@@ -383,6 +397,7 @@ namespace VirtualPathVision
             SetVisibility(NavVisionLabel, vis);
             SetVisibility(NavProcessingLabel, vis);
             SetVisibility(NavAILabel, vis);
+            SetVisibility(Nav3DLabel, vis);
             SetVisibility(NavCloudLabel, vis);
             SetVisibility(NavIndustrialLabel, vis);
             SetVisibility(NavLogLabel, vis);
@@ -454,6 +469,8 @@ namespace VirtualPathVision
             NavVision.ToolTip = t.NavCamera;
             NavProcessing.ToolTip = t.NavImage;
             NavAI.ToolTip = t.NavAI;
+            Nav3DLabel.Text = t.Nav3D;
+            Nav3D.ToolTip = t.Nav3D;
             NavCloud.ToolTip = t.NavCloud;
             NavIndustrial.ToolTip = t.NavIndustrial;
             NavLog.ToolTip = t.NavLog;
@@ -492,6 +509,7 @@ namespace VirtualPathVision
             CameraPanelCtrl.Visibility = tag == "Vision" ? Visibility.Visible : Visibility.Collapsed;
             ProcessingPanelCtrl.Visibility = tag == "Processing" ? Visibility.Visible : Visibility.Collapsed;
             AIPanelCtrl.Visibility = tag == "AI" ? Visibility.Visible : Visibility.Collapsed;
+            Vision3DPanelCtrl.Visibility = tag == "Vision3D" ? Visibility.Visible : Visibility.Collapsed;
             CloudPanelCtrl.Visibility = tag == "Cloud" ? Visibility.Visible : Visibility.Collapsed;
             IndustrialPanelCtrl.Visibility = tag == "Industrial" ? Visibility.Visible : Visibility.Collapsed;
             LogPanelCtrl.Visibility = tag == "Log" ? Visibility.Visible : Visibility.Collapsed;
@@ -583,6 +601,7 @@ namespace VirtualPathVision
             ProcessingPanelCtrl.RefreshTexts();
             UpdateModeSpecificLabels();
             AIPanelCtrl.RefreshTexts();
+            Vision3DPanelCtrl.RefreshTexts();
             CloudPanelCtrl.RefreshTexts();
             IndustrialPanelCtrl.RefreshTexts();
             // 扫码开关按钮按实际运行状态重绘（RefreshTexts 默认置为“启动”）
@@ -817,6 +836,10 @@ namespace VirtualPathVision
             _tcpDriver.Dispose();
             _modbusDriver.Dispose();
             _opcUaDriver.Dispose();
+            _plcHeartbeatTimer?.Stop();
+            _plcClient?.Dispose();
+            _plcClient = null;
+            _plcController = null;
 
             lock (_aiLock)
             {
@@ -1927,6 +1950,296 @@ namespace VirtualPathVision
         {
             IndustrialPanelCtrl.SerialScanPanelEl.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
             IndustrialPanelCtrl.TcpScanPanelEl.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void IndustrialPanelCtrl_PlcConnectRequested(object? sender, EventArgs e)
+        {
+            IndustrialPanelCtrl.UpdatePlcResult("Connecting...");
+            IndustrialPanelCtrl.PlcConnectButtonEl.IsEnabled = false;
+            try
+            {
+                _plcHeartbeatTimer?.Stop();
+                _plcClient?.Dispose();
+                _plcClient = null;
+                _plcController = null;
+
+                IPlcClient client;
+                int protocolIndex = IndustrialPanelCtrl.PlcProtocolComboBoxEl.SelectedIndex;
+                if (protocolIndex == 2)
+                {
+                    if (!int.TryParse(IndustrialPanelCtrl.PlcPortTextBoxEl.Text, out int baud) ||
+                        !byte.TryParse(IndustrialPanelCtrl.PlcRackTextBoxEl.Text, out byte unitId) ||
+                        string.IsNullOrWhiteSpace(IndustrialPanelCtrl.PlcIpTextBoxEl.Text))
+                    {
+                        IndustrialPanelCtrl.UpdatePlcResult("Invalid COM port / baud / unit ID.");
+                        IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                        return;
+                    }
+
+                    if (!Enum.TryParse(IndustrialPanelCtrl.PlcSlotTextBoxEl.Text.Trim(), true, out System.IO.Ports.Parity parity))
+                        parity = System.IO.Ports.Parity.None;
+
+                    client = new ModbusRtuPlcClient(new ModbusRtuPlcClientOptions
+                    {
+                        PortName = IndustrialPanelCtrl.PlcIpTextBoxEl.Text.Trim(),
+                        BaudRate = baud,
+                        UnitId = unitId,
+                        Parity = parity
+                    });
+                }
+                else if (protocolIndex == 1)
+                {
+                    if (!int.TryParse(IndustrialPanelCtrl.PlcPortTextBoxEl.Text, out int port) ||
+                        !short.TryParse(IndustrialPanelCtrl.PlcRackTextBoxEl.Text, out short rack) ||
+                        !short.TryParse(IndustrialPanelCtrl.PlcSlotTextBoxEl.Text, out short slot) ||
+                        string.IsNullOrWhiteSpace(IndustrialPanelCtrl.PlcIpTextBoxEl.Text))
+                    {
+                        IndustrialPanelCtrl.UpdatePlcResult("Invalid PLC IP / port / rack / slot.");
+                        IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                        return;
+                    }
+
+                    client = new S7PlcClient(
+                        IndustrialPanelCtrl.PlcIpTextBoxEl.Text.Trim(),
+                        S7.Net.CpuType.S71200,
+                        rack,
+                        slot,
+                        port);
+                }
+                else
+                {
+                    client = new InMemoryPlcClient();
+                }
+
+                _plcClient = client;
+                client.OnStateChanged += state => Dispatcher.BeginInvoke(() =>
+                {
+                    if (ReferenceEquals(_plcClient, client))
+                        IndustrialPanelCtrl.SetPlcState(state == DeviceDriverState.Connected, state.ToString());
+                });
+                client.OnError += msg => Dispatcher.BeginInvoke(() =>
+                {
+                    AppLogger.Instance.Error($"PLC: {msg}");
+                    IndustrialPanelCtrl.UpdatePlcResult($"PLC error: {msg}");
+                });
+
+                _plcController = new PlcRecipeController(client);
+                bool connected = await client.ConnectAsync();
+                if (!connected || client.State != DeviceDriverState.Connected)
+                {
+                    IndustrialPanelCtrl.UpdatePlcResult("PLC connection failed.");
+                    IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                    return;
+                }
+
+                IndustrialPanelCtrl.SetPlcState(true, client.Name);
+                IndustrialPanelCtrl.UpdatePlcResult($"Connected: {client.Name}");
+                IndustrialPanelCtrl.UpdatePlcAlarms("Alarms: --");
+                IndustrialPanelCtrl.UpdatePlcHeartbeat("Heartbeat: OFF");
+                _plcHeartbeatTimer?.Start();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Instance.Error($"PLC connect: {ex.Message}");
+                IndustrialPanelCtrl.UpdatePlcResult($"PLC connect error: {ex.Message}");
+                IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+            }
+        }
+
+        private void IndustrialPanelCtrl_PlcDisconnectRequested(object? sender, EventArgs e)
+        {
+            _plcHeartbeatTimer?.Stop();
+            try
+            {
+                _plcClient?.Disconnect();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Instance.Error($"PLC disconnect: {ex.Message}");
+            }
+
+            _plcClient?.Dispose();
+            _plcClient = null;
+            _plcController = null;
+            IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+            IndustrialPanelCtrl.UpdatePlcResult("PLC disconnected.");
+        }
+
+        private async void IndustrialPanelCtrl_PlcDownloadRequested(object? sender, EventArgs e)
+        {
+            if (_plcController is null || _plcClient?.State != DeviceDriverState.Connected)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult("Connect a PLC first.");
+                return;
+            }
+
+            if (!TryBuildRecipeFromUi(out PlcRecipe? recipe, out string error) || recipe is null)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult(error);
+                return;
+            }
+
+            try
+            {
+                if (_plcClient is InMemoryPlcClient simulator)
+                    simulator.SimulatedNg = IndustrialPanelCtrl.PlcSimulateNgCheckBoxEl.IsChecked == true;
+
+                PlcCycleResult result = await _plcController.DownloadRecipeAsync(recipe);
+                IndustrialPanelCtrl.UpdatePlcResult(
+                    $"{result.Outcome}: {result.Message} (attempts={result.Attempts})");
+            }
+            catch (Exception ex)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult($"Recipe error: {ex.Message}");
+            }
+        }
+
+        private void IndustrialPanelCtrl_PlcReadBackRequested(object? sender, EventArgs e)
+        {
+            if (_plcController is null || _plcClient?.State != DeviceDriverState.Connected)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult("Connect a PLC first.");
+                return;
+            }
+
+            try
+            {
+                PlcRecipe recipe = _plcController.ReadRecipe();
+                IndustrialPanelCtrl.UpdatePlcResult(
+                    $"Readback: ID={recipe.RecipeId} Version={recipe.Version} Params={string.Join(",", recipe.Parameters)}");
+            }
+            catch (Exception ex)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult($"Readback error: {ex.Message}");
+            }
+        }
+
+        private void IndustrialPanelCtrl_PlcReadAlarmsRequested(object? sender, EventArgs e)
+        {
+            if (_plcController is null || _plcClient?.State != DeviceDriverState.Connected)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult("Connect a PLC first.");
+                return;
+            }
+
+            try
+            {
+                PlcAlarmSnapshot snapshot = _plcController.ReadAlarms();
+                var codes = new List<string>();
+                foreach (PlcAlarm alarm in snapshot.Active)
+                    codes.Add($"A{alarm.Code}(W{alarm.WordIndex}.B{alarm.BitIndex})");
+                IndustrialPanelCtrl.UpdatePlcAlarms(
+                    $"Alarms: {snapshot.ActiveCount}" + (codes.Count > 0 ? " [" + string.Join(", ", codes) + "]" : ""));
+            }
+            catch (Exception ex)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult($"Alarm read error: {ex.Message}");
+            }
+        }
+
+        private void IndustrialPanelCtrl_PlcHeartbeatRequested(object? sender, EventArgs e)
+        {
+            if (_plcController is null || _plcClient?.State != DeviceDriverState.Connected)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult("Connect a PLC first.");
+                return;
+            }
+
+            try
+            {
+                bool wrote = _plcController.HeartbeatTick();
+                IndustrialPanelCtrl.UpdatePlcHeartbeat(
+                    $"Heartbeat: {(_plcController.HeartbeatState ? "ON" : "OFF")}" +
+                    (wrote ? " (written)" : " (interval not elapsed)"));
+            }
+            catch (Exception ex)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult($"Heartbeat error: {ex.Message}");
+            }
+        }
+
+        private void IndustrialPanelCtrl_PlcSeedAlarmRequested(object? sender, EventArgs e)
+        {
+            if (_plcClient is not InMemoryPlcClient simulator)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult("Seed Test Alarm is only available for the in-memory simulator.");
+                return;
+            }
+
+            if (_plcClient.State != DeviceDriverState.Connected || _plcController is null)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult("Connect the simulator first.");
+                return;
+            }
+
+            try
+            {
+                simulator.SeedBlock(PlcMemoryMap.AlarmBlock, 0x0002, 0, 0x0008, 0, 0, 0, 0, 0);
+                PlcAlarmSnapshot snapshot = _plcController.ReadAlarms();
+                var codes = new List<string>();
+                foreach (PlcAlarm alarm in snapshot.Active)
+                    codes.Add($"A{alarm.Code}");
+
+                IndustrialPanelCtrl.UpdatePlcAlarms(
+                    $"Alarms: {snapshot.ActiveCount}" + (codes.Count > 0 ? " [" + string.Join(", ", codes) + "]" : ""));
+                IndustrialPanelCtrl.UpdatePlcResult("Seeded DB2 alarm words and read them back.");
+            }
+            catch (Exception ex)
+            {
+                IndustrialPanelCtrl.UpdatePlcResult($"Seed alarm error: {ex.Message}");
+            }
+        }
+
+        private void PlcHeartbeatTimer_Tick(object? sender, EventArgs e)
+        {
+            if (_plcController is null || _plcClient?.State != DeviceDriverState.Connected)
+                return;
+
+            try
+            {
+                if (_plcController.HeartbeatTick())
+                {
+                    IndustrialPanelCtrl.UpdatePlcHeartbeat(
+                        $"Heartbeat: {(_plcController.HeartbeatState ? "ON" : "OFF")}");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Instance.Error($"PLC heartbeat: {ex.Message}");
+            }
+        }
+
+        private bool TryBuildRecipeFromUi(out PlcRecipe? recipe, out string error)
+        {
+            recipe = null;
+            error = "";
+            if (!ushort.TryParse(IndustrialPanelCtrl.PlcRecipeIdTextBoxEl.Text, out ushort id) ||
+                !ushort.TryParse(IndustrialPanelCtrl.PlcRecipeVersionTextBoxEl.Text, out ushort version))
+            {
+                error = "Recipe ID and version must be unsigned 16-bit values.";
+                return false;
+            }
+
+            string[] parts = IndustrialPanelCtrl.PlcParamsTextBoxEl.Text
+                .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != PlcMemoryMap.RecipeParameterCount)
+            {
+                error = $"Parameters must contain exactly {PlcMemoryMap.RecipeParameterCount} words.";
+                return false;
+            }
+
+            var values = new ushort[PlcMemoryMap.RecipeParameterCount];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (!ushort.TryParse(parts[i], out values[i]))
+                {
+                    error = $"Parameter {i + 1} is not an unsigned 16-bit value.";
+                    return false;
+                }
+            }
+
+            recipe = new PlcRecipe("PLC recipe", id, version, values);
+            return true;
         }
 
         private async void IndustrialPanelCtrl_ModbusConnectRequested(object? sender, EventArgs e)

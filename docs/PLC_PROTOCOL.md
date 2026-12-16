@@ -1,9 +1,9 @@
 # PLC recipe / alarm handshake protocol
 
 This document describes the protocol-neutral PLC layer under
-`VirtualPathVision/Industrial/Plc/`. It includes an in-memory simulator and an
-S7.NetPlus adapter. Snap7 hardware integration, Modbus RTU, and the UI tab are
-the next steps.
+`VirtualPathVision/Industrial/Plc/`. It includes an in-memory simulator, an
+S7.NetPlus adapter, a Modbus RTU adapter, and the Industrial-page PLC card.
+Snap7 hardware integration and UI localization are the next steps.
 
 ## Memory layout (S7-style)
 
@@ -53,12 +53,15 @@ recipe controller does not depend on a vendor SDK.
 - `S7PlcClient` — S7.NetPlus (`S7netplus` 0.20.0) adapter for S7-1200/1500.
   It shares the same DB1/DB2/M10 map. It compiles, but has not been tested
   against real hardware or a Snap7 simulator yet.
+- `ModbusRtuPlcClient` — NModbus RTU adapter (serial port + `System.IO.Ports`).
+  It maps DB1/DB2 to holding registers and M10 bits to coils via configurable
+  base addresses (`RecipeRegisterBase`, `AlarmRegisterBase`, `CoilBase`). It has
+  not been tested against a serial PLC yet.
 
 Planned work:
 
 - Snap7 local integration test for the existing S7 adapter;
-- Modbus RTU adapter via NModbus + SerialPort;
-- PLC UI tab.
+- UI localization for the PLC card (Modbus RTU already has a code adapter).
 
 ## Tests
 
@@ -77,5 +80,5 @@ Run:
 dotnet run --project VirtualPathVision.Tests/VirtualPathVision.Tests.csproj
 ```
 
-Current status: **protocol layer + simulator + S7.NetPlus adapter + tests done;
-real PLC/Snap7 integration, Modbus RTU, and the UI tab are not yet implemented.**
+Current status: **protocol layer + in-memory simulator + S7.NetPlus adapter + Modbus RTU adapter +
+Industrial-page PLC card + tests done; real PLC/Snap7 integration and UI localization are not yet implemented.**
