@@ -388,7 +388,7 @@ namespace VirtualPathVision
                 SidebarColumn.Width = new GridLength(expanded ? SidebarExpandedWidth : SidebarCollapsedWidth);
 
             var vis = expanded ? Visibility.Visible : Visibility.Collapsed;
-            SetVisibility(SidebarText, vis);
+            SetVisibility(SidebarBrand, vis);
             SetVisibility(SidebarGroupWorkspace, vis);
             SetVisibility(SidebarGroupSystem, vis);
             SetVisibility(SidebarGroupDivider, vis);
@@ -409,11 +409,12 @@ namespace VirtualPathVision
             foreach (var item in _sidebarFooterItems)
                 item.HorizontalContentAlignment = contentAlign;
 
-            // Logo：展开时左对齐到导航图标列，折叠时整体居中
+            // Logo：展开时左对齐到导航图标列，折叠时整体居中；折叠态文字隐藏后用提示保留品牌名
             if (SidebarLogoStack != null)
             {
                 SidebarLogoStack.HorizontalAlignment = expanded ? HorizontalAlignment.Left : HorizontalAlignment.Center;
                 SidebarLogoStack.Margin = expanded ? new Thickness(24, 0, 0, 0) : new Thickness(0);
+                SidebarLogoStack.ToolTip = expanded ? null : "Virtual Path Vision";
             }
 
             if (SidebarToggleButton != null)

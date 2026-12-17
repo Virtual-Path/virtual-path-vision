@@ -35,11 +35,25 @@
                                    Stretch="Uniform"
                                    RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
-                        <TextBlock x:Name="SidebarText" Text="Virtual Path Vision"
-                                   FontSize="14" FontWeight="Medium"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   Margin="9,0,0,0" VerticalAlignment="Center"
-                                   Visibility="Collapsed"/>
+                        <StackPanel x:Name="SidebarBrand" Orientation="Vertical"
+                                    Margin="10,0,8,0" VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                            <TextBlock Text="VIRTUAL PATH"
+                                       FontFamily="./Resources/Fonts/#Archivo Expanded Black"
+                                       FontSize="12.5"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextOptions.TextFormattingMode="Ideal"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <Border Width="4" Height="4"
+                                        Background="{DynamicResource AccentBrush}"
+                                        VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="V I S I O N"
+                                           FontFamily="./Resources/Fonts/#Inter SemiBold"
+                                           FontSize="8"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           TextOptions.TextFormattingMode="Ideal"/>
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

@@ -54,9 +54,12 @@
     <Resource Include="Resources\Brand\*.png" />
     <Resource Include="Resources\Brand\*.svg" />
     <Resource Include="Resources\Brand\icon.ico" />
+    <Resource Include="Resources\Fonts\*.ttf" />
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Resources\Fonts\OFL-Archivo.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Resources\Fonts\OFL-Inter.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="haarcascade_frontalface_default.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
