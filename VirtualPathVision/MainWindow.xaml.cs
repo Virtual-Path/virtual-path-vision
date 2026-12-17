@@ -332,6 +332,34 @@ namespace VirtualPathVision
             Loaded += MainWindow_Loaded;
             Closed += MainWindow_Closed;
             SizeChanged += MainWindow_SizeChanged;
+
+            string? initialPanel = Environment.GetEnvironmentVariable("VPV_START_PANEL");
+            if (!string.IsNullOrWhiteSpace(initialPanel))
+            {
+                var nav = initialPanel.Trim().ToUpperInvariant() switch
+                {
+                    "CAMERA" or "VISION" => NavVision,
+                    "PROCESSING" => NavProcessing,
+                    "AI" => NavAI,
+                    "3D" or "VISION3D" => Nav3D,
+                    "CLOUD" => NavCloud,
+                    "INDUSTRIAL" => NavIndustrial,
+                    "LOG" => NavLog,
+                    _ => null
+                };
+                if (nav != null)
+                {
+                    nav.IsChecked = true;
+                    NavButton_Click(nav, new RoutedEventArgs());
+                }
+            }
+
+            if (Environment.GetEnvironmentVariable("VPV_SCROLL_PLC") == "1")
+            {
+                Loaded += (_, _) => Dispatcher.BeginInvoke(
+                    new Action(() => IndustrialPanelCtrl.ScrollToPlcCard()),
+                    DispatcherPriority.ApplicationIdle);
+            }
         }
 
         // ==================== 自适应布局 ====================

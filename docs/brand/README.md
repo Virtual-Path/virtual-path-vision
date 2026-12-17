@@ -29,6 +29,8 @@ drawing, not a seal.
 `icon.ico` in `VirtualPathVision/Resources/Brand/` is rebuilt from `icon.png` at 16, 24, 32, 48, 64,
 128 and 256 px.
 
+The READMEs use the square poster logo (`logo.png` / `logo-dark.png`) as the hero image.
+
 ## Colours
 
 | Role | Hex | Where |

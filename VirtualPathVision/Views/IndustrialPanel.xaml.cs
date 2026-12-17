@@ -342,6 +342,8 @@ public partial class IndustrialPanel : UserControl
 
     public void UpdatePlcHeartbeat(string text) => PlcHeartbeatText.Text = text;
 
+    public void ScrollToPlcCard() => PlcCard.BringIntoView();
+
     public void UpdateReportStats(int todayCount, string lastBarcode)
     {
         var t = TranslationService.Instance;

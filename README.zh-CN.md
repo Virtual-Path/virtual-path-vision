@@ -3,10 +3,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/brand/icon.png" alt="Virtual Path Vision" width="64"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Vision" width="280"/>
+  </picture>
 </p>
 
-<h1 align="center">Virtual Path Vision</h1>
+<p align="center">
+  <strong>智能表面检测 · 3D 视觉 · PLC 配方与报警控制</strong><br/>
+  <sub>OpenCV 5 · .NET 8 · WPF · 无头 MJPEG 虚拟相机 · AWS 证据链路</sub>
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/virtual-path/virtual-path-vision?style=flat-square&label=release" alt="release"/>
@@ -14,6 +20,9 @@
   <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=.net" alt=".NET 8"/>
   <img src="https://img.shields.io/badge/WPF-Light%20%2F%20Dark%20UI-58A6FF?style=flat-square" alt="WPF"/>
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
+  <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
+  <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
+  <img src="https://img.shields.io/badge/tests-194%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/AWS-S3%20%C2%B7%20IoT%20%C2%B7%20Lambda-FF9900?style=flat-square&logo=amazonaws" alt="AWS"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/lang-EN%20%2F%20中文-3FB950?style=flat-square" alt="i18n"/>
@@ -21,14 +30,18 @@
 </p>
 
 <p align="center">
-  一款现代机器视觉桌面应用，支持本地/网络摄像头的实时视频处理、
-  图像识别、条码扫描与测量。
-  <br/>
-  基于 <strong>WPF</strong> · <strong>OpenCvSharp5 (OpenCV 5)</strong> · <strong>AWS SDK</strong> · <strong>.NET 8</strong> 构建
+  一个 Windows 机器视觉工作台：把 OpenCV 5 实时检测、agentic 复检循环、
+  交互式 3D 点云工具和协议无关的 PLC 配方/报警层放在同一处。
 </p>
 
 <p align="center">
-  <img src="docs/images/01_ui.png" alt="深色主题" width="432"/>
+  <img src="docs/images/16_3d_vision.png" alt="3D 视觉" width="860"/><br/>
+  <sub><b>3D 视觉</b> — 深度图转点云、ROI 裁剪与滤波、RANSAC 平面拟合、ICP 配准、网格工具与表面匹配。</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/17_plc_recipe_alarm.png" alt="PLC 配方与报警" width="860"/><br/>
+  <sub><b>PLC 配方与报警</b> — 内存仿真器 / S7.NetPlus / Modbus RTU、配方下发回读、M10 握手、报警解析与心跳。</sub>
 </p>
 
 ---
