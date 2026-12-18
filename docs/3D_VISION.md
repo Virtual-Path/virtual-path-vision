@@ -29,6 +29,7 @@
    - **加载深度图...**：选择深度图片。像素值乘以“深度比例”得到毫米深度；`fx/fy/cx/cy` 为相机内参，加载图片时主点自动设为图像中心。
    - **虚拟相机会话**：先启动 Virtual-Path-Core 的虚拟相机服务（见下节），在“Virtual-Path-Core 服务地址”填 `http://127.0.0.1:8080`，点击 **从 Core 获取深度帧** 一次读取深度/彩色/内参；勾选 **Core 实时刷新** 约每 0.9 秒刷新一次。
    - **加载彩色图...**：为已有深度图附加 RGB 颜色（分辨率不同时最近邻重采样到深度图尺寸）。着色方式下拉框可选 按高度 / 点云颜色 / 单色。
+   - **加载 Vision 包...**：直接选择 `Virtual-Path-Core` 导出的 Vision 数据包目录，自动读取 `depth.png`、`rgb.png`、`intrinsics.json` 并显示 `instances.json` 中的标注对象数量与名称。
    - 畸变输入 `k1,k2,p1,p2` 默认 0；非零时在深度图转点云/反投影时进行畸变校正。
 2. **可视化交互**：左键拖动旋转，滚轮缩放，右键拖动平移，双击复位，单击点云/叠加模型拾取最近点，坐标输出到“输出”文本框。
 3. **局部提取**：ROI 包围盒的 X/Y/Z 范围默认填入当前点云包围盒；可点“提取 ROI 包围盒”、“提取球体 ROI”（球心 + 半径）、“按 Z 范围提取”、“按局部 ROI 位姿提取”（平移 tx/ty/tz + 欧拉角 rx/ry/rz 度）。
@@ -125,3 +126,4 @@ dotnet run --project VirtualPathVision.Tests/VirtualPathVision.Tests.csproj
 - Surface Nets 隐式重建不是严格泊松求解：对明显凹陷或无法用质心外法向描述的开放表面，网格可能不准确。
 - 自动棋盘格标定向导尚未内置：相机内参可由 Core 的 `/cam1/intrinsics` 直接获取，或手工填入/在外部标定后输入；面板支持输入 `k1,k2,p1,p2` 畸变参数。
 - 3D 表面匹配为 CPU 实现，处理大分辨率场景前建议先 ROI 裁剪和体素降采样。
+- Vision 3D 面板当前只导入数据包中的 `depth.png` / `rgb.png` / `intrinsics.json` 并展示 `instances.json` 标注摘要；不直接加载 `pointcloud.ply` 或按实例自动分割点云。

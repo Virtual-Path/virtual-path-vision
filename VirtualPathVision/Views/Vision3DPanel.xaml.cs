@@ -135,6 +135,7 @@ public partial class Vision3DPanel : UserControl
         FetchCoreButton.Content = zh ? "从 Core 获取深度帧" : "Fetch Core depth";
         CoreLiveCheckBox.Content = zh ? "Core 实时刷新（约 1 帧/秒）" : "Live from Core (~1 fps)";
         LoadColorButton.Content = zh ? "加载彩色图..." : "Load colour image...";
+        LoadPackageButton.Content = zh ? "加载 Vision 包..." : "Load Vision package...";
         ColorModeLabel.Text = zh ? "着色方式" : "Colour mode";
         _suppressComboEvents = true;
         int colorIndex = ColorModeCombo.SelectedIndex < 0 ? 0 : ColorModeCombo.SelectedIndex;
@@ -912,6 +913,78 @@ public partial class Vision3DPanel : UserControl
         }
     }
 
+
+    private void LoadPackageButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = IsChinese ? "选择 Vision 数据包目录" : "Select Vision package folder"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            string dir = dialog.FolderName;
+            string depthPath = Path.Combine(dir, "depth.png");
+            if (!File.Exists(depthPath))
+            {
+                AppendInfo(IsChinese ? "所选目录缺少 depth.png。" : "Selected folder does not contain depth.png.");
+                return;
+            }
+            var frame = DecodeDepthBytes(File.ReadAllBytes(depthPath));
+            ColorFrame? color = null;
+            string rgbPath = Path.Combine(dir, "rgb.png");
+            if (File.Exists(rgbPath)) color = DecodeColorBytes(File.ReadAllBytes(rgbPath));
+            string intrPath = Path.Combine(dir, "intrinsics.json");
+            if (File.Exists(intrPath))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(intrPath));
+                var root = doc.RootElement;
+                if (root.TryGetProperty("fx", out var fx)) FxBox.Text = F(fx.GetSingle());
+                if (root.TryGetProperty("fy", out var fy)) FyBox.Text = F(fy.GetSingle());
+                if (root.TryGetProperty("cx", out var cx)) CxBox.Text = F(cx.GetSingle());
+                if (root.TryGetProperty("cy", out var cy)) CyBox.Text = F(cy.GetSingle());
+                ScaleBox.Text = root.TryGetProperty("depthScale", out var ds) ? F(ds.GetSingle()) : "1";
+            }
+            else
+            {
+                CxBox.Text = F(frame.Width * 0.5f);
+                CyBox.Text = F(frame.Height * 0.5f);
+            }
+            K1Box.Text = "0"; K2Box.Text = "0"; P1Box.Text = "0"; P2Box.Text = "0";
+            _depthFrame = frame;
+            _colorFrame = color;
+            ConvertDepthFrame(true);
+            if (_colorFrame != null)
+            {
+                _suppressComboEvents = true; ColorModeCombo.SelectedIndex = 1; _suppressComboEvents = false;
+                PointCloudViewCtrl.ColorMode = PointColorMode.CloudColors;
+            }
+            int instanceCount = 0;
+            var names = new List<string>();
+            string instancesPath = Path.Combine(dir, "instances.json");
+            if (File.Exists(instancesPath))
+            {
+                using var idoc = JsonDocument.Parse(File.ReadAllText(instancesPath));
+                if (idoc.RootElement.TryGetProperty("objects", out var objs) && objs.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var obj in objs.EnumerateArray())
+                    {
+                        if (instanceCount++ >= 5) continue;
+                        if (obj.TryGetProperty("name", out var n)) names.Add(n.GetString() ?? "");
+                    }
+                    instanceCount = objs.GetArrayLength();
+                }
+            }
+            AppendInfo(IsChinese
+                ? $"已加载 Vision 包：{Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar))}（{frame.Width}×{frame.Height}" + (color != null ? "，含彩色图" : "") + (instanceCount > 0 ? $"，标注 {instanceCount} 个对象：{string.Join(", ", names)}" : "") + "）"
+                : $"Loaded Vision package: {Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar))} ({frame.Width}x{frame.Height}" + (color != null ? ", with RGB" : "") + (instanceCount > 0 ? $", {instanceCount} labelled objects: {string.Join(", ", names)}" : "") + ")");
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "加载 Vision 包失败：" : "Load Vision package failed: ") + ex.Message);
+            AppLogger.Instance.Error("3D Vision package load failed: " + ex.Message);
+        }
+    }
 
     private void LoadColorButton_Click(object sender, RoutedEventArgs e)
     {
