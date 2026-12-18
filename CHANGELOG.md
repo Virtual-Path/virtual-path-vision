@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PLC recipe/alarm foundation** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 request/ack/complete/NG handshake, heartbeat, in-memory PLC simulator, and 22 protocol tests (timeout/retry, NG no-retry, readback verification, alarm parsing). The S7.NetPlus and Modbus RTU adapters plus the Industrial-page PLC card (connect, recipe download/readback, alarms, heartbeat, simulator NG/alarm controls, and localized labels) are included; Snap7 local integration is next.
 
 ### Fixed
+- **CheckBox checked icon no longer fills the open check-mark path.** Removal of the white fill on the
+  open `Path` prevents the glyph from rendering as a wedge/triangle; the mark is stroke-only in both themes.
 - **Theme switching now refreshes control styles, not only brushes.** XAML style references use
   dynamic resources so ComboBox popups/items, buttons, inputs and panels pick up the new theme;
   ComboBox item text now binds its foreground explicitly and all GlassComboBox instances use the

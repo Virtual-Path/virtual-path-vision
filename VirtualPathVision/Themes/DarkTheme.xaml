@@ -655,7 +655,6 @@
                             <Setter TargetName="checkBorder" Property="Background" Value="#0A84FF" />
                             <Setter TargetName="checkBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                             <Setter TargetName="checkMark" Property="Stroke" Value="#FFFFFF" />
-                            <Setter TargetName="checkMark" Property="Fill" Value="#FFFFFF" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
