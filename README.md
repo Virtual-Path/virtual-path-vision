@@ -503,7 +503,7 @@ Grab the latest self-contained package from [Releases](../../releases/latest):
 2. Extract it to any folder
 3. Run `VirtualPathVision.exe`
 
-> **Release note:** `v3.2.0` introduced Surface Defect mode and the agentic inspection pipeline. `v3.2.1` is a security patch: it updates the bundled `System.Text.Json` to 10.0.16 (CVE-2026-128145 / CVE-2026-136570).
+> **Release note:** `v3.3.0` adds the 3D Vision workspace (point-cloud viewing, filtering, registration, meshing and surface matching), the PLC recipe/alarm layer (simulator, S7.NetPlus, Modbus RTU and Industrial page card), and theme/UI/localization fixes. `v3.2.1` included the `System.Text.Json 10.0.16` security update.
 
 ### Build from source
 
