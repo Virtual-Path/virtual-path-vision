@@ -205,11 +205,29 @@ public partial class Vision3DPanel : UserControl
     {
         _suppressComboEvents = true;
         int index = ModelCombo.SelectedIndex;
+        if (_surfaceModels.Count == 0)
+        {
+            ModelCombo.ItemsSource = new[] { IsChinese ? "尚未加载模型" : "No models loaded" };
+            ModelCombo.SelectedIndex = 0;
+            ModelCombo.IsEnabled = false;
+            DeleteModelButton.IsEnabled = false;
+            SaveModelButton.IsEnabled = false;
+            ModelCombo.ToolTip = IsChinese
+                ? "先运行匹配演示，或从当前点云创建/加载模型"
+                : "Run the matching demo, or create/load a model first";
+            _suppressComboEvents = false;
+            return;
+        }
+
         var items = new List<string>();
         for (int i = 0; i < _surfaceModels.Count; i++)
             items.Add($"Model {i + 1} ({_surfaceModels[i].SampledPointCount:N0} pts, {_surfaceModels[i].KeyPointCount:N0} keys)");
         ModelCombo.ItemsSource = items;
-        ModelCombo.SelectedIndex = items.Count == 0 ? -1 : Math.Clamp(index < 0 ? 0 : index, 0, items.Count - 1);
+        ModelCombo.SelectedIndex = Math.Clamp(index < 0 ? 0 : index, 0, items.Count - 1);
+        ModelCombo.IsEnabled = true;
+        DeleteModelButton.IsEnabled = true;
+        SaveModelButton.IsEnabled = true;
+        ModelCombo.ToolTip = null;
         _suppressComboEvents = false;
     }
 
