@@ -1,7 +1,7 @@
 using System.Text.Json;
 using VirtualPathVision.Inspection;
 
-namespace VirtualPathVision.Competition;
+namespace VirtualPathVision.Benchmark;
 
 /// <summary>数据集的生成与批量评测。</summary>
 public static class DatasetCommands

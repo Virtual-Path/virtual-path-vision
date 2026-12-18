@@ -387,5 +387,5 @@ user_settings.json
 # Visual Studio Code
 .vscode/
 
-# Competition pipeline outputs (regenerate with: dotnet run --project VirtualPathVision.Competition -- all)
-competition/dataset/
+# Competition pipeline outputs (regenerate with: dotnet run --project VirtualPathVision.Benchmark -- all)
+benchmark/dataset/

@@ -1,4 +1,4 @@
-using VirtualPathVision.Competition;
+using VirtualPathVision.Benchmark;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
@@ -52,7 +52,7 @@ static int Help()
       all       dataset（缺失时）+ eval + agent + aws --dry-run
 
     通用参数：
-      --dataset <dir>       数据集目录（默认 competition/dataset）
+      --dataset <dir>       数据集目录（默认 benchmark/dataset）
       --out <dir>           产物目录（默认 artifacts）
       --count <n>           生成样本数（默认 800）
       --seed <n>            数据集种子（默认 20261026）
@@ -65,8 +65,8 @@ static int Help()
       --topic <arn>         SNS 主题 ARN（默认取 VPV_SNS_TOPIC）
 
     示例：
-      dotnet run --project VirtualPathVision.Competition -- all
-      dotnet run --project VirtualPathVision.Competition -- eval --sensitivity 0.7
+      dotnet run --project VirtualPathVision.Benchmark -- all
+      dotnet run --project VirtualPathVision.Benchmark -- eval --sensitivity 0.7
     """);
     return 0;
 }

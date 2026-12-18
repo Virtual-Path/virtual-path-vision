@@ -1,4 +1,4 @@
-namespace VirtualPathVision.Competition;
+namespace VirtualPathVision.Benchmark;
 
 /// <summary>
 /// 极简命令行参数解析：只支持 <c>--key value</c> 与 <c>--flag</c>。
@@ -64,7 +64,7 @@ public sealed record CliOptions
 public static class Paths
 {
     public static string Dataset(CliOptions options)
-        => options.GetPath("dataset", Path.Combine("competition", "dataset"));
+        => options.GetPath("dataset", Path.Combine("benchmark", "dataset"));
 
     public static string Artifacts(CliOptions options)
         => options.GetPath("out", "artifacts");

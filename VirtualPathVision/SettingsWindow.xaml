@@ -84,9 +84,6 @@
                 <TextBlock Text="WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
 
-                <TextBlock Text="OpenCV AI Competition 2026" FontSize="12"
-                           Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" Margin="0,0,0,10"/>
-
                 <TextBlock FontSize="12" Margin="0,0,0,6">
                     <Hyperlink x:Name="AboutLink"
                                NavigateUri="https://github.com/virtual-path/virtual-path-vision"

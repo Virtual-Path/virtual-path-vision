@@ -7,7 +7,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VirtualPathVision", "Virtua
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VirtualPathVision.Inspection", "VirtualPathVision.Inspection\VirtualPathVision.Inspection.csproj", "{43A9B31E-29EB-4A9A-B31D-677E3D16E0D6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VirtualPathVision.Competition", "VirtualPathVision.Competition\VirtualPathVision.Competition.csproj", "{5B3A1F33-C6BB-4A34-8233-78634E10EEC0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VirtualPathVision.Benchmark", "VirtualPathVision.Benchmark\VirtualPathVision.Benchmark.csproj", "{5B3A1F33-C6BB-4A34-8233-78634E10EEC0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VirtualPathVision.Tests", "VirtualPathVision.Tests\VirtualPathVision.Tests.csproj", "{F09E495A-4418-4C28-A1E0-E1206E0A6D10}"
 EndProject

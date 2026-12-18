@@ -1,5 +1,5 @@
 {
-  "DatasetDir": "D:\\Engineering-Project\\virtual-path-vision\\competition\\dataset",
+  "DatasetDir": "D:\\Engineering-Project\\virtual-path-vision\\benchmark\\dataset",
   "Total": 800,
   "TruePositive": 330,
   "FalsePositive": 0,

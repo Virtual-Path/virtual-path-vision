@@ -29,8 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Surface Defect mode** — OpenCV 5 two-scale scratch / spot / stain detection,
   NG evidence PNGs, and a stabilised production-line verdict.
-- **OpenCV AI Competition pipeline** — synthetic 800-part benchmark, agentic
-  re-inspection, JSONL tool traces, and reproducible evidence artifacts.
+- **Agentic inspection pipeline** — synthetic 800-part benchmark, re-inspection,
+  JSONL tool traces, and reproducible evidence artifacts.
 - **VirtualPath-Core virtual camera** — MJPEG `/cam1` support from the companion
   headless 3D engine.
 - **AWS evidence path** — S3, Lambda, CloudWatch, SNS, and a CloudFormation

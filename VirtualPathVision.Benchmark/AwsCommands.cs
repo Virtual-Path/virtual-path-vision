@@ -5,7 +5,7 @@ using Amazon.SimpleNotificationService.Model;
 using OpenCvSharp;
 using VirtualPathVision.Cloud;
 
-namespace VirtualPathVision.Competition;
+namespace VirtualPathVision.Benchmark;
 
 /// <summary>
 /// `aws` 命令：把一次运行的结果送到云端。

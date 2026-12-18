@@ -1,9 +1,9 @@
-# Competition artifacts
+# Inspection artifacts
 
 Deterministic outputs from the 800-part synthetic benchmark and the agentic re-inspection loop. Regenerate with:
 
 ```powershell
-dotnet run --project VirtualPathVision.Competition -- all
+dotnet run --project VirtualPathVision.Benchmark -- all
 ```
 
 ## Results
@@ -35,4 +35,4 @@ dotnet run --project VirtualPathVision.Competition -- all
 - AWS is a **dry-run receipt only**. The CloudFormation template is in `infra/template.yaml`; live deployment is not claimed.
 - The physical USB/MSMF camera path and MES/PLC integration are not commissioned in this demo.
 
-See `docs/competition/TECHNICAL_REPORT.md` for the full design and failure analysis.
+See `docs/TECHNICAL_REPORT.md` for the full design and failure analysis.

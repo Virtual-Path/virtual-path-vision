@@ -91,7 +91,7 @@ Resources:
         ZipFile: |
           """Aggregate one inspection run and publish it as a CloudWatch metric.
 
-          Input is the payload produced by `VirtualPathVision.Competition aws`:
+          Input is the payload produced by `VirtualPathVision.Benchmark aws`:
           {runId, evidenceCount, evaluation: {...}, agent: {byAction: {...}}}
           """
           import json

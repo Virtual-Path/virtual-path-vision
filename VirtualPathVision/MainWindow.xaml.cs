@@ -60,7 +60,7 @@ namespace VirtualPathVision
         /// </summary>
         private string _surfaceFrameState = "absent";
 
-        /// <summary>失焦阈值：与 Competition 端 InspectionAgent 的 MinFocus 保持一致。</summary>
+        /// <summary>失焦阈值：与 Benchmark CLI 的 InspectionAgent MinFocus 保持一致。</summary>
         private const double SurfaceMinFocus = 10.0;
 
         /// <summary>

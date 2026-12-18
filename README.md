@@ -39,7 +39,7 @@
   <a href="#features">Features</a> ·
   <a href="#3d-vision">3D Vision</a> ·
   <a href="#plc-recipe--alarm">PLC</a> ·
-  <a href="#competition-pipeline-opencv-ai-competition-2026">Competition</a> ·
+  <a href="#benchmark--agentic-inspection-cli">Benchmark</a> ·
   <a href="#getting-started">Quick start</a> ·
   <a href="#tech-stack">Tech stack</a>
 </p>
@@ -290,7 +290,7 @@ The engine logs `[serve] client connected: <addr>` and `[serve] streaming... fra
 
 ### Surface inspection in the operator console
 
-The competition detector is not a side demo: it ships as the 12th processing mode, **Surface Defect** (index 11), so the measured code is the code running on the line.
+The surface detector is not a side demo: it ships as the 12th processing mode, **Surface Defect** (index 11), so the measured code is the code running on the line.
 
 - Accepts any source, including the 3D engine's `/cam1` MJPEG stream.
 - Reuses the production-line card's ROI, so inspection runs on the fixture area rather than walls or conveyor background.
@@ -320,34 +320,31 @@ The competition detector is not a side demo: it ships as the 12th processing mod
 
 ---
 
-## Competition pipeline (OpenCV AI Competition 2026)
+## Benchmark & agentic inspection CLI
 
 The repository also ships a headless benchmark and an agentic re-inspection loop, so the
 inspection quality is measured rather than asserted:
 
 - **`VirtualPathVision.Inspection`** — two-scale OpenCV 5 defect detector (scratches, spots,
   low-contrast stains), image-quality metrics, re-inspection agent, evidence renderer.
-- **`VirtualPathVision.Competition`** — CLI: `dataset`, `eval`, `agent`, `probe`, `aws`, `all`.
+- **`VirtualPathVision.Benchmark`** — CLI: `dataset`, `eval`, `agent`, `probe`, `aws`, `all`.
 - **`infra/template.yaml`** — S3 evidence lake + Lambda aggregation + CloudWatch + SNS.
 
 ```powershell
 # dataset → evaluation → agent loop → dry-run AWS
-dotnet run --project VirtualPathVision.Competition -- all
+dotnet run --project VirtualPathVision.Benchmark -- all
 
 # real AWS (after deploying infra/template.yaml)
-dotnet run --project VirtualPathVision.Competition -- aws
+dotnet run --project VirtualPathVision.Benchmark -- aws
 ```
 
 Measured on 800 synthetic parts (seed `20261026`): **precision 100.00 %, recall 82.50 %,
 F1 90.41 %, p95 8.79 ms (128 FPS)**; **26.4 %** of parts triggered a vision-driven
 re-inspection before the final action.
 
-Read: [project story](docs/competition/DEVPOST_PROJECT_STORY.md) ·
-[technical report](docs/competition/TECHNICAL_REPORT.md) ·
-[architecture](docs/competition/ARCHITECTURE.md) ·
-[competition artifacts](artifacts/README.md) ·
-[submission checklist](docs/competition/SUBMISSION_CHECKLIST.md) ·
-[video script](docs/competition/VIDEO_SCRIPT.md) ·
+Read: [technical report](docs/TECHNICAL_REPORT.md) ·
+[architecture](docs/ARCHITECTURE.md) ·
+[benchmark artifacts](artifacts/README.md) ·
 [AWS deployment](infra/README.md).
 
 ---
@@ -416,9 +413,9 @@ Read: [project story](docs/competition/DEVPOST_PROJECT_STORY.md) ·
 ├── VirtualPathVision.Inspection/    # Headless detector, agent loop, dataset and evaluation
 ├── VirtualPathVision.Vision3D/      # Framework-free 3D vision algorithms (pure C#)
 ├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
-├── VirtualPathVision.Competition/   # CLI: dataset / eval / agent / probe / aws / all
+├── VirtualPathVision.Benchmark/   # CLI: dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation stack + AWS deploy and verification notes
-├── docs/competition/                # Technical report, architecture, checklist, video script
+├── docs/                              # Technical report, architecture, 3D/PLC guides, brand kit
 ├── TestImages/                      # Sample test images (scene, templates, face photo)
 └── docs/images/                     # Screenshots used by this README
 ```
@@ -506,9 +503,7 @@ Grab the latest self-contained package from [Releases](../../releases/latest):
 2. Extract it to any folder
 3. Run `VirtualPathVision.exe`
 
-> **Competition note:** `v3.2.0` is the first release that includes the Surface Defect mode and the OpenCV AI Competition pipeline. The older `v3.1.1` release predates both.
->
-> `v3.2.1` is a security patch: it updates the bundled `System.Text.Json` to 10.0.16 (CVE-2026-128145 / CVE-2026-136570).
+> **Release note:** `v3.2.0` introduced Surface Defect mode and the agentic inspection pipeline. `v3.2.1` is a security patch: it updates the bundled `System.Text.Json` to 10.0.16 (CVE-2026-128145 / CVE-2026-136570).
 
 ### Build from source
 

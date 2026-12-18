@@ -12,7 +12,7 @@ run the cloud evidence pipeline:
 3. **SNS review alerts** — notifies the quality owner when a run contains
    quarantine or escalation cases.
 
-The edge side does the inspection: the WPF app and competition CLI run
+The edge side does the inspection: the WPF app and benchmark CLI run
 OpenCV 5 detection and the action policy locally. AWS only stores evidence,
 aggregates results, and sends notifications.
 
@@ -65,10 +65,10 @@ SSO, or an instance role). No keys are written into this repository.
 
 ```powershell
 # 1) Full local pipeline: dataset -> evaluation -> agent loop -> dry-run AWS
-dotnet run --project VirtualPathVision.Competition -- all
+dotnet run --project VirtualPathVision.Benchmark -- all
 
 # 2) Real upload + Lambda invoke + optional SNS
-dotnet run --project VirtualPathVision.Competition -- aws
+dotnet run --project VirtualPathVision.Benchmark -- aws
 ```
 
 Acceptance checks (all required):
@@ -77,7 +77,7 @@ Acceptance checks (all required):
 # Bucket contains objects under the runId prefix
 aws s3 ls "s3://$env:VPV_S3_BUCKET/detections/" --recursive | Select-Object -Last 10
 
-# Lambda returns an aggregation result (also printed by the competition console)
+# Lambda returns an aggregation result (also printed by the benchmark CLI)
 aws lambda invoke `
   --function-name $env:VPV_LAMBDA_FUNCTION `
   --payload '{"runId":"smoke","agent":{"byAction":{"Pass":10,"Reject":2}}}' `

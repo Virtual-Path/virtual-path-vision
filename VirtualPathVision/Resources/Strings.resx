@@ -451,9 +451,6 @@
   <data name="Version" xml:space="preserve">
     <value>版本</value>
   </data>
-  <data name="CompetitionInfo" xml:space="preserve">
-    <value>OpenCV AI Competition 2026</value>
-  </data>
   <data name="SectionCamera" xml:space="preserve">
     <value>摄像头</value>
   </data>

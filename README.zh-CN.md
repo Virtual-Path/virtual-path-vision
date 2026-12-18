@@ -38,7 +38,7 @@
   <a href="#功能特性">功能</a> ·
   <a href="#3d-视觉">3D 视觉</a> ·
   <a href="#plc-配方与报警">PLC</a> ·
-  <a href="#竞赛流水线opencv-ai-competition-2026">竞赛</a> ·
+  <a href="#基准测试与智能检测-cli">基准</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#技术栈">技术栈</a>
 </p>
@@ -318,30 +318,29 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
 
 ---
 
-## 竞赛流水线（OpenCV AI Competition 2026）
+## 基准测试与智能检测 CLI
 
 仓库里还带了一条无界面（headless）的评测与代理复检闭环，让检测质量可以被测量，而不是只靠口头保证：
 
 - **`VirtualPathVision.Inspection`** —— 双尺度 OpenCV 5 缺陷检测（划痕、点状、低对比污渍）、图像质量指标、复检代理、证据渲染。
-- **`VirtualPathVision.Competition`** —— 命令行：`dataset`、`eval`、`agent`、`probe`、`aws`、`all`。
+- **`VirtualPathVision.Benchmark`** —— 命令行：`dataset`、`eval`、`agent`、`probe`、`aws`、`all`。
 - **`infra/template.yaml`** —— S3 证据湖 + Lambda 聚合 + CloudWatch + SNS。
 
 ```powershell
 # 数据集 → 评测 → 代理闭环 → AWS dry-run
-dotnet run --project VirtualPathVision.Competition -- all
+dotnet run --project VirtualPathVision.Benchmark -- all
 
 # 真实 AWS（先部署 infra/template.yaml）
-dotnet run --project VirtualPathVision.Competition -- aws
+dotnet run --project VirtualPathVision.Benchmark -- aws
 ```
 
 在 800 张合成工件上实测（种子 `20261026`）：**精确率 100.00 %、召回率 82.50 %、
 F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前触发过一次
 由视觉结果驱动的复检。
 
-延伸阅读：[技术报告](docs/competition/TECHNICAL_REPORT.md) ·
-[架构图](docs/competition/ARCHITECTURE.md) ·
-[提交清单](docs/competition/SUBMISSION_CHECKLIST.md) ·
-[视频脚本](docs/competition/VIDEO_SCRIPT.md) ·
+延伸阅读：[技术报告](docs/TECHNICAL_REPORT.md) ·
+[架构图](docs/ARCHITECTURE.md) ·
+[基准测试结果](artifacts/README.md) ·
 [AWS 部署](infra/README.md)。
 
 ---
@@ -408,9 +407,9 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 ├── VirtualPathVision.Inspection/    # 无界面检测器、代理闭环、数据集与评测
 ├── VirtualPathVision.Vision3D/      # 无框架依赖的 3D 视觉算法库（纯 C#）
 ├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
-├── VirtualPathVision.Competition/   # 命令行：dataset / eval / agent / probe / aws / all
+├── VirtualPathVision.Benchmark/   # 命令行：dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation 模板 + AWS 部署验证说明
-├── docs/competition/                # 技术报告、架构图、提交清单、视频脚本
+├── docs/                              # 技术报告、架构图、3D/PLC 指南、品牌资源
 ├── TestImages/                      # 测试图片（场景、模板、人脸照片）
 └── docs/images/                     # README 使用的截图
 ```
@@ -494,9 +493,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 2. 解压到任意目录
 3. 运行 `VirtualPathVision.exe`
 
-> **比赛说明：** `v3.2.0` 是第一个包含 Surface Defect 模式和 OpenCV AI Competition 流水线的版本；旧的 `v3.1.1` 早于这两项功能。
->
-> `v3.2.1` 是安全补丁：将内置的 `System.Text.Json` 更新到 10.0.16（CVE-2026-128145 / CVE-2026-136570）。
+> **版本说明：** `v3.2.0` 引入了 Surface Defect 模式和智能检测流水线；`v3.2.1` 是安全补丁：将内置的 `System.Text.Json` 更新到 10.0.16（CVE-2026-128145 / CVE-2026-136570）。
 
 ### 从源码构建
 

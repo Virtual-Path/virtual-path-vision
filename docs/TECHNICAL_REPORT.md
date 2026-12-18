@@ -1,6 +1,6 @@
 # VirtualPath Vision — Technical Report
 
-**OpenCV AI Competition 2026 · industrial surface inspection with an agentic re-inspection loop**
+**Industrial surface inspection with an agentic re-inspection loop**
 
 > Edge inference on Windows with OpenCV 5, a deterministic synthetic benchmark with pixel-level ground truth, and an AWS evidence lake that keeps every decision auditable.
 
@@ -41,7 +41,7 @@ The existing console already streams frames, applies color/shape/template tools 
 2. **What happens when the image is bad?** A single frame either passes or fails; focus and exposure were not part of the decision.
 3. **Can we prove why a part was rejected?** Screenshots existed, but not a machine-readable trace of *which observation caused which action*.
 
-The competition deadline made this a good forcing function: the result is not a demo video of a detector, it is a closed loop with evidence.
+The result is not a demo of a detector; it is a closed loop with evidence.
 
 ---
 
@@ -49,7 +49,7 @@ The competition deadline made this a good forcing function: the result is not a 
 
 ![Architecture](architecture.svg)
 
-*Source: `docs/competition/architecture.svg`. Editable Mermaid version: `ARCHITECTURE.md`.*
+*Source: `docs/architecture.svg`. Editable Mermaid version: `ARCHITECTURE.md`.*
 
 | Layer | Component | Responsibility |
 |---|---|---|
@@ -119,7 +119,7 @@ These are first-class outputs, not logging decoration: the agent uses focus to d
 - **Evidence on transition only.** An annotated PNG is written on `absent|unusable|ok → ng`, not every frame; at 30 fps the naive version wrote 30 files per second. Unusable frames (no part, or focus < 10) are shown but never counted as pass or fail.
 - **Threading.** Detection and evidence rendering run on the capture thread; UI updates are marshalled. Line settings come from an immutable snapshot refreshed on the UI thread.
 
-![Surface inspection over a live MJPEG stream](../images/14_surface_camera.png)
+![Surface inspection over a live MJPEG stream](images/14_surface_camera.png)
 
 *Desktop path during the end-to-end run: raw MJPEG frame on the left, detector overlay on the right (`NG Scratch score=0.56`). Source configuration in the header is the same one used for the engine's `/cam1`; the local harness runs on port 8099 for repeatability.*
 
@@ -185,17 +185,17 @@ Agreement with ground truth after the loop: **85.50 %** (binary part-level agree
 
 Variation per sample: base gray 110–175, part rotation ±8°, translation, gain 0.88–1.12, Gaussian noise σ 2–6, defocus on 35 % of samples, and **15 % of defects at 28 % of nominal contrast** — deliberately below the detector's stated limit, so the benchmark measures the failure boundary instead of hiding it.
 
-The dataset is not committed (120.7 MB); `dotnet run --project VirtualPathVision.Competition -- dataset` regenerates it byte-for-byte on the same code version.
+The dataset is not committed (120.7 MB); `dotnet run --project VirtualPathVision.Benchmark -- dataset` regenerates it byte-for-byte on the same code version.
 
 ### Why synthetic data
 
-Pixel-level labels for 800 real parts were not available in the competition window. Synthetic data makes the ground truth exact, so a miss can be attributed to the detector rather than to annotation noise. The trade-off is stated in §10: synthetic textures are simpler than real brushed metal.
+Pixel-level labels for 800 real parts were not available for the initial release. Synthetic data makes the ground truth exact, so a miss can be attributed to the detector rather than to annotation noise. The trade-off is stated in §10: synthetic textures are simpler than real brushed metal.
 
 ---
 
 ## 7. Results
 
-![Evidence grid](evidence-grid.png)
+![Evidence grid](images/evidence-grid.png)
 
 *Top row: clean part passed, scratch rejected, spot rejected. Bottom row: stain quarantined for review, then two failure cases — a scratch cleared by re-inspection (bottom middle) and a low-contrast stain missed entirely (bottom right).*
 
@@ -285,7 +285,7 @@ The MJPEG run re-encodes the source, so scores and focus differ from the PNG eva
 ```
 Edge (Windows)                          AWS
 ─────────────                           ───
-Competition --aws
+Benchmark --aws
   ├─ evidence/*.jpg  ────────────────▶  S3  (versioned, SSE, 90-day lifecycle)
   ├─ evaluation.json ────────────────▶  S3
   ├─ agent-summary.json ─────────────▶  S3
@@ -329,14 +329,14 @@ dotnet build VirtualPathVision.sln
 dotnet run --project VirtualPathVision.Tests
 
 # 3) Dataset → evaluation → agent loop → dry-run AWS
-dotnet run --project VirtualPathVision.Competition -- all
+dotnet run --project VirtualPathVision.Benchmark -- all
 
 # 4) Real AWS (requires credentials and the stack from infra/)
 $env:AWS_REGION = "ap-northeast-1"
 $env:VPV_S3_BUCKET = "<stack output>"
 $env:VPV_LAMBDA_FUNCTION = "vpv-defect-aggregator"
 $env:VPV_SNS_TOPIC = "<stack output>"
-dotnet run --project VirtualPathVision.Competition -- aws
+dotnet run --project VirtualPathVision.Benchmark -- aws
 ```
 
 Artifacts:
@@ -353,22 +353,21 @@ Artifacts:
 
 Pinned dependencies: `OpenCvSharp5 5.0.0.20260905`, `AWSSDK.S3 4.0.103.1`, `AWSSDK.Lambda`, `AWSSDK.SimpleNotificationService`, `Microsoft.Data.Sqlite 8.0.33`, `SQLitePCLRaw 2.1.13`, `System.Text.Json 10.0.16`; .NET 8.
 
-A recorded run is committed under [`artifacts/`](../../artifacts/) — evaluation, sweep, the full 800-part trace, the actuator log and the AWS dry-run receipt — so the numbers above can be inspected without running the pipeline.
+A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, sweep, the full 800-part trace, the actuator log and the AWS dry-run receipt — so the numbers above can be inspected without running the pipeline.
 
 ---
 
-## 12. Competition criteria mapping
+## 12. Requirements and evidence map
 
 | Requirement | Where |
 |---|---|
 | Uses OpenCV 5 for substantive analysis | `DefectDetector` (Otsu, Gaussian scale space, morphology, contours) on `OpenCvSharp5 5.0.0.20260905` |
 | Meaningful AWS component | S3 evidence lake + Lambda aggregation + CloudWatch metrics + SNS review alerts (`infra/template.yaml`) |
-| Working application | WPF console with Surface Defect mode (12 modes) + headless competition CLI; virtual camera via `VirtualPath-Core` MJPEG |
+| Working application | WPF console with Surface Defect mode (12 modes) + headless benchmark CLI; virtual camera via `VirtualPath-Core` MJPEG |
 | Technical report | this document |
 | Architecture diagram | `architecture.svg` / `ARCHITECTURE.md` |
 | Evaluation with failure cases | §7–§8, `artifacts/evaluation.json`, evidence grid |
 | Reproducible build | §11, pinned versions, fixed dataset seed |
-| Video ≤ 5 min | `VIDEO_SCRIPT.md` |
 
 ---
 

@@ -4,7 +4,7 @@ using OpenCvSharp;
 using VirtualPathVision.Inspection;
 using VirtualPathVision.Inspection.Agent;
 
-namespace VirtualPathVision.Competition;
+namespace VirtualPathVision.Benchmark;
 
 /// <summary>`agent` 命令：在数据集上跑感知—决策—动作闭环并留痕。</summary>
 public static class AgentCommands
