@@ -36,6 +36,17 @@
 </p>
 
 <p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#3d-vision">3D Vision</a> ·
+  <a href="#plc-recipe--alarm">PLC</a> ·
+  <a href="#competition-pipeline-opencv-ai-competition-2026">Competition</a> ·
+  <a href="#getting-started">Quick start</a> ·
+  <a href="#tech-stack">Tech stack</a>
+</p>
+
+## Highlights
+
+<p align="center">
   <img src="docs/images/16_3d_vision.png" alt="3D Vision" width="860"/><br/>
   <sub><b>3D Vision</b> — depth to point cloud, ROI filters, RANSAC plane fitting, ICP registration, mesh tools and surface matching.</sub>
 </p>
@@ -48,6 +59,18 @@
 ---
 
 ## Features
+
+### At a glance
+
+| Area | What it does |
+|---|---|
+| **Surface inspection** | OpenCV 5 two-scale detector for scratches, spots and low-contrast stains; ROI-aware inspection, NG evidence PNGs and a stabilised line verdict. |
+| **Agentic loop** | The agent re-inspects uncertain parts with different sensitivity/contrast, records every tool call in JSONL, and chooses pass / reject / quarantine / escalate. |
+| **3D vision** | Depth capture from Virtual-Path-Core or local files; interactive point-cloud viewer, ROI/filters, clustering, RANSAC plane fitting, ICP registration, meshing and surface matching. |
+| **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus and Modbus RTU adapters, plus Modbus TCP, OPC UA and MES reporting. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 194 regression assertions. |
+
+### Full feature list
 
 - **Dual Source** – Local USB camera or network IP camera (RTSP / MJPEG over HTTP)
 - **Face Detection** – OpenCV 5 DNN detector (YuNet ONNX) drawing bounding boxes plus 5 facial landmarks and a confidence score
@@ -115,6 +138,17 @@ Open the **3D** page from the sidebar; see [docs/3D_VISION.md](docs/3D_VISION.md
 5. **Process** – ROI box/sphere/pose/Z-range crop, median/bilateral depth filter, voxel downsample, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion.
 6. **Mesh & export** – Delaunay triangulation or Surface Nets implicit reconstruction, Laplacian smoothing, boundary hole filling; export PLY point cloud, OBJ/STL mesh.
 7. **3D surface matching** – create/load surface models (`.sm3d`), tune sampling distance / feature radius / inlier distance / minimum score, match the model library and overlay the best pose in green; or run the built-in demo.
+
+---
+
+## PLC Recipe & Alarm
+
+The **Industrial** page includes a protocol-neutral PLC card for recipe download, readback, alarm and heartbeat operations. See [docs/PLC_PROTOCOL.md](docs/PLC_PROTOCOL.md) for the memory map, handshake sequence, adapters and tests.
+
+- **Protocols:** `In-memory Simulator`, `S7 (S7.NetPlus)` and `Modbus RTU`.
+- **Memory map:** DB1 holds 16 recipe words (`RecipeId`, `Version`, 14 parameters); DB2 holds 8 alarm words; `M10.0–M10.3` carry Request / Ack / Complete / NG and `M10.4` is heartbeat.
+- **Safety/state:** readback verification, timeout retry, NG without retry, single-flight recipe cycles, alarm parsing and localized labels.
+- **Simulator-only controls:** `Simulate NG` and `Seed Test Alarm` make the full flow testable without hardware.
 
 ---
 

@@ -35,6 +35,17 @@
 </p>
 
 <p align="center">
+  <a href="#功能特性">功能</a> ·
+  <a href="#3d-视觉">3D 视觉</a> ·
+  <a href="#plc-配方与报警">PLC</a> ·
+  <a href="#竞赛流水线opencv-ai-competition-2026">竞赛</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#技术栈">技术栈</a>
+</p>
+
+## 亮点
+
+<p align="center">
   <img src="docs/images/16_3d_vision.png" alt="3D 视觉" width="860"/><br/>
   <sub><b>3D 视觉</b> — 深度图转点云、ROI 裁剪与滤波、RANSAC 平面拟合、ICP 配准、网格工具与表面匹配。</sub>
 </p>
@@ -47,6 +58,18 @@
 ---
 
 ## 功能特性
+
+### 一览
+
+| 方向 | 能力 |
+|---|---|
+| **表面检测** | 双尺度 OpenCV 5 划痕/点状/低对比污渍检测；产线 ROI、NG 证据 PNG 与稳定判定。 |
+| **Agentic 复检** | 对不确定工件调整灵敏度/对比度重新检测；每一步工具调用写入 JSONL，最终给出 pass / reject / quarantine / escalate。 |
+| **3D 视觉** | 从 Virtual-Path-Core 或本地文件读取深度；交互式点云查看、ROI/滤波、聚类、RANSAC 平面、ICP 配准、网格化与表面匹配。 |
+| **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus 与 Modbus RTU 适配器；同时支持 Modbus TCP、OPC UA 和 MES 上报。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 194 项回归断言。 |
+
+### 完整功能列表
 
 - **双信号源** – 本地 USB 摄像头或网络 IP 摄像头（RTSP / MJPEG over HTTP）
 - **人脸检测** – OpenCV 5 DNN 检测器（YuNet ONNX），绘制检测框、5 个面部关键点与置信度
@@ -114,6 +137,17 @@
 5. **点云处理** – ROI 包围盒/球体/位姿/Z 范围提取；中值/双边深度滤波；体素降采样；统计/半径滤波；欧氏连通域聚类与单簇选择；RANSAC/多平面拟合、距离统计与平面坐标系；主成分/特征粗配准 + 点到点/点到面 ICP；多视角配准与融合。
 6. **网格与导出** – Delaunay 三角化或 Surface Nets 隐式曲面重建、Laplacian 平滑、边界孔洞填补；导出 PLY 点云、OBJ/STL 网格。
 7. **3D 表面匹配** – 创建/加载表面模型（`.sm3d`），调节采样体素/特征半径/内点距离/最低得分，在模型库中匹配并以绿色叠加最佳位姿；也可运行内置演示。
+
+---
+
+## PLC 配方与报警
+
+**Industrial** 页面提供协议无关的 PLC 卡片，用于配方下发、回读、报警和心跳操作。内存布局、握手时序、适配器和测试见 [docs/PLC_PROTOCOL.md](docs/PLC_PROTOCOL.md)。
+
+- **协议：** `In-memory Simulator`、`S7 (S7.NetPlus)`、`Modbus RTU`。
+- **内存布局：** DB1 存 16 个配方字（`RecipeId`、`Version`、14 个参数）；DB2 存 8 个报警字；`M10.0–M10.3` 为 Request / Ack / Complete / NG，`M10.4` 为心跳。
+- **安全与状态：** 回读校验、超时重试、NG 不重试、配方单飞、报警解析和中英文标签。
+- **仿真器专用：** `Simulate NG` 与 `Seed Test Alarm` 让完整流程无硬件也能测试。
 
 ---
 
