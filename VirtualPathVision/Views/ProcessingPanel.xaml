@@ -9,7 +9,7 @@
         <StackPanel>
 
             <!-- ═══ Card 1 — Mode Selection ═══ -->
-            <Border Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,16">
+            <Border Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,16">
                 <StackPanel>
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
@@ -54,21 +54,21 @@
 
                         <ComboBox x:Name="ProcessingModeComboBox"
                                   Grid.Column="1"
-                                  Style="{StaticResource GlassComboBox}"
+                                  Style="{DynamicResource GlassComboBox}"
                                   SelectedIndex="0"
                                   SelectionChanged="ProcessingModeComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Canny" Style="{StaticResource GlassComboBoxItem}" IsSelected="True" />
-                            <ComboBoxItem Content="Sobel" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Laplacian" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Binary" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Contour" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="QR Code" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Color Detection" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Template Match" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Shape Detection" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Feature Match" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Image Enhancement" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Surface Defect" Style="{StaticResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Canny" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                            <ComboBoxItem Content="Sobel" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Laplacian" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Binary" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Contour" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="QR Code" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Color Detection" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Template Match" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Shape Detection" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Feature Match" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Image Enhancement" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Surface Defect" Style="{DynamicResource GlassComboBoxItem}" />
                         </ComboBox>
                     </Grid>
                 </StackPanel>
@@ -76,7 +76,7 @@
 
             <!-- ═══ Card 2 — Thresholds ═══ -->
             <Border x:Name="ThresholdPanel"
-                    Style="{StaticResource GlassCard}"
+                    Style="{DynamicResource GlassCard}"
                     Padding="20"
                     Margin="0,0,0,16"
                     Visibility="Visible">
@@ -100,13 +100,13 @@
                         <TextBox x:Name="Threshold1TextBox"
                                  Grid.Column="1"
                                  Text="100"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  Width="64"
                                  VerticalContentAlignment="Center"
                                  HorizontalContentAlignment="Center" />
                     </Grid>
                     <Slider x:Name="Threshold1Slider"
-                            Style="{StaticResource GlassSlider}"
+                            Style="{DynamicResource GlassSlider}"
                             Minimum="0" Maximum="255" Value="100"
                             IsSnapToTickEnabled="True" TickFrequency="1"
                             Margin="0,0,0,16"
@@ -125,13 +125,13 @@
                         <TextBox x:Name="Threshold2TextBox"
                                  Grid.Column="1"
                                  Text="200"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  Width="64"
                                  VerticalContentAlignment="Center"
                                  HorizontalContentAlignment="Center" />
                     </Grid>
                     <Slider x:Name="Threshold2Slider"
-                            Style="{StaticResource GlassSlider}"
+                            Style="{DynamicResource GlassSlider}"
                             Minimum="0" Maximum="255" Value="200"
                             IsSnapToTickEnabled="True" TickFrequency="1"
                             Margin="0,0,0,12"
@@ -139,14 +139,14 @@
 
                     <Button x:Name="ApplyThresholdsButton"
                             Content="Apply"
-                            Style="{StaticResource GlassButton}"
+                            Style="{DynamicResource GlassButton}"
                             HorizontalAlignment="Stretch" />
                 </StackPanel>
             </Border>
 
             <!-- ═══ Card 3 — Color Detection ═══ -->
             <Border x:Name="ColorPanel"
-                    Style="{StaticResource GlassCard}"
+                    Style="{DynamicResource GlassCard}"
                     Padding="20"
                     Margin="0,0,0,16"
                     Visibility="Collapsed">
@@ -169,17 +169,17 @@
                                    Margin="0,0,12,0" />
                         <ComboBox x:Name="ColorComboBox"
                                   Grid.Column="1"
-                                  Style="{StaticResource GlassComboBox}"
+                                  Style="{DynamicResource GlassComboBox}"
                                   SelectedIndex="0"
                                   SelectionChanged="ColorComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Red" Style="{StaticResource GlassComboBoxItem}" IsSelected="True" />
-                            <ComboBoxItem Content="Green" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Blue" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Yellow" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Cyan" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Magenta" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Orange" Style="{StaticResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Custom" Style="{StaticResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Red" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                            <ComboBoxItem Content="Green" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Blue" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Yellow" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Cyan" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Magenta" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Orange" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Custom" Style="{DynamicResource GlassComboBoxItem}" />
                         </ComboBox>
                     </Grid>
 
@@ -194,7 +194,7 @@
 
             <!-- ═══ Card 3b — Surface Inspection ═══ -->
             <Border x:Name="SurfacePanel"
-                    Style="{StaticResource GlassCard}"
+                    Style="{DynamicResource GlassCard}"
                     Padding="20"
                     Margin="0,0,0,16"
                     Visibility="Collapsed">
@@ -227,14 +227,14 @@
                     </Grid>
 
                     <Slider x:Name="SurfaceSensitivitySlider"
-                            Style="{StaticResource GlassSlider}"
+                            Style="{DynamicResource GlassSlider}"
                             Minimum="0.2" Maximum="0.95" Value="0.6"
                             IsSnapToTickEnabled="True" TickFrequency="0.05"
                             Margin="0,0,0,12"
                             ValueChanged="SurfaceSensitivitySlider_ValueChanged" />
 
                     <CheckBox x:Name="SurfaceSaveEvidenceCheckBox"
-                              Style="{StaticResource GlassCheckBox}"
+                              Style="{DynamicResource GlassCheckBox}"
                               IsChecked="True"
                               Content="Save NG evidence"
                               Margin="0,0,0,8" />
@@ -249,7 +249,7 @@
 
             <!-- ═══ Card 4 — Template / Feature ═══ -->
             <Border x:Name="TemplatePanel"
-                    Style="{StaticResource GlassCard}"
+                    Style="{DynamicResource GlassCard}"
                     Padding="20"
                     Margin="0,0,0,16"
                     Visibility="Collapsed">
@@ -263,7 +263,7 @@
 
                     <Button x:Name="LoadTemplateButton"
                             Content="Load Template"
-                            Style="{StaticResource GlassButton}"
+                            Style="{DynamicResource GlassButton}"
                             Click="LoadTemplateButton_Click"
                             HorizontalAlignment="Stretch"
                             Margin="0,0,0,12" />
@@ -296,7 +296,7 @@
             </Border>
 
             <!-- ═══ Card 5 — Result ═══ -->
-            <Border Style="{StaticResource GlassCard}" Padding="20">
+            <Border Style="{DynamicResource GlassCard}" Padding="20">
                 <StackPanel>
                     <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>

@@ -4,7 +4,7 @@
              Background="Transparent">
 
     <Border x:Name="LineCard"
-            Style="{StaticResource GlassPanel}"
+            Style="{DynamicResource GlassPanel}"
             Padding="20">
         <StackPanel>
 
@@ -34,7 +34,7 @@
                 <!-- 启用开关：未启用时编排层不参与采集链 -->
                 <ToggleButton x:Name="EnabledToggle"
                               Grid.Column="2"
-                              Style="{StaticResource GlassToggleButton}"
+                              Style="{DynamicResource GlassToggleButton}"
                               ToolTip="Enable line orchestration (counting + MES)">
                     <TextBlock x:Name="EnabledLabelText" Text="Enabled" FontSize="12" />
                 </ToggleButton>
@@ -132,19 +132,19 @@
                            VerticalAlignment="Center" Margin="0,0,10,0" />
 
                 <TextBox x:Name="RoiXTextBox" Grid.Column="1" Text="360" Width="52"
-                         Style="{StaticResource GlassTextBox}"
+                         Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,6,0"
                          ToolTip="Left" />
                 <TextBox x:Name="RoiYTextBox" Grid.Column="2" Text="180" Width="52"
-                         Style="{StaticResource GlassTextBox}"
+                         Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,6,0"
                          ToolTip="Top" />
                 <TextBox x:Name="RoiWTextBox" Grid.Column="3" Text="560" Width="52"
-                         Style="{StaticResource GlassTextBox}"
+                         Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,6,0"
                          ToolTip="Width" />
                 <TextBox x:Name="RoiHTextBox" Grid.Column="4" Text="280" Width="52"
-                         Style="{StaticResource GlassTextBox}"
+                         Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,10,0"
                          ToolTip="Height" />
 
@@ -166,7 +166,7 @@
 
                 <TextBox x:Name="StableFramesTextBox" Grid.Column="1"
                          Text="3" Width="56"
-                         Style="{StaticResource GlassTextBox}"
+                         Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,10,0" />
 
                 <TextBlock x:Name="StableFramesHintText" Grid.Column="2"
@@ -188,7 +188,7 @@
 
                 <TextBox x:Name="MesUrlTextBox" Grid.Column="1"
                          Text="http://mes-gateway:9090"
-                         Style="{StaticResource GlassTextBox}"
+                         Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,10,0" />
 
                 <Border Grid.Column="2" Background="{DynamicResource InsetBrush}"
@@ -211,7 +211,7 @@
                            VerticalAlignment="Center" Margin="0,0,10,0" />
 
                 <PasswordBox x:Name="MesTokenBox" Grid.Column="1"
-                             Style="{StaticResource GlassPasswordBox}"
+                             Style="{DynamicResource GlassPasswordBox}"
                              VerticalContentAlignment="Center"
                              ToolTip="JWT for the MES gateway" />
             </Grid>

@@ -23,7 +23,7 @@
             <TextBlock x:Name="SettingsTitle" Text="Settings" Foreground="{DynamicResource TextPrimaryBrush}"
                        FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"/>
             <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10"
-                    Style="{StaticResource TitleBarCloseButton}" Click="CloseButton_Click"
+                    Style="{DynamicResource TitleBarCloseButton}" Click="CloseButton_Click"
                     HorizontalAlignment="Right"/>
         </Grid>
 
@@ -43,7 +43,7 @@
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <ComboBox x:Name="LanguageComboBox" Grid.Column="1"
-                              Style="{StaticResource GlassComboBox}"
+                              Style="{DynamicResource GlassComboBox}"
                               SelectionChanged="LanguageComboBox_SelectionChanged">
                         <ComboBoxItem Content="English" Tag="en-US" IsSelected="True"/>
                         <ComboBoxItem Content="中文 (Chinese)" Tag="zh-CN"/>
@@ -58,13 +58,13 @@
                            TextWrapping="Wrap"/>
                 <StackPanel>
                     <RadioButton x:Name="LightThemeRadio" Content="浅色 Light"
-                                 Style="{StaticResource GlassRadioButton}" Margin="0,0,0,8"
+                                 Style="{DynamicResource GlassRadioButton}" Margin="0,0,0,8"
                                  Checked="ThemeRadio_Checked" Tag="Light"/>
                     <RadioButton x:Name="DarkThemeRadio" Content="深色 Dark"
-                                 Style="{StaticResource GlassRadioButton}" Margin="0,0,0,8"
+                                 Style="{DynamicResource GlassRadioButton}" Margin="0,0,0,8"
                                  Checked="ThemeRadio_Checked" Tag="Dark"/>
                     <RadioButton x:Name="SystemThemeRadio" Content="跟随系统 System"
-                                 Style="{StaticResource GlassRadioButton}" Margin="0,0,0,8"
+                                 Style="{DynamicResource GlassRadioButton}" Margin="0,0,0,8"
                                  Checked="ThemeRadio_Checked" Tag="System"/>
                 </StackPanel>
 
@@ -100,7 +100,7 @@
                 BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0"
                 Padding="16,8" CornerRadius="0,0,8,8">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="SettingsCloseButton" Content="Close" Style="{StaticResource GlassButton}"
+                <Button x:Name="SettingsCloseButton" Content="Close" Style="{DynamicResource GlassButton}"
                         Padding="20,8" Click="CloseButton_Click"/>
             </StackPanel>
         </Border>

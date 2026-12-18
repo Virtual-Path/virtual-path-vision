@@ -23,7 +23,7 @@
             <!-- ═══════════════════════════════════════════════════════════
                  LEFT COLUMN — S3 Storage
                  ═══════════════════════════════════════════════════════════ -->
-            <Border x:Name="S3Card" Grid.Column="0" Grid.Row="0" Style="{StaticResource GlassPanel}" Padding="20" Margin="0,0,12,0">
+            <Border x:Name="S3Card" Grid.Column="0" Grid.Row="0" Style="{DynamicResource GlassPanel}" Padding="20" Margin="0,0,12,0">
                 <StackPanel>
 
                     <!-- Header -->
@@ -67,7 +67,7 @@
                                    Margin="0,0,0,6" />
                         <TextBox x:Name="S3BucketTextBox"
                                  Text=""
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
@@ -81,7 +81,7 @@
                                    Margin="0,0,0,6" />
                         <TextBox x:Name="AwsRegionTextBox"
                                  Text="ap-northeast-1"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
@@ -89,7 +89,7 @@
                     <!-- Upload Button -->
                     <Button x:Name="CloudUploadScreenshotButton"
                             Content="Upload Screenshot"
-                            Style="{StaticResource AccentButton}"
+                            Style="{DynamicResource AccentButton}"
                             Padding="14,8"
                             FontSize="13"
                             IsEnabled="False"
@@ -134,7 +134,7 @@
             <!-- ═══════════════════════════════════════════════════════════
                  CENTER COLUMN — IoT Core
                  ═══════════════════════════════════════════════════════════ -->
-            <Border x:Name="IoTCard" Grid.Column="2" Grid.Row="0" Style="{StaticResource GlassPanel}" Padding="20" Margin="12,0">
+            <Border x:Name="IoTCard" Grid.Column="2" Grid.Row="0" Style="{DynamicResource GlassPanel}" Padding="20" Margin="12,0">
                 <StackPanel>
 
                     <!-- Header -->
@@ -178,7 +178,7 @@
                                    Margin="0,0,0,6" />
                         <TextBox x:Name="IoTEndpointTextBox"
                                  Text=""
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
@@ -192,7 +192,7 @@
                                    Margin="0,0,0,6" />
                         <TextBox x:Name="IoTTopicTextBox"
                                  Text="factory/vision"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
@@ -201,14 +201,14 @@
                     <StackPanel Margin="0,0,0,14">
                         <Button x:Name="CloudAlertButton"
                                 Content="Send Alert"
-                                Style="{StaticResource GlassButton}"
+                                Style="{DynamicResource GlassButton}"
                                 Padding="14,8"
                                 FontSize="13"
                                 IsEnabled="False"
                                 Margin="0,0,0,10" />
                         <Button x:Name="CloudPublishStatsButton"
                                 Content="Publish Stats"
-                                Style="{StaticResource GlassButton}"
+                                Style="{DynamicResource GlassButton}"
                                 Padding="14,8"
                                 FontSize="13"
                                 IsEnabled="False" />
@@ -227,7 +227,7 @@
             <!-- ═══════════════════════════════════════════════════════════
                  RIGHT COLUMN — Lambda
                  ═══════════════════════════════════════════════════════════ -->
-            <Border x:Name="LambdaCard" Grid.Column="4" Grid.Row="0" Style="{StaticResource GlassPanel}" Padding="20" Margin="12,0,0,0">
+            <Border x:Name="LambdaCard" Grid.Column="4" Grid.Row="0" Style="{DynamicResource GlassPanel}" Padding="20" Margin="12,0,0,0">
                 <StackPanel>
 
                     <!-- Header -->
@@ -271,7 +271,7 @@
                                    Margin="0,0,0,6" />
                         <TextBox x:Name="LambdaFuncTextBox"
                                  Text=""
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
@@ -279,7 +279,7 @@
                     <!-- Invoke Button -->
                     <Button x:Name="LambdaInvokeButton"
                             Content="Invoke"
-                            Style="{StaticResource GlassButton}"
+                            Style="{DynamicResource GlassButton}"
                             Padding="14,8"
                             FontSize="13"
                             IsEnabled="False"
@@ -320,14 +320,14 @@
                     Grid.Column="0"
                     Grid.ColumnSpan="5"
                     Grid.Row="1"
-                    Style="{StaticResource GlassPanel}"
+                    Style="{DynamicResource GlassPanel}"
                     Padding="20"
                     Margin="0,12,0,0">
                 <StackPanel HorizontalAlignment="Center">
 
                     <Button x:Name="CloudInitButton"
                             Content="Initialize All"
-                            Style="{StaticResource AccentButton}"
+                            Style="{DynamicResource AccentButton}"
                             Padding="24,12"
                             FontSize="15"
                             FontWeight="Bold"

@@ -8,7 +8,7 @@
         <converters:LogLevelToColorConverter x:Key="LogLevelToColorConverter" />
     </UserControl.Resources>
 
-    <Border Style="{StaticResource GlassCard}"
+    <Border Style="{DynamicResource GlassCard}"
             Margin="0"
             Padding="20">
 
@@ -37,7 +37,7 @@
                 <Button x:Name="ClearLogButton"
                         Grid.Column="1"
                         Content="Clear"
-                        Style="{StaticResource GlassButton}"
+                        Style="{DynamicResource GlassButton}"
                         Padding="16,8"
                         FontSize="12"
                         Click="ClearLogButton_Click" />

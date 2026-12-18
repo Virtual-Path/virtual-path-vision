@@ -12,7 +12,7 @@
         <!-- ═══════════════════════════════════════════════════════════
              CARD 1 — Connection & Source
              ═══════════════════════════════════════════════════════════ -->
-        <Border Grid.Row="0" Style="{StaticResource GlassCard}" Padding="24" Margin="0,0,0,16">
+        <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,16">
             <StackPanel>
 
                 <!-- Header -->
@@ -58,7 +58,7 @@
                     <!-- 双视图开关（默认关闭：仅显示单屏） -->
                     <ToggleButton x:Name="DualViewToggle"
                                   Grid.Column="1"
-                                  Style="{StaticResource GlassToggleButton}"
+                                  Style="{DynamicResource GlassToggleButton}"
                                   ToolTip="第二视图 / Dual View"
                                   Click="DualViewToggle_Click">
                         <StackPanel Orientation="Horizontal">
@@ -88,33 +88,33 @@
 
                     <ComboBox x:Name="SourceTypeComboBox"
                               Grid.Column="1"
-                              Style="{StaticResource GlassComboBox}"
+                              Style="{DynamicResource GlassComboBox}"
                               SelectedIndex="0"
                               SelectionChanged="SourceTypeComboBox_SelectionChanged">
                         <ComboBoxItem Content="Local Camera"
-                                      Style="{StaticResource GlassComboBoxItem}"
+                                      Style="{DynamicResource GlassComboBoxItem}"
                                       IsSelected="True" />
                         <ComboBoxItem Content="Network Stream"
-                                      Style="{StaticResource GlassComboBoxItem}" />
+                                      Style="{DynamicResource GlassComboBoxItem}" />
                         <ComboBoxItem Content="File Replay"
-                                      Style="{StaticResource GlassComboBoxItem}" />
+                                      Style="{DynamicResource GlassComboBoxItem}" />
                     </ComboBox>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="ConnectButton"
                                 Content="Connect"
-                                Style="{StaticResource AccentButton}"
+                                Style="{DynamicResource AccentButton}"
                                 Click="ConnectButton_Click"
                                 Margin="0,0,10,0" />
                         <Button x:Name="DisconnectButton"
                                 Content="Disconnect"
-                                Style="{StaticResource DangerButton}"
+                                Style="{DynamicResource DangerButton}"
                                 IsEnabled="False"
                                 Click="DisconnectButton_Click"
                                 Margin="0,0,10,0" />
                         <Button x:Name="LoadImageButton"
                                 Content="Load Image"
-                                Style="{StaticResource GlassButton}"
+                                Style="{DynamicResource GlassButton}"
                                 Click="LoadImageButton_Click" />
                     </StackPanel>
                 </Grid>
@@ -143,13 +143,13 @@
                             <TextBox x:Name="ReplayPathTextBox"
                                      Grid.Column="1"
                                      Text=""
-                                     Style="{StaticResource GlassTextBox}"
+                                     Style="{DynamicResource GlassTextBox}"
                                      VerticalContentAlignment="Center"
                                      Margin="0,0,8,0" />
                             <Button x:Name="BrowseReplayButton"
                                     Grid.Column="2"
                                     Content="Browse..."
-                                    Style="{StaticResource GlassButton}"
+                                    Style="{DynamicResource GlassButton}"
                                     Click="BrowseReplayButton_Click" />
                         </Grid>
 
@@ -171,7 +171,7 @@
                             <TextBox x:Name="ReplayFpsTextBox"
                                      Grid.Column="1"
                                      Text="25"
-                                     Style="{StaticResource GlassTextBox}"
+                                     Style="{DynamicResource GlassTextBox}"
                                      Width="60"
                                      VerticalContentAlignment="Center"
                                      Margin="0,0,16,0"
@@ -228,7 +228,7 @@
                                    Margin="0,0,8,0" />
                         <TextBox x:Name="IPTextBox"
                                  Text="127.0.0.1"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  Width="170"
                                  VerticalContentAlignment="Center" />
                         <TextBlock Text=":"
@@ -239,7 +239,7 @@
                                    Margin="8,0" />
                         <TextBox x:Name="PortTextBox"
                                  Text="8080"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  Width="90"
                                  VerticalContentAlignment="Center" />
 
@@ -253,7 +253,7 @@
                                    Margin="8,0,0,0" />
                         <TextBox x:Name="PathTextBox"
                                  Text="/cam1"
-                                 Style="{StaticResource GlassTextBox}"
+                                 Style="{DynamicResource GlassTextBox}"
                                  Width="120"
                                  VerticalContentAlignment="Center"
                                  ToolTip="Stream path on the server, e.g. /cam1" />
@@ -265,7 +265,7 @@
         <!-- ═══════════════════════════════════════════════════════════
              CARD 2 — Preview (fills remaining space) + Controls
              ═══════════════════════════════════════════════════════════ -->
-        <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="16">
+        <Border Grid.Row="1" Style="{DynamicResource GlassCard}" Padding="16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
@@ -354,23 +354,23 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
                         <Button x:Name="StartCameraButton"
                                 Content="Start Camera"
-                                Style="{StaticResource AccentButton}"
+                                Style="{DynamicResource AccentButton}"
                                 Click="StartCameraButton_Click"
                                 Margin="0,0,10,0" />
                         <Button x:Name="StopCameraButton"
                                 Content="Stop Camera"
-                                Style="{StaticResource DangerButton}"
+                                Style="{DynamicResource DangerButton}"
                                 IsEnabled="False"
                                 Click="StopCameraButton_Click"
                                 Margin="0,0,10,0" />
                         <Button x:Name="SaveScreenshotButton"
                                 Content="Screenshot"
-                                Style="{StaticResource GlassButton}"
+                                Style="{DynamicResource GlassButton}"
                                 Click="SaveScreenshotButton_Click"
                                 Margin="0,0,10,0" />
                         <Button x:Name="RecordButton"
                                 Content="Record"
-                                Style="{StaticResource GlassButton}"
+                                Style="{DynamicResource GlassButton}"
                                 Click="RecordButton_Click" />
                     </StackPanel>
 

@@ -22,7 +22,7 @@
             <StackPanel x:Name="LeftColumn" Grid.Column="0" Grid.Row="0" Margin="0,0,12,0">
 
                 <!-- ── AI Detection Header ── -->
-                <Border Style="{StaticResource GlassPanel}" Padding="20" Margin="0,0,0,16">
+                <Border Style="{DynamicResource GlassPanel}" Padding="20" Margin="0,0,0,16">
                     <StackPanel>
 
                         <Grid Margin="0,0,0,14">
@@ -66,7 +66,7 @@
                             <Button x:Name="LoadYoloModelButton"
                                     Grid.Column="0"
                                     Content="Load Model"
-                                    Style="{StaticResource AccentButton}"
+                                    Style="{DynamicResource AccentButton}"
                                     Padding="14,8"
                                     FontSize="13"
                                     Margin="0,0,12,0"
@@ -108,7 +108,7 @@
                             <TextBox x:Name="ConfThresholdTextBox"
                                      Grid.Column="1"
                                      Text="0.5"
-                                     Style="{StaticResource GlassTextBox}"
+                                     Style="{DynamicResource GlassTextBox}"
                                      Width="80"
                                      FontSize="13"
                                      VerticalContentAlignment="Center"
@@ -117,7 +117,7 @@
                             <CheckBox x:Name="AiEnableCheckBox"
                                       Grid.Column="2"
                                       Content="Enable"
-                                      Style="{StaticResource GlassCheckBox}"
+                                      Style="{DynamicResource GlassCheckBox}"
                                       Margin="16,0,0,0"
                                       VerticalAlignment="Center" />
                         </Grid>
@@ -173,7 +173,7 @@
                 </Border>
 
                 <!-- ── Digital Twin Preview ── -->
-                <Border Style="{StaticResource GlassPanel}" Padding="20">
+                <Border Style="{DynamicResource GlassPanel}" Padding="20">
                     <StackPanel>
 
                         <Grid Margin="0,0,0,12">
@@ -268,7 +268,7 @@
             <StackPanel x:Name="RightColumn" Grid.Column="2" Grid.Row="0" Margin="12,0,0,0">
 
                 <!-- ── Active Perception Header ── -->
-                <Border Style="{StaticResource GlassPanel}" Padding="20">
+                <Border Style="{DynamicResource GlassPanel}" Padding="20">
                     <StackPanel>
 
                         <TextBlock x:Name="SectionActivePerceptionTitle"
@@ -446,7 +446,7 @@
                                                Margin="0,0,0,4" />
                                     <TextBox x:Name="MaxTrailTextBox"
                                              Text="30"
-                                             Style="{StaticResource GlassTextBox}"
+                                             Style="{DynamicResource GlassTextBox}"
                                              FontSize="13"
                                              VerticalContentAlignment="Center"
                                              HorizontalContentAlignment="Center" />
@@ -460,7 +460,7 @@
                                                Margin="0,0,0,4" />
                                     <TextBox x:Name="MatchThresholdTextBox"
                                              Text="80"
-                                             Style="{StaticResource GlassTextBox}"
+                                             Style="{DynamicResource GlassTextBox}"
                                              FontSize="13"
                                              VerticalContentAlignment="Center"
                                              HorizontalContentAlignment="Center" />
