@@ -32,7 +32,7 @@
                 CornerRadius="12" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
             <StackPanel>
                 <!-- Language -->
-                <TextBlock Text="Language / 国际化" FontSize="16" FontWeight="SemiBold"
+                <TextBlock x:Name="SettingsLanguageHeader" Text="Language" FontSize="16" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,16"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -51,26 +51,26 @@
                 </Grid>
 
                 <!-- Theme Settings -->
-                <TextBlock Text="Theme / 主题" FontSize="16" FontWeight="SemiBold"
+                <TextBlock x:Name="SettingsThemeHeader" Text="Theme" FontSize="16" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,20,0,12"/>
-                <TextBlock Text="选择外观 / Choose your preferred appearance. '跟随系统' 将随 Windows 设置自动切换。"
+                <TextBlock x:Name="SettingsThemeDescription" Text="Choose your preferred appearance. Follow System follows Windows."
                            FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,12"
                            TextWrapping="Wrap"/>
                 <StackPanel>
-                    <RadioButton x:Name="LightThemeRadio" Content="浅色 Light"
+                    <RadioButton x:Name="LightThemeRadio" Content="Light"
                                  Style="{DynamicResource GlassRadioButton}" Margin="0,0,0,8"
                                  Checked="ThemeRadio_Checked" Tag="Light"/>
-                    <RadioButton x:Name="DarkThemeRadio" Content="深色 Dark"
+                    <RadioButton x:Name="DarkThemeRadio" Content="Dark"
                                  Style="{DynamicResource GlassRadioButton}" Margin="0,0,0,8"
                                  Checked="ThemeRadio_Checked" Tag="Dark"/>
-                    <RadioButton x:Name="SystemThemeRadio" Content="跟随系统 System"
+                    <RadioButton x:Name="SystemThemeRadio" Content="Follow System"
                                  Style="{DynamicResource GlassRadioButton}" Margin="0,0,0,8"
                                  Checked="ThemeRadio_Checked" Tag="System"/>
                 </StackPanel>
 
                 <!-- About -->
                 <Border Height="1" Background="{DynamicResource GlassDividerBrush}" Margin="0,20"/>
-                <TextBlock Text="About" FontSize="16" FontWeight="SemiBold"
+                <TextBlock x:Name="SettingsAboutHeader" Text="About" FontSize="16" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,16,0,12"/>
 
                 <TextBlock x:Name="AboutAppName" Text="Virtual Path Vision"
@@ -79,9 +79,9 @@
                 <TextBlock x:Name="AboutVersion" Text="v3.1.0" FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,10"/>
 
-                <TextBlock Text="OpenCV 5 · AWS Cloud · AI Active Perception" FontSize="12"
+                <TextBlock x:Name="SettingsAboutTech" Text="OpenCV 5 · AWS Cloud · AI Active Perception" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                <TextBlock Text="WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA" FontSize="12"
+                <TextBlock x:Name="SettingsAboutStack" Text="WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
 
                 <TextBlock FontSize="12" Margin="0,0,0,6">

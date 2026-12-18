@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dynamic resources so ComboBox popups/items, buttons, inputs and panels pick up the new theme;
   ComboBox item text now binds its foreground explicitly and all GlassComboBox instances use the
   themed item container style. 3D panel FieldBox/ActionButton styles moved into both theme dictionaries.
+- **Settings, line card and status labels now follow language and theme changes.** Settings language/theme labels,
+  the Production Line card, Modbus/OPC-UA/PLC connection states, list hover/selection colors and the
+  status-bar right caption all refresh correctly; ComboBox items no longer show a stray focus rectangle.
 - Repaired a malformed `ColumnDefinition` attribute in `IndustrialPanel.xaml` that prevented the solution from building.
 - Added the missing `Nav3D` resource string and sidebar navigation entry for the new 3D panel.
 

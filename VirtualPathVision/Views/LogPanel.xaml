@@ -81,10 +81,10 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="border" Property="Background" Value="#0F0A84FF" />
+                                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ListHoverBrush}" />
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="border" Property="Background" Value="#200A84FF" />
+                                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ListSelectedBrush}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>

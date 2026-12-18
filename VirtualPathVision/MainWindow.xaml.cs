@@ -314,7 +314,7 @@ namespace VirtualPathVision
             IndustrialPanelCtrl.PlcReadAlarmsRequested += IndustrialPanelCtrl_PlcReadAlarmsRequested;
             IndustrialPanelCtrl.PlcHeartbeatRequested += IndustrialPanelCtrl_PlcHeartbeatRequested;
             IndustrialPanelCtrl.PlcSeedAlarmRequested += IndustrialPanelCtrl_PlcSeedAlarmRequested;
-            IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+            IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
             _plcHeartbeatTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _plcHeartbeatTimer.Tick += PlcHeartbeatTimer_Tick;
 
@@ -332,34 +332,6 @@ namespace VirtualPathVision
             Loaded += MainWindow_Loaded;
             Closed += MainWindow_Closed;
             SizeChanged += MainWindow_SizeChanged;
-
-            string? initialPanel = Environment.GetEnvironmentVariable("VPV_START_PANEL");
-            if (!string.IsNullOrWhiteSpace(initialPanel))
-            {
-                var nav = initialPanel.Trim().ToUpperInvariant() switch
-                {
-                    "CAMERA" or "VISION" => NavVision,
-                    "PROCESSING" => NavProcessing,
-                    "AI" => NavAI,
-                    "3D" or "VISION3D" => Nav3D,
-                    "CLOUD" => NavCloud,
-                    "INDUSTRIAL" => NavIndustrial,
-                    "LOG" => NavLog,
-                    _ => null
-                };
-                if (nav != null)
-                {
-                    nav.IsChecked = true;
-                    NavButton_Click(nav, new RoutedEventArgs());
-                }
-            }
-
-            if (Environment.GetEnvironmentVariable("VPV_SCROLL_PLC") == "1")
-            {
-                Loaded += (_, _) => Dispatcher.BeginInvoke(
-                    new Action(() => IndustrialPanelCtrl.ScrollToPlcCard()),
-                    DispatcherPriority.ApplicationIdle);
-            }
         }
 
         // ==================== 自适应布局 ====================
@@ -633,6 +605,13 @@ namespace VirtualPathVision
             Vision3DPanelCtrl.RefreshTexts();
             CloudPanelCtrl.RefreshTexts();
             IndustrialPanelCtrl.RefreshTexts();
+            IndustrialPanelCtrl.SetPlcState(
+                _plcClient?.State == DeviceDriverState.Connected,
+                _plcClient != null && _plcClient.State == DeviceDriverState.Connected
+                    ? PlcClientDisplayName(_plcClient)
+                    : TranslationService.Instance.StatusDisconnected);
+            UpdateModbusState(_modbusDriver.State);
+            UpdateOpcUaState(_opcUaDriver.State);
             // 扫码开关按钮按实际运行状态重绘（RefreshTexts 默认置为“启动”）
             IndustrialPanelCtrl.SerialToggleButtonEl.Content =
                 _serialDriver.IsRunning ? TranslationService.Instance.Stop : TranslationService.Instance.Start;
@@ -2001,7 +1980,7 @@ namespace VirtualPathVision
                         string.IsNullOrWhiteSpace(IndustrialPanelCtrl.PlcIpTextBoxEl.Text))
                     {
                         IndustrialPanelCtrl.UpdatePlcResult("Invalid COM port / baud / unit ID.");
-                        IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                        IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
                         return;
                     }
 
@@ -2024,7 +2003,7 @@ namespace VirtualPathVision
                         string.IsNullOrWhiteSpace(IndustrialPanelCtrl.PlcIpTextBoxEl.Text))
                     {
                         IndustrialPanelCtrl.UpdatePlcResult("Invalid PLC IP / port / rack / slot.");
-                        IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                        IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
                         return;
                     }
 
@@ -2044,7 +2023,7 @@ namespace VirtualPathVision
                 client.OnStateChanged += state => Dispatcher.BeginInvoke(() =>
                 {
                     if (ReferenceEquals(_plcClient, client))
-                        IndustrialPanelCtrl.SetPlcState(state == DeviceDriverState.Connected, state.ToString());
+                        IndustrialPanelCtrl.SetPlcState(state == DeviceDriverState.Connected, PlcStateLabel(state));
                 });
                 client.OnError += msg => Dispatcher.BeginInvoke(() =>
                 {
@@ -2057,12 +2036,12 @@ namespace VirtualPathVision
                 if (!connected || client.State != DeviceDriverState.Connected)
                 {
                     IndustrialPanelCtrl.UpdatePlcResult("PLC connection failed.");
-                    IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                    IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
                     return;
                 }
 
-                IndustrialPanelCtrl.SetPlcState(true, client.Name);
-                IndustrialPanelCtrl.UpdatePlcResult($"Connected: {client.Name}");
+                IndustrialPanelCtrl.SetPlcState(true, PlcClientDisplayName(client));
+                IndustrialPanelCtrl.UpdatePlcResult($"Connected: {PlcClientDisplayName(client)}");
                 IndustrialPanelCtrl.UpdatePlcAlarms("Alarms: --");
                 IndustrialPanelCtrl.UpdatePlcHeartbeat("Heartbeat: OFF");
                 _plcHeartbeatTimer?.Start();
@@ -2071,7 +2050,7 @@ namespace VirtualPathVision
             {
                 AppLogger.Instance.Error($"PLC connect: {ex.Message}");
                 IndustrialPanelCtrl.UpdatePlcResult($"PLC connect error: {ex.Message}");
-                IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+                IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
             }
         }
 
@@ -2090,7 +2069,7 @@ namespace VirtualPathVision
             _plcClient?.Dispose();
             _plcClient = null;
             _plcController = null;
-            IndustrialPanelCtrl.SetPlcState(false, "Disconnected");
+            IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
             IndustrialPanelCtrl.UpdatePlcResult("PLC disconnected.");
         }
 
@@ -2236,6 +2215,30 @@ namespace VirtualPathVision
             {
                 AppLogger.Instance.Error($"PLC heartbeat: {ex.Message}");
             }
+        }
+
+        private static string PlcStateLabel(DeviceDriverState state)
+        {
+            var t = TranslationService.Instance;
+            return state switch
+            {
+                DeviceDriverState.Connected => t.StatusConnected,
+                DeviceDriverState.Connecting => t.StatusConnecting,
+                DeviceDriverState.Failed => t.StatusFailed,
+                _ => t.StatusDisconnected
+            };
+        }
+
+        private static string PlcClientDisplayName(IPlcClient client)
+        {
+            var t = TranslationService.Instance;
+            return client switch
+            {
+                InMemoryPlcClient => t.PlcSimulator,
+                S7PlcClient => t.PlcS7,
+                ModbusRtuPlcClient => t.PlcRtu,
+                _ => client.Name
+            };
         }
 
         private bool TryBuildRecipeFromUi(out PlcRecipe? recipe, out string error)

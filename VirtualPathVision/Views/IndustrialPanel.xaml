@@ -608,10 +608,10 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="border" Property="Background" Value="#2AFFFFFF" />
+                                                        <Setter TargetName="border" Property="Background" Value="{DynamicResource ListHoverBrush}" />
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="border" Property="Background" Value="#330A84FF" />
+                                                        <Setter TargetName="border" Property="Background" Value="{DynamicResource ListSelectedBrush}" />
                                                         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>

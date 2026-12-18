@@ -259,7 +259,7 @@
                                Foreground="{DynamicResource TextMutedBrush}" FontSize="11"
                                VerticalAlignment="Center" Margin="10,0,0,0"/>
 
-                    <TextBlock Grid.Column="5" Text="OpenCV 5 + AWS" Foreground="#33FFFFFF"
+                    <TextBlock Grid.Column="5" Text="OpenCV 5 + AWS" Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="10" VerticalAlignment="Center" FontWeight="Light"/>
                 </Grid>
             </Border>

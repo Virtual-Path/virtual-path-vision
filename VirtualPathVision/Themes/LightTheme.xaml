@@ -44,6 +44,8 @@
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="CardHoverBrush" Color="#F2F2F7" />
+    <SolidColorBrush x:Key="ListHoverBrush" Color="#14000000" />
+    <SolidColorBrush x:Key="ListSelectedBrush" Color="#26007AFF" />
     <SolidColorBrush x:Key="BorderBrush" Color="#D1D1D6" />
     <SolidColorBrush x:Key="BorderLightBrush" Color="#E5E5EA" />
     <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#0A84FF" />
@@ -559,6 +561,7 @@
     <Style x:Key="GlassComboBoxItem" TargetType="ComboBoxItem">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Template">

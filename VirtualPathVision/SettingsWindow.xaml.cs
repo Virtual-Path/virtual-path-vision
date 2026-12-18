@@ -62,7 +62,16 @@ namespace VirtualPathVision
         {
             var t = TranslationService.Instance;
             if (SettingsTitle != null) SettingsTitle.Text = t.Settings;
+            if (SettingsLanguageHeader != null) SettingsLanguageHeader.Text = t.SettingsLanguageSection;
             if (DisplayLanguageLabel != null) DisplayLanguageLabel.Text = t.DisplayLanguage;
+            if (SettingsThemeHeader != null) SettingsThemeHeader.Text = t.SettingsThemeSection;
+            if (SettingsThemeDescription != null) SettingsThemeDescription.Text = t.SettingsThemeDescription;
+            if (LightThemeRadio != null) LightThemeRadio.Content = t.SettingsThemeLight;
+            if (DarkThemeRadio != null) DarkThemeRadio.Content = t.SettingsThemeDark;
+            if (SystemThemeRadio != null) SystemThemeRadio.Content = t.SettingsThemeSystem;
+            if (SettingsAboutHeader != null) SettingsAboutHeader.Text = t.About;
+            if (SettingsAboutTech != null) SettingsAboutTech.Text = t.SettingsAboutTech;
+            if (SettingsAboutStack != null) SettingsAboutStack.Text = t.SettingsAboutStack;
             if (SettingsCloseButton != null) SettingsCloseButton.Content = t.Close;
         }
 

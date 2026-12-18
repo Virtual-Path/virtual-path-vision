@@ -224,6 +224,7 @@ public partial class IndustrialPanel : UserControl
     public void RefreshTexts()
     {
         var t = TranslationService.Instance;
+        LineCard.RefreshTexts();
         ModbusConnectButton.Content = t.Connect;
         ModbusDisconnectButton.Content = t.Disconnect;
         ModbusReadButton.Content = t.Read;
@@ -341,8 +342,6 @@ public partial class IndustrialPanel : UserControl
     public void UpdatePlcAlarms(string text) => PlcAlarmText.Text = text;
 
     public void UpdatePlcHeartbeat(string text) => PlcHeartbeatText.Text = text;
-
-    public void ScrollToPlcCard() => PlcCard.BringIntoView();
 
     public void UpdateReportStats(int todayCount, string lastBarcode)
     {

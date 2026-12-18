@@ -103,6 +103,8 @@ namespace VirtualPathVision
         public string Disconnect => GetString("Disconnect");
         public string RTSPHint => GetString("RTSPHint");
         public string StatusDisconnected => GetString("StatusDisconnected");
+        public string StatusConnecting => GetString("StatusConnecting");
+        public string StatusFailed => GetString("StatusFailed");
         public string ProcessingMode => GetString("ProcessingMode");
         public string ModeCanny => GetString("ModeCanny");
         public string ModeSobel => GetString("ModeSobel");
@@ -274,6 +276,14 @@ namespace VirtualPathVision
         public string SettingsLabel => GetString("Settings");
         public string LanguageLabel => GetString("Language");
         public string DisplayLanguage => GetString("DisplayLanguage");
+        public string SettingsLanguageSection => GetString("SettingsLanguageSection");
+        public string SettingsThemeSection => GetString("SettingsThemeSection");
+        public string SettingsThemeDescription => GetString("SettingsThemeDescription");
+        public string SettingsThemeLight => GetString("SettingsThemeLight");
+        public string SettingsThemeDark => GetString("SettingsThemeDark");
+        public string SettingsThemeSystem => GetString("SettingsThemeSystem");
+        public string SettingsAboutTech => GetString("SettingsAboutTech");
+        public string SettingsAboutStack => GetString("SettingsAboutStack");
         public string Settings => GetString("Settings");
         public string About => GetString("About");
 

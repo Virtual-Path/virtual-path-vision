@@ -811,4 +811,28 @@
   <data name="PlcRtu" xml:space="preserve">
     <value>Modbus RTU</value>
   </data>
+  <data name="SettingsLanguageSection" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="SettingsThemeSection" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="SettingsThemeDescription" xml:space="preserve">
+    <value>选择外观。“跟随系统”将随 Windows 设置自动切换。</value>
+  </data>
+  <data name="SettingsThemeLight" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="SettingsThemeDark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="SettingsThemeSystem" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="SettingsAboutTech" xml:space="preserve">
+    <value>OpenCV 5 · AWS Cloud · AI Active Perception</value>
+  </data>
+  <data name="SettingsAboutStack" xml:space="preserve">
+    <value>WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA</value>
+  </data>
 </root>
