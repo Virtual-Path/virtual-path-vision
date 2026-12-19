@@ -4,8 +4,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-banner-dark.png"/>
-    <img src="docs/brand/wordmark-banner.png" alt="Virtual Path Vision" width="420"/>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Vision" width="280"/>
   </picture>
 </p>
 
