@@ -2834,6 +2834,8 @@ namespace VirtualPathVision
 
                     FpsTextBlock.Text = $"{_currentFps:F1} FPS";
                     ProcessTimeTextBlock.Text = $"{processTimeMs} ms";
+                    CameraPanelCtrl.FpsTextBlockEl.Text = $"{_currentFps:F1} FPS";
+                    CameraPanelCtrl.ProcessTimeTextBlockEl.Text = $"{processTimeMs} ms";
 
                     // 回放进度只在回放源下才有意义，避免在实时采集时做无谓的字符串拼接
                     if (_videoCaptureComponent.SourceType == Components.VideoSourceType.FileReplay)
@@ -3009,6 +3011,8 @@ namespace VirtualPathVision
                 ProcessingPanelCtrl.UpdateResults(0, 0, "", "");
                 FpsTextBlock.Text = "0 FPS";
                 ProcessTimeTextBlock.Text = "0 ms";
+                CameraPanelCtrl.FpsTextBlockEl.Text = "0 FPS";
+                CameraPanelCtrl.ProcessTimeTextBlockEl.Text = "0 ms";
                 CameraPanelCtrl.EmptyOverlayLeftEl.Visibility = Visibility.Visible;
                 CameraPanelCtrl.EmptyOverlayRightEl.Visibility = Visibility.Visible;
                 CameraPanelCtrl.StopCameraButtonEl.IsEnabled = false;
