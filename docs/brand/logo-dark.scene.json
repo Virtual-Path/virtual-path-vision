@@ -1,9 +1,12 @@
 {
   "version": 1,
   "size": 1024,
+  "width": 1024,
+  "height": 1024,
   "palette": null,
   "font": "archivo-expanded-black",
   "background": "#0A0B0D",
+  "textCase": "upper",
   "elements": [
     {
       "id": "element-1",
@@ -123,113 +126,13 @@
       "d": "M139.5 0L132.5 26M383.5 0L390 10M390 10L399.1 26M129.3 52L130 45.3M130 45.3L132.5 26M399.1 26L410.3 52M129.3 52L129 78M410.3 52L416 71.1M416 71.1L417.8 78M129 78L130 90.6M130 90.6L131.2 104M417.8 78L421.9 104M131.2 104L135.9 130M421.9 104L422.9 130M135.9 130L142.7 156M422.9 130L421.3 156M142.7 156L151.4 182M421.3 156L417.1 182M151.4 182L156 193.3M156 193.3L162.9 208M409.7 208L416 186.3M416 186.3L417.1 182M162.9 208L176.9 234M409.7 208L399.5 234M176.9 234L182 242.4M182 242.4L195 260M385.7 260L390 253M390 253L399.5 234M195 260L208 276.2M208 276.2L218.3 286M385.7 260L366.5 286M218.3 286L234 299.9M234 299.9L254.3 312M333.8 312L338 310.1M338 310.1L364 288.9M364 288.9L366.5 286M254.3 312L260 315.2M260 315.2L286 322M286 322L312 320.5M312 320.5L333.8 312"
     },
     {
-      "id": "element-10",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M57 88L71 88M64 81L64 95"
-    },
-    {
-      "id": "element-11",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M953 96L967 96M960 89L960 103"
-    },
-    {
-      "id": "element-12",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M45 520L59 520M52 513L52 527"
-    },
-    {
-      "id": "element-13",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M965 548L979 548M972 541L972 555"
-    },
-    {
-      "id": "element-14",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M129 976L143 976M136 969L136 983"
-    },
-    {
-      "id": "element-15",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M881 968L895 968M888 961L888 975"
-    },
-    {
-      "id": "element-16",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M65 760L79 760M72 753L72 767"
-    },
-    {
-      "id": "element-17",
-      "name": "registration mark",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "none",
-      "stroke": "#3B3F47",
-      "strokeWidth": 1.8,
-      "type": "path",
-      "d": "M945 800L959 800M952 793L952 807"
-    },
-    {
       "id": "element-18",
       "name": "outer frame",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -256,6 +159,10 @@
       "id": "element-19",
       "name": "triangle field",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -282,6 +189,10 @@
       "id": "element-20",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -295,6 +206,10 @@
       "id": "element-21",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -308,6 +223,10 @@
       "id": "element-22",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -321,6 +240,10 @@
       "id": "element-23",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -334,6 +257,10 @@
       "id": "element-24",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -347,6 +274,10 @@
       "id": "element-25",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -360,6 +291,10 @@
       "id": "element-26",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -373,6 +308,10 @@
       "id": "element-27",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -386,6 +325,10 @@
       "id": "element-28",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -399,6 +342,10 @@
       "id": "element-29",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -412,6 +359,10 @@
       "id": "element-30",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -425,6 +376,10 @@
       "id": "element-31",
       "name": "accent contour",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -438,6 +393,10 @@
       "id": "element-32",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -451,6 +410,10 @@
       "id": "element-33",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -464,6 +427,10 @@
       "id": "element-34",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -477,6 +444,10 @@
       "id": "element-35",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -490,6 +461,10 @@
       "id": "element-36",
       "name": "terrain contours",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -503,6 +478,10 @@
       "id": "element-37",
       "name": "triangle edge",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -529,6 +508,10 @@
       "id": "element-38",
       "name": "top edge ticks",
       "hidden": false,
+      "translate": [
+        0,
+        -40
+      ],
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
@@ -549,9 +532,9 @@
       "strokeWidth": 2,
       "type": "rect",
       "x": 0,
-      "y": 584,
+      "y": 772,
       "width": 1024,
-      "height": 220,
+      "height": 252,
       "rx": 0
     },
     {
@@ -566,10 +549,11 @@
       "type": "text",
       "text": "VIRTUAL PATH",
       "font": "archivo-expanded-black",
-      "x": 72,
-      "y": 600,
-      "width": 880,
-      "height": 118,
+      "x": 64,
+      "y": 784,
+      "width": 896,
+      "height": 100,
+      "textCase": "upper",
       "tracking": -0.01
     },
     {
@@ -584,10 +568,11 @@
       "type": "text",
       "text": "VISION",
       "font": "inter-semibold",
-      "x": 372,
-      "y": 734,
-      "width": 280,
-      "height": 30,
+      "x": 342,
+      "y": 882,
+      "width": 340,
+      "height": 38,
+      "textCase": "upper",
       "tracking": 0.34
     },
     {
@@ -600,10 +585,10 @@
       "fill": "#F2F0E9",
       "strokeWidth": 2,
       "type": "rect",
-      "x": 286,
-      "y": 748,
+      "x": 278,
+      "y": 899,
       "width": 70,
-      "height": 2.2,
+      "height": 3,
       "rx": 0
     },
     {
@@ -616,10 +601,10 @@
       "fill": "#F2F0E9",
       "strokeWidth": 2,
       "type": "rect",
-      "x": 668,
-      "y": 748,
+      "x": 676,
+      "y": 899,
       "width": 70,
-      "height": 2.2,
+      "height": 3,
       "rx": 0
     },
     {
@@ -632,10 +617,10 @@
       "fill": "#0A84FF",
       "strokeWidth": 2,
       "type": "rect",
-      "x": 312,
-      "y": 904,
-      "width": 7,
-      "height": 7,
+      "x": 108,
+      "y": 948,
+      "width": 9,
+      "height": 9,
       "rx": 0
     },
     {
@@ -650,47 +635,12 @@
       "type": "text",
       "text": "MACHINE VISION  INSPECTION  TRACKING",
       "font": "plex-mono-regular",
-      "x": 331,
-      "y": 902,
-      "width": 380,
-      "height": 17,
-      "tracking": 0.12
-    },
-    {
-      "id": "element-46",
-      "name": "series label",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#8D9198",
-      "strokeWidth": 2,
-      "type": "text",
-      "text": "VPV SERIES",
-      "font": "plex-mono-regular",
-      "x": 72,
-      "y": 64,
-      "width": 110,
-      "height": 16,
-      "tracking": 0.16
-    },
-    {
-      "id": "element-47",
-      "name": "category label",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#8D9198",
-      "strokeWidth": 2,
-      "type": "text",
-      "text": "INDUSTRIAL VISION SYSTEMS",
-      "font": "plex-mono-regular",
-      "x": 700,
-      "y": 64,
-      "width": 252,
-      "height": 16,
-      "tracking": 0.16
+      "x": 138,
+      "y": 938,
+      "width": 780,
+      "height": 30,
+      "textCase": "upper",
+      "tracking": 0.14
     }
   ]
 }
