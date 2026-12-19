@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-194%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-199%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -71,7 +71,7 @@
 | **Agentic loop** | The agent re-inspects uncertain parts with different sensitivity/contrast, records every tool call in JSONL, and chooses pass / reject / quarantine / escalate. |
 | **3D vision** | Depth capture from Virtual-Path-Core or local files; interactive point-cloud viewer, ROI/filters, clustering, RANSAC plane fitting, ICP registration, meshing and surface matching. |
 | **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus and Modbus RTU adapters, plus Modbus TCP, OPC UA and MES reporting. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 194 regression assertions. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 199 regression assertions. |
 
 ### Full feature list
 
@@ -412,7 +412,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # Headless regression tests (194 assertions, including 22 PLC protocol checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (199 assertions, including 27 PLC protocol checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   └── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan

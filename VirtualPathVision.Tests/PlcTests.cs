@@ -23,6 +23,7 @@ namespace VirtualPathVision.Tests
             Download_NgHandshakeDoesNotRetry();
             Download_TimeoutRetriesThenFails();
             Alarms_ParseWordsIntoActiveBits();
+            Alarms_HandleBoundaryBitsAndEmptyBlocks();
             Heartbeat_TogglesAtConfiguredInterval();
 
             Console.WriteLine(_failures == 0
@@ -133,6 +134,45 @@ namespace VirtualPathVision.Tests
             Check("PLC alarm codes map to word/bit",
                 snapshot.Active.Select(a => a.Code).SequenceEqual(new[] { 1, 35 }),
                 string.Join(",", snapshot.Active.Select(a => a.Code)));
+        }
+
+        private static void Alarms_HandleBoundaryBitsAndEmptyBlocks()
+        {
+            var words = new ushort[8];
+            var empty = PlcAlarmSnapshot.FromWords(words);
+            Check("PLC empty alarm block retains all eight words",
+                !empty.HasAlarms && empty.ActiveCount == 0 && empty.WordCount == 8,
+                $"hasAlarms={empty.HasAlarms} active={empty.ActiveCount} words={empty.WordCount}");
+
+            words[0] = 0x0001;
+            var first = PlcAlarmSnapshot.FromWords(words);
+            Check("PLC first alarm bit maps to code 0",
+                first.Active.SequenceEqual(new[] { new PlcAlarm(0, 0, 0, 0x0001) }),
+                string.Join(", ", first.Active));
+
+            words[0] = 0x8001;
+            var pair = PlcAlarmSnapshot.FromWords(words);
+            Check("PLC alarms in one word are sorted by bit",
+                pair.Active.Select(a => a.Code).SequenceEqual(new[] { 0, 15 }),
+                string.Join(", ", pair.Active));
+
+            words[0] = 0;
+            words[7] = 0x8000;
+            var last = PlcAlarmSnapshot.FromWords(words);
+            Check("PLC last alarm bit maps to code 127",
+                last.Active.SequenceEqual(new[] { new PlcAlarm(127, 7, 15, 0x8000) }),
+                string.Join(", ", last.Active));
+
+            bool rejected = false;
+            try
+            {
+                _ = PlcAlarmSnapshot.FromWords(null!);
+            }
+            catch (ArgumentNullException)
+            {
+                rejected = true;
+            }
+            Check("PLC null alarm block is rejected", rejected, "expected ArgumentNullException");
         }
 
         private static void Heartbeat_TogglesAtConfiguredInterval()
