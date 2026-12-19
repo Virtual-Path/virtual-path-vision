@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-194%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-199%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -71,7 +71,7 @@
 | **Agentic 复检** | 对不确定工件调整灵敏度/对比度重新检测；每一步工具调用写入 JSONL，最终给出 pass / reject / quarantine / escalate。 |
 | **3D 视觉** | 从 Virtual-Path-Core 或本地文件读取深度；交互式点云查看、ROI/滤波、聚类、RANSAC 平面、ICP 配准、网格化与表面匹配。 |
 | **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus 与 Modbus RTU 适配器；同时支持 Modbus TCP、OPC UA 和 MES 上报。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 194 项回归断言。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 199 项回归断言。 |
 
 ### 完整功能列表
 
@@ -407,7 +407,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（194 项断言，含 22 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（199 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   └── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
