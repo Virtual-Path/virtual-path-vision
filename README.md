@@ -274,11 +274,13 @@ Reporting never blocks the capture thread — with the gateway unreachable, 150 
 ### Pairing with the 3D engine as a virtual camera
 
 ```bash
-cd D:\Engineering-Project\Virtual-Path-Core\VirtualPath-EngineClient
-dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
+cd Virtual-Path-Core\VirtualPath-EngineClient
+dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene inspection-line
 ```
 
 In this app: source **"Network Stream"**, host `127.0.0.1`, port `8080`, path **`/cam1`**, Connect.
+Use `--scene inspection-line` for the factory line shown below (other presets: `palletizing`,
+`bin-picking`, `assembly`, `measurement`, `surface-defect`); omit it for the animated demo line.
 
 The engine logs `[serve] client connected: <addr>` and `[serve] streaming... frame N`. If you see
 `[serve] rejected /xxx (only /cam1 is served)` repeating, the path is wrong.
@@ -286,8 +288,9 @@ The engine logs `[serve] client connected: <addr>` and `[serve] streaming... fra
 <p align="center">
   <img src="docs/images/12_engine_virtual_camera.png" alt="3D engine as a virtual camera" width="820"/>
   <br/>
-  <sub>VirtualPath-Core streaming into this app. The status bar reads
-  <code>Connected · 12.9 FPS · 39 ms · 25.0 FPS · 1280x720</code>; the axis gizmo bottom-left is the
+  <sub>VirtualPath-Core's <code>inspection-line</code> scene streaming into this app: conveyor, mixed
+  workpieces, inspection gantry, control cabinet and robot arm. The status bar reads
+  <code>Connected · 12.9 FPS · 37 ms · 25.0 FPS · 1280x720</code>; the axis gizmo bottom-left is the
   engine's own overlay, which is what tells you this is a rendered 3D scene rather than a real lens.</sub>
 </p>
 

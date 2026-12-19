@@ -272,12 +272,14 @@ ROI 的几何基准是引擎场景的 `DemoScene.InspectionX` / `InspectionHalfW
 ### 配合 3D 引擎当虚拟相机
 
 ```bash
-cd D:\Engineering-Project\Virtual-Path-Core\VirtualPath-EngineClient
-dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
+cd Virtual-Path-Core\VirtualPath-EngineClient
+dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene inspection-line
 ```
 
 在本应用中：信号源选 **"网络视频流"**，IP `127.0.0.1`、端口 `8080`、
-**路径 `/cam1`**，点连接。
+**路径 `/cam1`**，点连接。加上 `--scene inspection-line` 即使用下图中的工厂产线场景
+（其他预设：`palletizing`、`bin-picking`、`assembly`、`measurement`、`surface-defect`）；
+省略则使用带动画的演示产线。
 
 引擎侧日志会显示 `[serve] client connected: <地址>` 与
 `[serve] streaming... frame N`。若看到 `[serve] rejected /xxx (only /cam1 is served)`
@@ -286,14 +288,15 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
 <p align="center">
   <img src="docs/images/12_engine_virtual_camera.png" alt="3D 引擎当虚拟相机" width="820"/>
   <br/>
-  <sub>VirtualPath-Core 推流进本应用。状态栏显示
-  <code>Connected · 12.9 FPS · 39 ms · 25.0 FPS · 1280x720</code>；左下角的坐标轴是引擎自己画的
+  <sub>VirtualPath-Core 的 <code>inspection-line</code> 场景实时推流进本应用：传送带、多类工件、
+  检测龙门架、控制柜与机械臂。状态栏显示
+  <code>Connected · 12.9 FPS · 37 ms · 25.0 FPS · 1280x720</code>；左下角的坐标轴是引擎自己画的
   叠加层 —— 正是它表明画面是渲染出来的三维场景，而不是真实镜头。</sub>
 </p>
 
 ### 桌面端的表面检测
 
-竞赛用的检测器不是独立演示：它以第 12 种处理模式 **"表面缺陷 / Surface Defect"**（索引 11）进入桌面应用，评测跑的代码就是产线上跑的代码。
+表面检测器不是独立演示：它以第 12 种处理模式 **"表面缺陷 / Surface Defect"**（索引 11）进入桌面应用，评测跑的代码就是产线上跑的代码。
 
 - 支持任意信号源，包括 3D 引擎的 `/cam1` MJPEG 流。
 - 复用产线卡的 ROI，只检查工位区域，避免把墙面、传送带背景当成工件。
