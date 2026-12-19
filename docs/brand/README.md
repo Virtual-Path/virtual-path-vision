@@ -3,7 +3,8 @@
 Brand kit for Virtual Path Vision. The emblem is an inverted triangle carrying a measured topographic
 contour field, with one contour level highlighted in the application's path blue. Every asset is
 rendered through the Sigilgen MCP `render_scene` tool as an editable `.scene.json` document.
-Every SVG is flat vector geometry and every PNG is a 1024 px preview.
+Every SVG is flat vector geometry, each logo PNG is a 1024 px preview, and the social card is
+1280 × 640.
 
 ## The mark
 
@@ -24,6 +25,7 @@ drawing, not a seal.
 | `icon.svg` / `icon.png` | Rounded-square app tile: ink tile, paper triangle and a simplified four-level contour field with one blue contour |
 | `wordmark.svg` / `wordmark.png` | Horizontal lockup on light surfaces: icon tile, `VIRTUAL PATH`, blue node and `VISION` |
 | `wordmark-dark.svg` / `wordmark-dark.png` | Horizontal lockup on dark surfaces: paper type over the same tile |
+| `social-preview.png` | 1280 × 640 GitHub social preview card (upload under **Settings → General → Social preview**) |
 | `*.scene.json` | Editable Sigilgen scene document for each asset (open in the studio or pass to `render_scene`) |
 
 `icon.ico` in `VirtualPathVision/Resources/Brand/` is rebuilt from `icon.png` at 16, 24, 32, 48, 64,

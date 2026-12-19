@@ -5,33 +5,36 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
-    <img src="docs/brand/logo.png" alt="Virtual Path Vision" width="280"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Vision" width="190"/>
   </picture>
 </p>
 
 <p align="center">
-  <strong>智能表面检测 · 3D 视觉 · PLC 配方与报警控制</strong><br/>
-  <sub>OpenCV 5 · .NET 8 · WPF · 无头 MJPEG 虚拟相机 · AWS 证据链路</sub>
+  <strong>智能表面检测、3D 视觉与 PLC 控制 —— 一个开源 Windows 机器视觉工作台。</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Virtual-Path/virtual-path-vision/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Virtual-Path/virtual-path-vision?style=for-the-badge&label=Download%20for%20Windows&logo=windows&logoColor=white&color=0A84FF&labelColor=0D1117" alt="下载最新 Windows 版本"/>
+  </a>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" alt="动态演示：3D 视觉、表面缺陷检测与 PLC 配方/报警" width="880"/>
+  <br/>
+  <sub><b>3D 视觉</b> → <b>表面缺陷</b> → <b>PLC 配方与报警</b> · 12 秒演示 · 内置 3D 演示场景与 PLC 仿真器</sub>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/virtual-path/virtual-path-vision?style=flat-square&label=release" alt="release"/>
   <img src="https://img.shields.io/github/stars/virtual-path/virtual-path-vision?style=flat-square" alt="stars"/>
   <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=.net" alt=".NET 8"/>
-  <img src="https://img.shields.io/badge/WPF-Light%20%2F%20Dark%20UI-58A6FF?style=flat-square" alt="WPF"/>
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
   <img src="https://img.shields.io/badge/tests-194%20passed-3FB950?style=flat-square" alt="tests"/>
-  <img src="https://img.shields.io/badge/AWS-S3%20%C2%B7%20IoT%20%C2%B7%20Lambda-FF9900?style=flat-square&logo=amazonaws" alt="AWS"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
-  <img src="https://img.shields.io/badge/lang-EN%20%2F%20中文-3FB950?style=flat-square" alt="i18n"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
-</p>
-
-<p align="center">
-  一个 Windows 机器视觉工作台：把 OpenCV 5 实时检测、agentic 复检循环、
-  交互式 3D 点云工具和协议无关的 PLC 配方/报警层放在同一处。
 </p>
 
 <p align="center">
@@ -39,6 +42,7 @@
   <a href="#3d-视觉">3D 视觉</a> ·
   <a href="#plc-配方与报警">PLC</a> ·
   <a href="#基准测试与智能检测-cli">基准</a> ·
+  <a href="https://github.com/Virtual-Path/virtual-path-vision/issues/8">路线图</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#技术栈">技术栈</a>
 </p>
@@ -539,9 +543,18 @@ dotnet run --project VirtualPathVision/VirtualPathVision.csproj
 
 ---
 
+## 路线图
+
+v3.4 → v4.0 的计划见置顶[路线图](https://github.com/Virtual-Path/virtual-path-vision/issues/8)。
+适合首次贡献的入口：[`good first issues`](https://github.com/Virtual-Path/virtual-path-vision/labels/good%20first%20issue)
+与 [`help wanted`](https://github.com/Virtual-Path/virtual-path-vision/labels/help%20wanted)。
+
+---
+
 ## 贡献
 
 欢迎参与贡献！请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与[行为准则](CODE_OF_CONDUCT.md)。
+问题与想法欢迎到 [Discussions](https://github.com/Virtual-Path/virtual-path-vision/discussions) 交流。
 安全问题请按 [SECURITY.md](SECURITY.md) 私密上报。
 
 ---

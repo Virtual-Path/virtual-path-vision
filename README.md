@@ -5,34 +5,36 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png"/>
-    <img src="docs/brand/logo.png" alt="Virtual Path Vision" width="280"/>
+    <img src="docs/brand/logo.png" alt="Virtual Path Vision" width="190"/>
   </picture>
 </p>
 
 <p align="center">
-  <strong>Agentic surface inspection · 3D vision · PLC recipe &amp; alarm control</strong><br/>
-  <sub>OpenCV 5 · .NET 8 · WPF · headless MJPEG virtual camera · AWS-ready evidence path</sub>
+  <strong>Agentic surface inspection, 3D vision and PLC control — one open-source Windows workbench.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Virtual-Path/virtual-path-vision/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Virtual-Path/virtual-path-vision?style=for-the-badge&label=Download%20for%20Windows&logo=windows&logoColor=white&color=0A84FF&labelColor=0D1117" alt="Download the latest release for Windows"/>
+  </a>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Animated demo: 3D Vision, Surface Defect inspection and PLC Recipe &amp; Alarm" width="880"/>
+  <br/>
+  <sub><b>3D Vision</b> → <b>Surface Defect</b> → <b>PLC Recipe &amp; Alarm</b> · 12-second tour · built-in 3D demo scene &amp; PLC simulator</sub>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/virtual-path/virtual-path-vision?style=flat-square&label=release" alt="release"/>
   <img src="https://img.shields.io/github/stars/virtual-path/virtual-path-vision?style=flat-square" alt="stars"/>
   <img src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=.net" alt=".NET 8"/>
-  <img src="https://img.shields.io/badge/WPF-Light%20%2F%20Dark%20UI-58A6FF?style=flat-square" alt="WPF"/>
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
   <img src="https://img.shields.io/badge/tests-194%20passed-3FB950?style=flat-square" alt="tests"/>
-  <img src="https://img.shields.io/badge/AWS-S3%20%C2%B7%20IoT%20%C2%B7%20Lambda-FF9900?style=flat-square&logo=amazonaws" alt="AWS"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
-  <img src="https://img.shields.io/badge/lang-EN%20%2F%20中文-3FB950?style=flat-square" alt="i18n"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
-</p>
-
-<p align="center">
-  A Windows machine-vision workspace that combines real-time OpenCV 5 inspection,
-  an agentic re-inspection loop, interactive 3D point-cloud tools and a protocol-neutral
-  PLC recipe/alarm layer.
 </p>
 
 <p align="center">
@@ -40,6 +42,7 @@
   <a href="#3d-vision">3D Vision</a> ·
   <a href="#plc-recipe--alarm">PLC</a> ·
   <a href="#benchmark--agentic-inspection-cli">Benchmark</a> ·
+  <a href="https://github.com/Virtual-Path/virtual-path-vision/issues/8">Roadmap</a> ·
   <a href="#getting-started">Quick start</a> ·
   <a href="#tech-stack">Tech stack</a>
 </p>
@@ -549,11 +552,20 @@ Open `TestImages/` from the Load Image dialog:
 
 ---
 
+## Roadmap
+
+See the pinned [roadmap](https://github.com/Virtual-Path/virtual-path-vision/issues/8) for v3.4 → v4.0.
+Good entry points are [`good first issues`](https://github.com/Virtual-Path/virtual-path-vision/labels/good%20first%20issue)
+and [`help wanted`](https://github.com/Virtual-Path/virtual-path-vision/labels/help%20wanted).
+
+---
+
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md). Security issues should be reported per
-[SECURITY.md](SECURITY.md).
+[Code of Conduct](CODE_OF_CONDUCT.md). Questions and ideas are welcome in
+[Discussions](https://github.com/Virtual-Path/virtual-path-vision/discussions).
+Security issues should be reported per [SECURITY.md](SECURITY.md).
 
 ---
 
