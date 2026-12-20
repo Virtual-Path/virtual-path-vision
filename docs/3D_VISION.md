@@ -55,8 +55,10 @@
 Core 的 CameraBridge 虚拟相机在原有 `/cam1` MJPEG 流之外新增三个只读 HTTP 端点：
 
 ```powershell
-# 启动 Core 虚拟相机（headless）
-dotnet run --project "D:\Engineering-Project\Virtual-Path-Core\VirtualPath-EngineClient\VirtualPathCore.CameraBridge" -- --serve --port 8080
+# 启动 Core 虚拟相机（headless；先克隆上游仓库，CameraBridge 项目位于仓库根目录）
+git clone https://github.com/Virtual-Path/virtual-path-core.git
+cd virtual-path-core
+dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080
 ```
 
 - `GET http://127.0.0.1:8080/cam1`：原有 MJPEG RGB 视频流

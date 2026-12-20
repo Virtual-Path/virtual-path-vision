@@ -356,8 +356,11 @@ curl -N -H "Authorization: Bearer <token>" http://127.0.0.1:8099/api/v1/events
 
 ### 配合 3D 引擎当虚拟相机
 
+从上游 [Virtual-Path-Core](https://github.com/Virtual-Path/virtual-path-core) 仓库启动；`VirtualPathCore.CameraBridge` 项目位于该仓库根目录：
+
 ```bash
-cd Virtual-Path-Core\VirtualPath-EngineClient
+git clone https://github.com/Virtual-Path/virtual-path-core.git
+cd virtual-path-core
 dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene inspection-line
 ```
 

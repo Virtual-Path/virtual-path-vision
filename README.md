@@ -392,8 +392,11 @@ production use.
 
 ### Pairing with the 3D engine as a virtual camera
 
+Start from the upstream [Virtual-Path-Core](https://github.com/Virtual-Path/virtual-path-core) repository; its `VirtualPathCore.CameraBridge` project lives at the repository root:
+
 ```bash
-cd Virtual-Path-Core\VirtualPath-EngineClient
+git clone https://github.com/Virtual-Path/virtual-path-core.git
+cd virtual-path-core
 dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene inspection-line
 ```
 

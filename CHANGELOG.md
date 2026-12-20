@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Virtual-Path-Core startup path in documentation.** README (EN/ZH) and `docs/3D_VISION.md`
+  no longer tell users to `cd Virtual-Path-Core\VirtualPath-EngineClient` (a local-only rename).
+  The upstream `Virtual-Path/virtual-path-core` repository keeps `VirtualPathCore.CameraBridge`
+  at its root and has no `VirtualPath-EngineClient` directory; the docs now show the public
+  `git clone` + `dotnet run --project VirtualPathCore.CameraBridge` commands.
+
 ## [3.4.0] - 2026-12-20
 
 ### Added
