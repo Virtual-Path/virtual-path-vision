@@ -30,7 +30,7 @@ What actually happened. Include screenshots or a short screen recording if it he
 
 | Field | Value |
 |---|---|
-| App version | e.g. 3.1.0 |
+| App version | e.g. 3.4.0 |
 | Windows version | e.g. Windows 11 23H2 |
 | Display scaling | e.g. 125 % (2K) |
 | Theme | Light / Dark / Follow system |

@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   grouped update replaces them and passes the full test suite.
 
 ### Fixed
+- **Roadmap and documentation sync after v3.4.0.** Updated issue #8 and the README (EN/ZH)
+  roadmap links from v3.4 → v4.0 to v3.5 → v4.0, refreshed the issue #3 release-version
+  reference to the latest package (v3.4.0), and updated the bug-report template example
+  version to 3.4.0.
 - **Virtual-Path-Core startup path in documentation.** README (EN/ZH) and `docs/3D_VISION.md`
   no longer tell users to `cd Virtual-Path-Core\VirtualPath-EngineClient` (a local-only rename).
   The upstream `Virtual-Path/virtual-path-core` repository keeps `VirtualPathCore.CameraBridge`

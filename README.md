@@ -716,7 +716,7 @@ Open `TestImages/` from the Load Image dialog:
 
 ## Roadmap
 
-See the pinned [roadmap](https://github.com/Virtual-Path/virtual-path-vision/issues/8) for v3.4 → v4.0.
+See the pinned [roadmap](https://github.com/Virtual-Path/virtual-path-vision/issues/8) for v3.5 → v4.0.
 Good entry points are [`good first issues`](https://github.com/Virtual-Path/virtual-path-vision/labels/good%20first%20issue)
 and [`help wanted`](https://github.com/Virtual-Path/virtual-path-vision/labels/help%20wanted).
 

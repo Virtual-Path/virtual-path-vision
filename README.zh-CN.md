@@ -671,7 +671,7 @@ dotnet run --project VirtualPathVision/VirtualPathVision.csproj
 
 ## 路线图
 
-v3.4 → v4.0 的计划见置顶[路线图](https://github.com/Virtual-Path/virtual-path-vision/issues/8)。
+v3.5 → v4.0 的计划见置顶[路线图](https://github.com/Virtual-Path/virtual-path-vision/issues/8)。
 适合首次贡献的入口：[`good first issues`](https://github.com/Virtual-Path/virtual-path-vision/labels/good%20first%20issue)
 与 [`help wanted`](https://github.com/Virtual-Path/virtual-path-vision/labels/help%20wanted)。
 
