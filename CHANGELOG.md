@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **OpenCvSharp5 5.1.0.20261220** — updated `OpenCvSharp5`, `OpenCvSharp5.runtime.win` and
+  `OpenCvSharp5.WpfExtensions` together (plus the `OpenCvSharp5` reference in
+  `VirtualPathVision.Inspection`). The release requires managed and native packages to match
+  (binding ABI 3.0), so the three separate Dependabot PRs (#22–#24) failed individually; this
+  grouped update replaces them and passes the full test suite.
+
 ### Fixed
 - **Virtual-Path-Core startup path in documentation.** README (EN/ZH) and `docs/3D_VISION.md`
   no longer tell users to `cd Virtual-Path-Core\VirtualPath-EngineClient` (a local-only rename).

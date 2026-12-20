@@ -413,7 +413,7 @@ Artifacts:
 | `artifacts/evidence/*.jpg` | stratified annotated evidence (13 images) |
 | `artifacts/aws-receipt.json` | dry-run or live AWS receipt |
 
-Pinned dependencies (net8.0): `OpenCvSharp5 5.1.0.20261213` (+ runtime/win + WpfExtensions), `NModbus 3.0.83`, `OPCFoundation.NetStandard.Opc.Ua.Client/Configuration 1.5.378.210`, `S7netplus 0.20.0`, `ZXing.Net 0.16.11`, `Microsoft.Data.Sqlite 8.0.34`, `Microsoft.Extensions.Configuration.* / DependencyInjection 10.0.16`, `System.Text.Json 10.0.16`, `AWSSDK.S3 4.0.104.12`, `AWSSDK.Lambda 4.0.111.4`, `AWSSDK.SimpleNotificationService 4.0.100.26`; .NET 8. The integration layer uses no extra packages.
+Pinned dependencies (net8.0): `OpenCvSharp5 5.1.0.20261220` (+ runtime/win + WpfExtensions), `NModbus 3.0.83`, `OPCFoundation.NetStandard.Opc.Ua.Client/Configuration 1.5.378.210`, `S7netplus 0.20.0`, `ZXing.Net 0.16.11`, `Microsoft.Data.Sqlite 8.0.34`, `Microsoft.Extensions.Configuration.* / DependencyInjection 10.0.16`, `System.Text.Json 10.0.16`, `AWSSDK.S3 4.0.104.12`, `AWSSDK.Lambda 4.0.111.4`, `AWSSDK.SimpleNotificationService 4.0.100.26`; .NET 8. The integration layer uses no extra packages.
 
 A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, sweep, the full 800-part trace, the actuator log and the AWS dry-run receipt — so the numbers above can be inspected without running the pipeline.
 
@@ -423,7 +423,7 @@ A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, 
 
 | Requirement | Where |
 |---|---|
-| Uses OpenCV 5 for substantive analysis | `DefectDetector` (Otsu, Gaussian scale space, morphology, contours) on `OpenCvSharp5 5.0.0.20260905` |
+| Uses OpenCV 5 for substantive analysis | `DefectDetector` (Otsu, Gaussian scale space, morphology, contours) on `OpenCvSharp5 5.1.0.20261220` |
 | Meaningful AWS component | S3 evidence lake + Lambda aggregation + CloudWatch metrics + SNS review alerts (`infra/template.yaml`) |
 | Working application | WPF console with 12 processing modes, Surface Defect mode, RTSP/RTMP/HTTP capture + image-sequence replay, MP4/AVI recording, 3D PLY/PCD/OBJ/STL import-export, Modbus TCP/RTU + OPC UA client, MES reporting and loopback REST/OpenAPI/SSE/webhook/MQTT integration; headless benchmark CLI; virtual camera via `VirtualPath-Core` MJPEG |
 | System integration | §9.1 and [`INTEGRATION.md`](INTEGRATION.md): REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B DDATA, JSONL audit, MES login/JWT flow |

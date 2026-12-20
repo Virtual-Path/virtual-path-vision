@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="OpenCvSharp5" Version="5.1.0.20261213" />
+    <PackageReference Include="OpenCvSharp5" Version="5.1.0.20261220" />
   </ItemGroup>
 
 </Project>
