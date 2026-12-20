@@ -29,16 +29,16 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.34" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="NModbus" Version="3.0.83" />
-    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.378.210" />
-    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Configuration" Version="1.5.378.210" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="2.0.4" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Configuration" Version="2.0.4" />
     <PackageReference Include="OpenCvSharp5" Version="5.1.0.20261213" />
     <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261213" />
     <PackageReference Include="OpenCvSharp5.WpfExtensions" Version="5.1.0.20261213" />
     <PackageReference Include="S7netplus" Version="0.20.0" />
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
-    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="AWSSDK.S3" Version="4.0.104.12" />
     <PackageReference Include="AWSSDK.Lambda" Version="4.0.111.4" />
