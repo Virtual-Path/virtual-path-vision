@@ -45,8 +45,8 @@
                     <ComboBox x:Name="LanguageComboBox" Grid.Column="1"
                               Style="{DynamicResource GlassComboBox}"
                               SelectionChanged="LanguageComboBox_SelectionChanged">
-                        <ComboBoxItem Content="English" Tag="en-US" IsSelected="True"/>
-                        <ComboBoxItem Content="中文 (Chinese)" Tag="zh-CN"/>
+                        <ComboBoxItem Content="English" Tag="en-US" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True"/>
+                        <ComboBoxItem Content="中文 (Chinese)" Tag="zh-CN" Style="{DynamicResource GlassComboBoxItem}"/>
                     </ComboBox>
                 </Grid>
 
@@ -95,10 +95,10 @@
             </StackPanel>
         </Border>
 
-        <!-- Bottom bar -->
+        <!-- Bottom bar (flush bar, square bottom corners match the square window frame) -->
         <Border Grid.Row="2" Background="{DynamicResource StatusBarBgBrush}"
                 BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0"
-                Padding="16,8" CornerRadius="0,0,8,8">
+                Padding="16,8" CornerRadius="0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="SettingsCloseButton" Content="Close" Style="{DynamicResource GlassButton}"
                         Padding="20,8" Click="CloseButton_Click"/>

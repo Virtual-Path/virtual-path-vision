@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="VirtualPathVision.Views.CloudPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:VirtualPathVision.Helpers"
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -184,7 +185,8 @@
                                 BorderThickness="1"
                                 MaxHeight="180">
                             <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          helpers:RoundedClip.Radius="11">
                                 <TextBlock x:Name="S3UploadListText"
                                            Text="No uploads yet"
                                            FontSize="13"
@@ -366,7 +368,8 @@
                                 BorderThickness="1"
                                 MaxHeight="260">
                             <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          helpers:RoundedClip.Radius="11">
                                 <TextBlock x:Name="LambdaResultText"
                                            Text=""
                                            FontSize="13"
@@ -488,8 +491,8 @@
                                       Style="{DynamicResource GlassComboBox}"
                                       FontSize="13"
                                       SelectedIndex="0">
-                                <ComboBoxItem x:Name="InferenceProtocolKserveItem" Content="KServe v2 / Triton" />
-                                <ComboBoxItem x:Name="InferenceProtocolGenericItem" Content="Generic JSON (base64 image)" />
+                                <ComboBoxItem x:Name="InferenceProtocolKserveItem" Content="KServe v2 / Triton" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem x:Name="InferenceProtocolGenericItem" Content="Generic JSON (base64 image)" Style="{DynamicResource GlassComboBoxItem}" />
                             </ComboBox>
                         </StackPanel>
                         <StackPanel Width="300" Margin="0,0,12,8">

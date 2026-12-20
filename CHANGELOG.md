@@ -39,6 +39,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Headless coverage grew to **369 assertions** (`IntegrationTests`, `InteropTests`, `CloudTests`), all
   local with no cloud accounts or hardware required.
 
+### Fixed
+- **Rounded-corner consistency audit.**
+  - Status bar (`MainWindow`) and settings footer (`SettingsWindow`) are now flush square bars instead of
+    bottom-rounded bars that left corner wedges against the sidebar/window frame; removed the legacy
+    resize-grip dots from the status bar corner (`ResizeMode="CanResize"`).
+  - Added `Helpers/RoundedClip` attached property and applied rounded clipping to opaque children inside
+    rounded containers: camera previews, 3D point-cloud viewport, AI digital-twin preview, log/report
+    lists, upload/result scroll viewers and ComboBox dropdown scroll viewers (WPF `Border` only rounds
+    its own background, not its children).
+  - Added rounded themed `ProgressBar` style (yield/replay progress), switched remaining default
+    checkboxes (`Inspection ROI`, replay `Loop`) to `GlassCheckBox`, and applied `GlassComboBoxItem`
+    to all remaining explicit ComboBox items (language, PLC protocol/CPU, inference protocol).
+  - Unified camera network/replay inset panels to the standard 12px radius and fixed cloud provider
+    dropdowns showing raw record `ToString()` text instead of provider names; updated footer/settings
+    about text from AWS-only to Multi-Cloud.
+
 ### Changed
 - **Slim theme-aware scrollbars.** Replaced the default Windows scrollbar with a 10px rounded
   overlay-style rail/no-arrow template in both light and dark themes: rounded 6px draggable thumb

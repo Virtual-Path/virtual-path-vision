@@ -10,7 +10,10 @@ using System.Text.Json;
 namespace VirtualPathVision.Cloud;
 
 /// <summary>Supported alert-push webhook providers (domestic and international).</summary>
-public sealed record CloudNotifyProviderPreset(string Id, string DisplayName, string Hint);
+public sealed record CloudNotifyProviderPreset(string Id, string DisplayName, string Hint)
+{
+    public override string ToString() => DisplayName;
+}
 
 public static class CloudNotifyCatalog
 {

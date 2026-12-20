@@ -108,6 +108,7 @@
                            VerticalAlignment="Center" Margin="0,0,10,0" />
 
                 <CheckBox x:Name="RoiCheckBox" Grid.Column="1"
+                          Style="{DynamicResource GlassCheckBox}"
                           IsChecked="True" VerticalAlignment="Center">
                     <TextBlock x:Name="RoiHintText" FontSize="11"
                                Foreground="{DynamicResource TextMutedBrush}" />

@@ -6,7 +6,7 @@
         Title="Virtual Path Vision" Icon="/Resources/Brand/icon.ico"
         WindowState="Normal" WindowStyle="None" AllowsTransparency="False"
         Width="1400" Height="850" MinWidth="900" MinHeight="600"
-        Background="{DynamicResource BgBrush}" ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource BgBrush}" ResizeMode="CanResize"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">
 
     <WindowChrome.WindowChrome>
@@ -228,9 +228,10 @@
                 <views:LogPanel x:Name="LogPanelCtrl" Visibility="Collapsed"/>
             </Grid>
 
-            <!-- Status Bar — glass panel -->
+            <!-- Status Bar — flush bar: no bottom corner radius because it sits
+                 against the sidebar seam and the square window frame -->
             <Border Grid.Row="2" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="0,1,0,0"
-                    Padding="16,7,16,7" CornerRadius="0,0,8,8" Background="{DynamicResource StatusBarBgBrush}">
+                    Padding="16,7,16,7" CornerRadius="0" Background="{DynamicResource StatusBarBgBrush}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -259,7 +260,7 @@
                                Foreground="{DynamicResource TextMutedBrush}" FontSize="11"
                                VerticalAlignment="Center" Margin="10,0,0,0"/>
 
-                    <TextBlock Grid.Column="5" Text="OpenCV 5 + AWS" Foreground="{DynamicResource TextMutedBrush}"
+                    <TextBlock Grid.Column="5" Text="OpenCV 5 · Multi-Cloud" Foreground="{DynamicResource TextMutedBrush}"
                                FontSize="10" VerticalAlignment="Center" FontWeight="Light"/>
                 </Grid>
             </Border>
@@ -279,10 +280,8 @@
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="ErrorMessageTextBlock" Text="" Foreground="{DynamicResource DangerBrush}"
                            FontSize="12" VerticalAlignment="Center" FontWeight="Medium"/>
-                <Button Content="X" Margin="12,0,0,0" Background="Transparent"
-                        Foreground="{DynamicResource TextMutedBrush}"
-                        BorderThickness="0" Cursor="Hand" FontSize="12" FontWeight="Bold"
-                        Click="HideErrorButton_Click"/>
+                <Button Content="X" Margin="12,0,0,0" Style="{DynamicResource GlassButton}"
+                        Padding="8,2" FontSize="11" MinWidth="0" Click="HideErrorButton_Click" />
             </StackPanel>
         </Border>
     </Grid>

@@ -830,7 +830,7 @@
     <value>跟随系统</value>
   </data>
   <data name="SettingsAboutTech" xml:space="preserve">
-    <value>OpenCV 5 · AWS Cloud · AI Active Perception</value>
+    <value>OpenCV 5 · Multi-Cloud · AI Active Perception</value>
   </data>
   <data name="SettingsAboutStack" xml:space="preserve">
     <value>WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA</value>

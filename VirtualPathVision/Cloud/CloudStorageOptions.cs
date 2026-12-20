@@ -15,7 +15,10 @@ public sealed record CloudStorageProviderPreset(
     string EndpointTemplate,
     string DefaultRegion,
     bool ForcePathStyle,
-    string Notes);
+    string Notes)
+{
+    public override string ToString() => DisplayName;
+}
 
 /// <summary>Catalog of built-in international and Chinese cloud object-storage providers.</summary>
 public static class CloudStorageCatalog

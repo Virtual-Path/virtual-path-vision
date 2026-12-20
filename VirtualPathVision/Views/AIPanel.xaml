@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="VirtualPathVision.Views.AIPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:VirtualPathVision.Helpers"
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -207,6 +208,7 @@
                                 Margin="0,0,0,12">
                             <Image x:Name="DigitalTwinImage"
                                    Stretch="Uniform"
+                                   helpers:RoundedClip.Radius="9"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Border>
 
@@ -413,7 +415,8 @@
                                     BorderThickness="1"
                                     MaxHeight="180">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled">
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              helpers:RoundedClip.Radius="11">
                                     <TextBlock x:Name="DetectionBreakdownText"
                                                Text="No detections yet"
                                                FontSize="13"
