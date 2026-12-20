@@ -167,7 +167,7 @@ One JSON object per part:
   "reasonCode": "confirmed_by_reinspection",
   "visionChangedAction": true,
   "totalMs": 18.782,
-  "final": { "ng": true, "defect": "Stain", "score": 0.2927, "focus": 413.96 },
+  "final": { "ng": true, "defect": "Stain", "score": 0.2926, "focus": 413.96 },
   "steps": [
     { "index": 0, "tool": "inspect", "args": { "sensitivity": 0.6, "contrastBoost": false }, "observation": "...", "reasonCode": null },
     { "index": 1, "tool": "inspect", "args": { "sensitivity": 0.85, "contrastBoost": true }, "observation": "...", "reasonCode": "ambiguous_defect" }
@@ -175,20 +175,21 @@ One JSON object per part:
 }
 ```
 
-`reasonCode` values: `part_not_found`, `low_focus`, `image_unusable`, `near_threshold`, `ambiguous_defect`, `stain_requires_review`, `high_confidence_defect`, `confirmed_by_reinspection`, `cleared_by_reinspection`, `clean`.
+`reasonCode` values: `part_not_found`, `low_focus`, `image_unusable`, `near_threshold`, `ambiguous_defect`, `stain_requires_review`, `high_confidence_defect`, `confirmed_by_reinspection`, `residual_after_reinspection`, `cleared_by_reinspection`, `clear_after_reinspection`, `clean`.
 
 ### `agent-summary.json`
 
 ```json
 {
   "total": 800,
-  "byAction": { "Pass": 514, "Reject": 240, "Quarantine": 45, "Escalate": 1 },
-  "byReason": { "clean": 469, "high_confidence_defect": 75, "stain_requires_review": 45,
-                "confirmed_by_reinspection": 165, "cleared_by_reinspection": 45, "image_unusable": 1 },
-  "visionChangedAction": 211,
-  "agreementWithTruth": 0.855,
+  "byAction": { "Pass": 455, "Reject": 198, "Quarantine": 146, "Escalate": 1 },
+  "byReason": { "clean": 455, "high_confidence_defect": 35, "stain_requires_review": 34,
+                "confirmed_by_reinspection": 163, "residual_after_reinspection": 112,
+                "image_unusable": 1 },
+  "visionChangedAction": 276,
+  "agreementWithTruth": 0.92875,
   "tracePath": "agent-trace.jsonl",
-  "evidenceCount": 12
+  "evidenceCount": 13
 }
 ```
 
@@ -205,7 +206,7 @@ One JSON object per part:
 |---|---|
 | Frame unreadable | agent escalates, no actuator action |
 | No part found | agent re-acquires once, then escalates |
-| Ambiguous score | re-inspection; second result decides |
+| Ambiguous score | re-inspection; only cleared if the second pass leaves no candidates, residual candidates are quarantined for review |
 | Cloud unavailable | upload failure is recorded in `aws-receipt.json`; local evidence remains |
 | Lambda error | run still exits 0 after local artifacts are written (AWS step reports the error and writes an error receipt) |
 

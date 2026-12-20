@@ -1752,16 +1752,6 @@ namespace VirtualPathVision
                 System.Globalization.CultureInfo.InvariantCulture, out int v) && v > 0
                 ? v : fallback;
 
-        /// <summary>读取浮点型设置项，失败时回退到默认值</summary>
-        private static float ReadFloatSetting(string? text, float fallback)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return fallback;
-            if (float.TryParse(text, System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out float v)) return v;
-            return float.TryParse(text, System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.CurrentCulture, out v) ? v : fallback;
-        }
-
         /// <summary>按类别统计检测数量，供 AI 面板的「检测分解」区域展示</summary>
         private static System.Collections.Generic.Dictionary<string, int> BuildClassBreakdown(
             IReadOnlyList<AI.Detection>? detections)
@@ -3081,10 +3071,9 @@ namespace VirtualPathVision
                 }
 
                 case Components.ProcessingMode.TemplateMatch:
-                    // 匹配阈值此前没有任何写入方（恒为 0.6），AI 面板里的
-                    // "Match Threshold" 输入框完全无效。这里接入。
-                    _templateMatchComponent.Threshold =
-                        Math.Clamp(ReadFloatSetting(AIPanelCtrl.MatchThresholdTextBoxEl.Text, 0.6f), 0.01, 1.0);
+                    // 阈值由 AI 面板在 UI 线程解析并缓存为 volatile 字段；
+                    // 采集线程不能跨线程读取 WPF TextBox。
+                    _templateMatchComponent.Threshold = AIPanelCtrl.MatchThreshold;
                     Mat tmResult = _templateMatchComponent.Match(grayFrame, out double score);
                     modeResult = _templateMatchComponent.HasTemplate
                         ? (double.IsNaN(score) ? "" : $"{score:P1}")

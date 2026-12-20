@@ -25,10 +25,12 @@ namespace VirtualPathVision.Tests
             EdgeMargin_DoesNotReportPartBorderAsDefect();
             CleanParts_AreNotFlagged();
             DefectClasses_AreDetected();
+            SmoothedResponse_RecoversLowContrastSamples();
             BlurredImage_IsReportedAsLowFocus();
             Agent_EscalatesOnUnusableImage();
             Agent_ReinspectionChangesSensitivity();
             Agent_TraceRecordsVisionDrivenReplan();
+            Agent_DoesNotClearResidualFindings();
 
             Console.WriteLine(_failures == 0
                 ? "=== inspection tests: all passed ==="
@@ -117,6 +119,38 @@ namespace VirtualPathVision.Tests
                 Check($"{label} 分类准确率 ≥ 70%", accuracy >= 0.7,
                     $"{correct}/{detected} = {accuracy:P0}");
             }
+        }
+
+        private static void SmoothedResponse_RecoversLowContrastSamples()
+        {
+            // 回归种子来自合成评测集：旧实现（响应不平滑、阈值高 1 灰阶）在这些样本上
+            // 漏检或把划痕误判成点状；平滑响应并校准阈值后应命中且分类正确。
+            var dataset = new SyntheticDataset();
+            var detector = new DefectDetector();
+            var cases = new (string Label, int Seed, DefectClass Expected)[]
+            {
+                ("scratch", 23499897, DefectClass.Scratch),
+                ("scratch", 23539492, DefectClass.Scratch),
+                ("spot", 25368781, DefectClass.Spot),
+                ("stain", 25907273, DefectClass.Stain),
+                ("stain", 26200276, DefectClass.Stain),
+            };
+
+            int hits = 0;
+            foreach (var c in cases)
+            {
+                var (image, _) = dataset.RenderSample(c.Label, c.Seed, out _);
+                using (image)
+                {
+                    var result = detector.Detect(image);
+                    bool ok = result.IsNg && result.Defect == c.Expected;
+                    if (ok) hits++;
+                    Check($"{c.Label} seed={c.Seed} 命中并分类正确", ok,
+                        $"ng={result.IsNg} defect={result.Defect} score={result.Score:F2}");
+                }
+            }
+
+            Check("响应平滑后低对比边界样本全部命中", hits == cases.Length, $"{hits}/{cases.Length}");
         }
 
         private static void BlurredImage_IsReportedAsLowFocus()
@@ -229,6 +263,28 @@ namespace VirtualPathVision.Tests
             // 25 件里至少要出现一次"看→再决策"，否则闭环名不副实
             Check("闭环中出现视觉驱动的复检", replans > 0,
                 $"{checkedParts} 件中复检 {replans} 件");
+        }
+
+        private static void Agent_DoesNotClearResidualFindings()
+        {
+            // P0400 的划痕首检 score≈0.44 进入灰区；高灵敏度复检后仍留下 1 个候选，
+            // 分数被 CLAHE/更大尺度压到阈值以下。旧收口规则据此直接把真实缺陷判 Pass；
+            // 新规则要求复检无任何残留候选才允许清除，否则转人工复核。
+            var dataset = new SyntheticDataset();
+            var agent = new InspectionAgent();
+            var (image, _) = dataset.RenderSample("scratch", 23428626, out _);
+            using (image)
+            {
+                var outcome = agent.Inspect("RESIDUE-1", image);
+
+                Check("复检仍有残留候选时不放行",
+                    outcome.Action != LineAction.Pass,
+                    $"action={outcome.Action} reason={outcome.ReasonCode} steps={outcome.Steps.Count}");
+                Check("残留候选转人工复核",
+                    outcome.Action == LineAction.Quarantine
+                    && outcome.ReasonCode == "residual_after_reinspection",
+                    $"action={outcome.Action} reason={outcome.ReasonCode}");
+            }
         }
 
         private static void Check(string name, bool condition, string detail)

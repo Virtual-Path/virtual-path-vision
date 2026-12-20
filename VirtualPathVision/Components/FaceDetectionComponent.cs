@@ -119,48 +119,79 @@ namespace VirtualPathVision.Components
         public int DetectFaces(Mat frame)
         {
             // 模型未加载成功时静默跳过，保证主流程可用
-            if (_faceDetector is null)
+            if (_faceDetector is null || frame == null || frame.Empty())
                 return 0;
 
-            // 设置输入尺寸为当前帧尺寸，确保坐标映射正确
-            _faceDetector.SetInputSize(frame.Size());
-
-            using Mat faces = new Mat();
-            int faceCount = _faceDetector.Detect(frame, faces);
-
-            if (faceCount == 0 || faces.Empty())
-                return 0;
-
-            // 逐行解析检测结果并绘制
-            for (int i = 0; i < faceCount; i++)
+            // YuNet 接受 1/3/4 通道输入，但灰度/带 alpha 的帧需先归一化为 BGR，
+            // 否则部分后端会直接断言失败。
+            Mat input = frame;
+            Mat? converted = null;
+            try
             {
-                float x = faces.At<float>(i, 0);
-                float y = faces.At<float>(i, 1);
-                float w = faces.At<float>(i, 2);
-                float h = faces.At<float>(i, 3);
-                float score = faces.At<float>(i, 14);
+                if (frame.Channels() == 1)
+                {
+                    converted = new Mat();
+                    Cv2.CvtColor(frame, converted, ColorConversionCodes.GRAY2BGR);
+                    input = converted;
+                }
+                else if (frame.Channels() == 4)
+                {
+                    converted = new Mat();
+                    Cv2.CvtColor(frame, converted, ColorConversionCodes.BGRA2BGR);
+                    input = converted;
+                }
+                else if (frame.Channels() != 3)
+                {
+                    return 0;
+                }
 
-                // 过滤过小的人脸
-                if (w < _minFaceSize || h < _minFaceSize)
-                    continue;
+                // 设置输入尺寸为当前帧尺寸，确保坐标映射正确
+                _faceDetector.SetInputSize(input.Size());
 
-                var bbox = new OpenCvSharp.Rect((int)x, (int)y, (int)w, (int)h);
-                Cv2.Rectangle(frame, bbox, _rectangleColor, _rectangleThickness);
+                using Mat faces = new Mat();
+                int faceCount = _faceDetector.Detect(input, faces);
 
-                // 绘制 5 个面部关键点
-                DrawLandmark(frame, faces, i, 4, new Scalar(255, 0, 0));   // 右眼 (蓝)
-                DrawLandmark(frame, faces, i, 6, new Scalar(0, 0, 255));   // 左眼 (红)
-                DrawLandmark(frame, faces, i, 8, new Scalar(0, 255, 0));   // 鼻尖 (绿)
-                DrawLandmark(frame, faces, i, 10, new Scalar(255, 0, 255)); // 右嘴角 (粉)
-                DrawLandmark(frame, faces, i, 12, new Scalar(0, 255, 255)); // 左嘴角 (黄)
+                if (faceCount == 0 || faces.Empty())
+                    return 0;
 
-                // 绘制置信度标签
-                Cv2.PutText(frame, $" {score:F2}",
-                    new OpenCvSharp.Point((int)x, Math.Max(20, (int)y - 5)),
-                    HersheyFonts.HersheySimplex, 0.5, _rectangleColor, 1, LineTypes.AntiAlias);
+                // 逐行解析检测结果并绘制；返回实际通过最小尺寸过滤的人脸数，
+                // 避免统计数字包含被 MinFaceSize 过滤掉、根本没有绘制的小脸。
+                int accepted = 0;
+                for (int i = 0; i < faceCount; i++)
+                {
+                    float x = faces.At<float>(i, 0);
+                    float y = faces.At<float>(i, 1);
+                    float w = faces.At<float>(i, 2);
+                    float h = faces.At<float>(i, 3);
+                    float score = faces.At<float>(i, 14);
+
+                    // 过滤过小的人脸
+                    if (w < _minFaceSize || h < _minFaceSize)
+                        continue;
+
+                    accepted++;
+                    var bbox = new OpenCvSharp.Rect((int)x, (int)y, (int)w, (int)h);
+                    Cv2.Rectangle(frame, bbox, _rectangleColor, _rectangleThickness);
+
+                    // 绘制 5 个面部关键点
+                    DrawLandmark(frame, faces, i, 4, new Scalar(255, 0, 0));   // 右眼 (蓝)
+                    DrawLandmark(frame, faces, i, 6, new Scalar(0, 0, 255));   // 左眼 (红)
+                    DrawLandmark(frame, faces, i, 8, new Scalar(0, 255, 0));   // 鼻尖 (绿)
+                    DrawLandmark(frame, faces, i, 10, new Scalar(255, 0, 255)); // 右嘴角 (粉)
+                    DrawLandmark(frame, faces, i, 12, new Scalar(0, 255, 255)); // 左嘴角 (黄)
+
+                    // 绘制置信度标签
+                    Cv2.PutText(frame, $" {score:F2}",
+                        new OpenCvSharp.Point((int)x, Math.Max(20, (int)y - 5)),
+                        HersheyFonts.HersheySimplex, 0.5, _rectangleColor, 1, LineTypes.AntiAlias);
+                }
+
+                return accepted;
             }
-
-            return faceCount;
+            finally
+            {
+                converted?.Dispose();
+            }
         }
 
         /// <summary>在检测结果 Mat 中绘制单个关键点</summary>

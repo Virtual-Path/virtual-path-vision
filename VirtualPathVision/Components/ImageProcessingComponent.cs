@@ -78,18 +78,20 @@ namespace VirtualPathVision.Components
             return edges;
         }
 
-        /// <summary>Sobel 梯度幅值</summary>
+        /// <summary>Sobel 梯度幅值（sqrt(gx² + gy²)，方向无关）</summary>
         private static Mat ProcessSobel(Mat blurred)
         {
-            // gradX/gradY 仅为中间量，必须释放，否则每帧泄漏两个原生 Mat
+            // gradX/gradY 仅为中间量，必须释放，否则每帧泄漏两个原生 Mat。
+            // 用 32F 计算真实梯度幅值：旧实现把 |gx|、|gy| 各自截断到 8 位再取平均，
+            // 既压暗轴向边缘，又让对角边缘与轴向边缘响应不一致。
             using Mat gradX = new Mat();
             using Mat gradY = new Mat();
+            Cv2.Sobel(blurred, gradX, MatType.CV_32F, 1, 0, 3);
+            Cv2.Sobel(blurred, gradY, MatType.CV_32F, 0, 1, 3);
+            using Mat magnitude = new Mat();
+            Cv2.Magnitude(gradX, gradY, magnitude);
             Mat grad = new Mat();
-            Cv2.Sobel(blurred, gradX, MatType.CV_16S, 1, 0, 3);
-            Cv2.Sobel(blurred, gradY, MatType.CV_16S, 0, 1, 3);
-            Cv2.ConvertScaleAbs(gradX, gradX);
-            Cv2.ConvertScaleAbs(gradY, gradY);
-            Cv2.AddWeighted(gradX, 0.5, gradY, 0.5, 0, grad);
+            Cv2.ConvertScaleAbs(magnitude, grad);
             return grad;
         }
 

@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-369%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-419%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -73,7 +73,7 @@
 | **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus (selectable CPU type) and Modbus RTU adapters, plus Modbus TCP (U16/U32/F32, byte orders, batch), OPC UA (user auth, security policy/mode, batch reads, subscriptions) and MES reporting. |
 | **System integration** | Loopback REST + OpenAPI 3 + SSE result stream, generic webhook, dependency-free MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA) and JSONL audit trail — verified by headless tests against local fake endpoints. |
 | **Multi-cloud** | Object storage for AWS S3, Alibaba OSS, Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, GCS (S3 HMAC), MinIO / custom S3 and Azure Blob SAS; NG alert push to DingTalk, WeCom, Feishu/Lark, Slack, Teams or generic webhooks; cloud vision inference via KServe v2/Triton or generic JSON. Real HTTP checks with health validation and headless tests. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 369 regression assertions. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 419 regression assertions. |
 
 ### Full feature list
 
@@ -463,9 +463,12 @@ dotnet run --project VirtualPathVision.Benchmark -- all
 dotnet run --project VirtualPathVision.Benchmark -- aws
 ```
 
-Measured on 800 synthetic parts (seed `20261026`): **precision 100.00 %, recall 82.50 %,
-F1 90.41 %, p95 8.79 ms (128 FPS)**; **26.4 %** of parts triggered a vision-driven
-re-inspection before the final action.
+Measured on 800 synthetic parts (seed `20261026`): **precision 100.00 %, recall 86.00 %,
+F1 92.47 %, p95 13.75 ms (102 FPS)**; **34.5 %** of parts triggered a vision-driven
+re-inspection before the final action, and the agent loop agrees with ground truth on **92.88 %**
+of parts. Classic image tools are covered by deterministic synthetic regressions (shape
+classification, HSV hue wrap, ORB/RANSAC inlier verification, barcode upscaling/rotation, face
+size filtering, Sobel orientation invariance).
 
 Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 [architecture](docs/ARCHITECTURE.md) ·
@@ -551,7 +554,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # Headless regression tests (369 assertions, including 27 PLC checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (419 assertions, including 27 PLC checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   ├── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan

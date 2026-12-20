@@ -77,7 +77,7 @@ public sealed class AgentOptions
 /// 而不只是被记录。本实现里视觉结果会改变三件事之一：</para>
 /// <list type="bullet">
 /// <item>清晰度不足 → 用对比度增强重新检测（改变下一次工具调用的参数）；</item>
-/// <item>缺陷分数落在灰区 → 用更高灵敏度复检，第二次结果才决定放行/剔除；</item>
+/// <item>缺陷分数落在灰区 → 用更高灵敏度复检；复检无残留候选才放行，有残留候选转人工复核，仍达阈值则剔除；</item>
 /// <item>检出污渍且分数较高 → 不直接剔除，而是转人工复核并保留证据。</item>
 /// </list>
 ///
@@ -134,16 +134,13 @@ public sealed class InspectionAgent
                 return Finish(partId, LineAction.Escalate, "image_unusable", steps, result, sw);
         }
 
-        // ── 3. 未检出缺陷，但分数贴近阈值：复检一次再放行 ───────────
+        // ── 3. 未检出缺陷，但分数贴近阈值：复检一次再收口 ───────────
         if (!result.IsNg && result.Score >= Math.Max(0.001, _options.NgScoreThreshold - _options.NearThresholdMargin))
         {
             result = RunInspect(steps, frame, _options.ReinspectSensitivity, contrastBoost: true,
                 reason: "near_threshold");
 
-            return Finish(partId,
-                result.IsNg ? LineAction.Reject : LineAction.Pass,
-                result.IsNg ? "confirmed_by_reinspection" : "clear_after_reinspection",
-                steps, result, sw);
+            return FinishAfterReinspection(partId, result, steps, sw, clearReason: "clear_after_reinspection");
         }
 
         if (!result.IsNg)
@@ -157,14 +154,37 @@ public sealed class InspectionAgent
         if (result.Score >= _options.HighConfidenceScore)
             return Finish(partId, LineAction.Reject, "high_confidence_defect", steps, result, sw);
 
-        // ── 6. 灰区缺陷：提高灵敏度复检，二次结果说了算 ─────────────
+        // ── 6. 灰区缺陷：提高灵敏度复检，按复检证据收口 ─────────────
         result = RunInspect(steps, frame, _options.ReinspectSensitivity, contrastBoost: true,
             reason: "ambiguous_defect");
 
-        return Finish(partId,
-            result.IsNg ? LineAction.Reject : LineAction.Pass,
-            result.IsNg ? "confirmed_by_reinspection" : "cleared_by_reinspection",
-            steps, result, sw);
+        return FinishAfterReinspection(partId, result, steps, sw, clearReason: "cleared_by_reinspection");
+    }
+
+    /// <summary>
+    /// 复检后的收口规则：只有在高灵敏度复检既未达 NG 阈值、又不再留下任何候选时，
+    /// 才能把首检的缺陷信号清除放行。
+    /// </summary>
+    /// <remarks>
+    /// 复检参数（更高灵敏度 + CLAHE + 更大背景尺度）会压低残留候选的分数；
+    /// 旧策略仅凭 <c>score &lt; 0.25</c> 判 Pass，实测把 45 件（检测器优化后 112 件）
+    /// 真实缺陷以 "cleared_by_reinspection" 放走。仍有残留候选时转人工复核
+    /// （Quarantine），既不放行也不臆断剔除。
+    /// </remarks>
+    private static AgentOutcome FinishAfterReinspection(
+        string partId,
+        InspectionResult result,
+        List<AgentStep> steps,
+        System.Diagnostics.Stopwatch sw,
+        string clearReason)
+    {
+        if (result.IsNg)
+            return Finish(partId, LineAction.Reject, "confirmed_by_reinspection", steps, result, sw);
+
+        if (result.Findings.Count > 0)
+            return Finish(partId, LineAction.Quarantine, "residual_after_reinspection", steps, result, sw);
+
+        return Finish(partId, LineAction.Pass, clearReason, steps, result, sw);
     }
 
     private InspectionResult RunInspect(

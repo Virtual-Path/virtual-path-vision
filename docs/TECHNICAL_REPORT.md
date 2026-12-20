@@ -15,22 +15,22 @@ VirtualPath Vision is a working industrial vision console (WPF + OpenCvSharp 5).
 - **An agentic inspection loop** where the visual result changes the next action: re-acquire, re-inspect with different parameters, quarantine for human review, reject, or pass — every step is written to a JSONL trace.
 - **A reproducible benchmark**: 800 synthetic parts with exact labels and bounding boxes, 120.7 MB, generated from a fixed seed.
 - **An AWS path** (S3 + Lambda + CloudWatch + SNS) that stores evidence and aggregates batch metrics.
-- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (369 assertions total, no cloud credentials or hardware required).
+- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (419 assertions total, no cloud credentials or hardware required).
 
 Headline results on the 800-part benchmark (sensitivity 0.60, single thread):
 
 | Metric | Value |
 |---|---|
 | Precision | **100.00 %** (0 false alarms in 400 good parts) |
-| Recall | **82.50 %** |
-| F1 | **90.41 %** |
-| Image-level accuracy | **91.25 %** |
-| Defect-class accuracy (within true positives) | **86.67 %** |
-| Localization mean IoU | **0.613** |
-| Latency p50 / p95 | **7.88 ms / 8.79 ms** |
-| Throughput | **128.2 FPS** |
+| Recall | **86.00 %** |
+| F1 | **92.47 %** |
+| Image-level accuracy | **93.00 %** |
+| Defect-class accuracy (within true positives) | **89.24 %** |
+| Localization mean IoU | **0.618** |
+| Latency p50 / p95 | **9.29 ms / 13.75 ms** |
+| Throughput | **101.7 FPS** |
 
-The agent processed the same 800 parts end to end: 514 pass, 240 reject, 45 quarantine, 1 escalate. **211 parts (26.4 %)** triggered a vision-driven re-inspection before the final action — that is the measurable difference between "a detector" and "an agent".
+The agent processed the same 800 parts end to end: 455 pass, 198 reject, 146 quarantine, 1 escalate. **276 parts (34.5 %)** triggered a vision-driven re-inspection before the final action — that is the measurable difference between "a detector" and "an agent". The agent loop agrees with ground truth on **92.88 %** of parts, up from 85.50 % after fixing how re-inspection clears residual defects (§8.2).
 
 ---
 
@@ -90,7 +90,7 @@ This number is not cosmetic. The first implementation estimated the background w
 | Fine | 3 | 2 px scratches, 3–9 px spots | at σ = 12 a scratch becomes a 20 px-wide ridge; its aspect ratio and IoU collapse |
 | Coarse | 8 | 12–25 px low-contrast stains | at σ = 3 a stain's interior is flat; only its rim survives |
 
-Each scale computes `|image − Gaussian(image)|` in both directions (dark and bright defects), thresholds inside the eroded part mask, applies 3×3/5×5 morphological cleanup, and classifies contours:
+Each scale computes `|image − Gaussian(image)|` in both directions (dark and bright defects), smooths the response map with a 5×5 Gaussian (σ = 1.0) to suppress single-pixel noise spikes, thresholds inside the eroded part mask, applies 3×3/5×5 morphological cleanup, and classifies contours:
 
 - `aspect ≥ 3.0` and length ≥ 12 px → **scratch**
 - area ≥ 400 px² → **stain**
@@ -101,6 +101,8 @@ The coarse pass only contributes **stain** candidates, and only when it does not
 ### 4.4 Scoring
 
 `score = mean response inside the contour / reference` (30 for fine, 20 for coarse), clamped to 0..1. A part is NG when the dominant finding reaches 0.25.
+
+Thresholds scale with sensitivity: fine `15.0 − 12.0 × sensitivity` and coarse `9.0 − 4.0 × sensitivity` (7.8 / 6.6 at the deployed 0.60). With response smoothing the noise floor drops, so the base thresholds are 1 gray level lower than the unsmoothed detector — that single change raised recall from 82.50 % to 86.00 % at unchanged 100 % precision.
 
 The threshold is intentionally **not** tuned per class: the same 0.25 applies to every defect, and the sensitivity sweep in §7 shows the precision/recall trade-off rather than hiding it.
 
@@ -138,10 +140,13 @@ inspect(frame, sensitivity=0.60)
   ├─ score ≥ 0.25 (NG)
   │    ├─ stain and score ≥ 0.50 ... quarantine + human review
   │    ├─ score ≥ 0.60 ............. reject
-  │    └─ otherwise ................ re-inspect at 0.85 + CLAHE → decide
-  ├─ score in [0.20, 0.25) .... re-inspect at 0.85 + CLAHE → decide
-  └─ otherwise ................ pass
+  │    └─ otherwise ................ re-inspect at 0.85 + CLAHE →
+  │                                    NG → reject; residual findings → quarantine; no findings → pass
+  ├─ score in [0.20, 0.25) ............ re-inspect at 0.85 + CLAHE → same close-out rule
+  └─ otherwise ....................... pass
 ```
+
+Re-inspection can only **clear** a borderline part to `Pass` when the second pass leaves zero candidate findings. If a higher-sensitivity pass still reports low-score residual candidates, the part is quarantined instead of being passed on a technicality (§8.2).
 
 ### 5.2 What makes it agentic, not just "if/else"
 
@@ -149,28 +154,28 @@ The decision **changes the next tool call's arguments**, and the change is recor
 
 ```json
 {"partId":"P0401","action":"Reject","reasonCode":"confirmed_by_reinspection","visionChangedAction":true,
- "final":{"ng":true,"defect":"Stain","score":0.2927,"focus":413.96},
+ "final":{"ng":true,"defect":"Stain","score":0.2926,"focus":413.96},
  "steps":[
   {"index":0,"tool":"inspect","args":{"sensitivity":0.6,"contrastBoost":false,"ngThreshold":0.25},
-   "observation":"part found, focus=414, ng=True, class=Spot, score=0.41, findings=2"},
+   "observation":"part found, focus=414, ng=True, class=Spot, score=0.33, findings=3"},
   {"index":1,"tool":"inspect","args":{"sensitivity":0.85,"contrastBoost":true,"ngThreshold":0.25},
    "observation":"part found, focus=414, ng=True, class=Stain, score=0.29, findings=1",
    "reasonCode":"ambiguous_defect"}]}
 ```
 
-The first pass was ambiguous (0.41, below the 0.60 direct-reject line), so the agent re-ran with a different sensitivity and contrast enhancement. The second observation changed the class from `Spot` to `Stain` and still cleared the NG threshold, so the part was rejected with the reason `confirmed_by_reinspection`.
+The first pass was ambiguous (0.33, below the 0.60 direct-reject line), so the agent re-ran with a different sensitivity and contrast enhancement. The second observation changed the class from `Spot` to `Stain` and still cleared the NG threshold, so the part was rejected with the reason `confirmed_by_reinspection`.
 
 Across the benchmark:
 
 | Action | Count | Share |
 |---|---|---|
-| Pass | 514 | 64.2 % |
-| Reject | 240 | 30.0 % |
-| Quarantine | 45 | 5.6 % |
+| Pass | 455 | 56.9 % |
+| Reject | 198 | 24.8 % |
+| Quarantine | 146 | 18.2 % |
 | Escalate | 1 | 0.1 % |
-| **Vision-driven re-inspection** | **211** | **26.4 %** |
+| **Vision-driven re-inspection** | **276** | **34.5 %** |
 
-Agreement with ground truth after the loop: **85.50 %** (binary part-level agreement). This is higher than the detector's standalone defect recall (82.50 %) because re-inspection recovers some borderline defects and quarantine counts as "not passed".
+Agreement with ground truth after the loop: **92.88 %** (binary part-level agreement). This is higher than the detector's standalone defect recall (86.00 %) because residual candidates from re-inspection go to Quarantine, which counts as "not passed", instead of being cleared by a lower second-pass score.
 
 ---
 
@@ -199,7 +204,7 @@ Pixel-level labels for 800 real parts were not available for the initial release
 
 ![Evidence grid](images/evidence-grid.png)
 
-*Top row: clean part passed, scratch rejected, spot rejected. Bottom row: stain quarantined for review, then two failure cases — a scratch cleared by re-inspection (bottom middle) and a low-contrast stain missed entirely (bottom right).*
+*Top row: clean part passed, scratch rejected after re-inspection, spot rejected. Bottom row: stain quarantined for review, scratch with a residual candidate after re-inspection quarantined, then a low-contrast stain missed entirely (clean pass).*
 
 ### 7.1 Operating point (sensitivity 0.60)
 
@@ -207,37 +212,37 @@ Pixel-level labels for 800 real parts were not available for the initial release
 |---|---|
 | Samples | 800 |
 | Precision | 100.00 % |
-| Recall | 82.50 % |
-| F1 | 90.41 % |
-| Accuracy | 91.25 % |
-| Class accuracy (TP only) | 86.67 % |
-| Mean IoU | 0.613 |
-| p50 / p95 latency | 7.88 ms / 8.79 ms |
+| Recall | 86.00 % |
+| F1 | 92.47 % |
+| Accuracy | 93.00 % |
+| Class accuracy (TP only) | 89.24 % |
+| Mean IoU | 0.618 |
+| p50 / p95 latency | 9.29 ms / 13.75 ms |
 
 Per class:
 
 | Class | Samples | Detected | Recall |
 |---|---|---|---|
 | good | 400 | 0 (false alarms) | — |
-| scratch | 152 | 122 | 80.26 % |
-| spot | 152 | 138 | 90.79 % |
-| stain | 96 | 70 | 72.92 % |
+| scratch | 152 | 131 | 86.18 % |
+| spot | 152 | 139 | 91.45 % |
+| stain | 96 | 74 | 77.08 % |
 
 ### 7.2 Sensitivity sweep
 
 | Sensitivity | Precision | Recall | F1 | Accuracy | p95 (ms) |
 |---|---|---|---|---|---|
-| 0.35 | 100.00 % | 74.50 % | 85.39 % | 87.25 % | 8.23 |
-| 0.45 | 100.00 % | 76.00 % | 86.36 % | 88.00 % | 8.13 |
-| 0.55 | 100.00 % | 80.25 % | 89.04 % | 90.12 % | 8.38 |
-| 0.65 | 100.00 % | 82.50 % | 90.41 % | 91.25 % | 10.32 |
-| 0.75 | 98.56 % | 85.75 % | 91.71 % | 92.25 % | 10.03 |
+| 0.35 | 100.00 % | 77.25 % | 87.17 % | 88.62 % | 12.22 |
+| 0.45 | 100.00 % | 79.00 % | 88.27 % | 89.50 % | 15.47 |
+| 0.55 | 100.00 % | 84.00 % | 91.30 % | 92.00 % | 11.54 |
+| 0.65 | 100.00 % | 86.00 % | 92.47 % | 93.00 % | 10.95 |
+| 0.75 | 97.77 % | 87.50 % | 92.35 % | 92.75 % | 10.40 |
 
-At 0.75 the detector gains 3.25 points of recall for 1.44 points of precision — a reasonable production setting when a false alarm costs a re-inspection rather than scrap. The submission keeps 0.60 to make the zero-false-alarm claim unambiguous.
+At 0.75 the detector gains 1.50 points of recall for 2.23 points of precision — a reasonable production setting when a false alarm costs a re-inspection rather than scrap, but no longer free. The submission keeps 0.60 to make the zero-false-alarm claim unambiguous.
 
 ### 7.3 Latency
 
-128 FPS single-threaded at 640×480 is well above a typical 30 fps line. The p95/p50 ratio is 1.12, so tail latency is not a concern at this resolution. The two Gaussian blurs dominate cost; both are separable and already SIMD-optimized inside OpenCV.
+101.7 FPS single-threaded at 640×480 is well above a typical 30 fps line; p95/p50 is 1.48 on this shared runner (p50 varied ~9–10 ms across runs). The background Gaussian, the 5×5 response smoothing and the coarse/fine scales dominate cost; all are separable and SIMD-optimized inside OpenCV. On an idle workstation the earlier unsmoothed build measured ~8 ms p50, so the accuracy gain costs only a few milliseconds per frame.
 
 ---
 
@@ -245,23 +250,23 @@ At 0.75 the detector gains 3.25 points of recall for 1.44 points of precision �
 
 The benchmark is designed to fail somewhere. These are the observed failure modes, not hypothetical ones.
 
-### 8.1 Low-contrast stains (26 misses)
+### 8.1 Low-contrast stains (22 misses)
 
-Stains at 28 % nominal contrast (5–12 gray levels) are below the coarse threshold (7.6 at sensitivity 0.60). The bottom-right image in the evidence grid is exactly this case: a visible but faint stain scored 0.00 and was passed.
+Stains at 28 % nominal contrast (5–12 gray levels) sit at or below the coarse threshold (6.6 at sensitivity 0.60). Response smoothing plus threshold recalibration recovered 4 of the 26 previously missed stains (70 → 74 detected) with no false alarm; the remaining 22 are the hard boundary. The bottom-right image in the evidence grid is exactly this case: a visible but faint stain scored 0.00 and was passed.
 
-**Mitigation:** the agent's near-threshold path does not help when the score is exactly 0. A production fix is a third, larger scale or a learned segmenter; a cheaper fix is to lower the coarse threshold to 6.5, which the sweep shows costs ~1.5 % precision.
+**Mitigation:** the agent's near-threshold path does not help when the score is exactly 0. A production fix is a third, larger scale or a learned segmenter; pushing the coarse threshold lower is no longer free (at sensitivity 0.75 precision drops to 97.77 %).
 
-### 8.2 Scratches cleared by re-inspection (2 cases)
+### 8.2 Re-inspection no longer clears residual defects
 
-At 0.85 sensitivity the fine threshold drops, but the 5×5 morphological close can merge a faint scratch into the surrounding texture and lower its mean response below 0.25. The part is then passed. This is the most dangerous failure because it is a false negative that the loop *confidently* confirms.
+At sensitivity 0.85 with CLAHE and larger background scales, a genuine defect's residual candidate often drops to score 0.17–0.25, below the 0.25 NG line. The old close-out rule looked only at the second pass (`result.IsNg`) and passed the part as `cleared_by_reinspection`; that wrongly released 45 real defects in the earlier run, and 112 after response smoothing lowered second-pass scores.
 
-**Mitigation:** keep the first-pass score in the trace and require a minimum absolute drop before clearing; currently the second pass alone decides.
+**Fix:** the agent now clears a first-pass defect only when re-inspection leaves **zero candidate findings**. Confirmed NG is rejected; residual low-score candidates are quarantined (`residual_after_reinspection`). In the current run 163 parts were rejected as confirmed, 112 residual parts quarantined and **no real defect was passed via `cleared_by_reinspection`**; agreement with ground truth rose from 85.50 % to 92.88 %.
 
-### 8.3 Class confusion (13.3 % of true positives)
+### 8.3 Class confusion (10.8 % of true positives)
 
-Fragmented scratches are occasionally classified as spots (aspect < 3 after thresholding), and a scratch whose contour is inflated by nearby texture can cross the 400 px² stain boundary (part P0475 in the trace: truth scratch → `Stain` → quarantine).
+Fragmented scratches are still occasionally classified as spots (aspect < 3 after thresholding), and a scratch whose contour is inflated by nearby texture can cross the 400 px² stain boundary (part P0475 in the trace: truth scratch → first pass `Scratch`, re-inspection `Stain`, rejected).
 
-The action is still safe — quarantine does not release the part — but the reported defect class is wrong, which matters for root-cause analysis.
+The action is still safe — the part is rejected or quarantined — but the reported defect class is wrong, which matters for root-cause analysis.
 
 ### 8.4 Edge exclusion
 
@@ -275,10 +280,10 @@ One part in 800 (P0282) fell below the focus threshold of 10 even after CLAHE an
 
 The desktop path was exercised end to end with dataset images over an MJPEG stream at the deployed sensitivity 0.60.
 
-- **P0400 (truth scratch)**: `NG Scratch score=0.56 findings=1`, 8.8 ms, and an annotated evidence PNG was written. This is the intended success case — and note that the agent's second pass at sensitivity 0.85 wrongfully clears this same part (§8.2), while the desktop single-pass verdict at 0.60 rejects it.
-- **P0401 (truth scratch)**: `NG Spot score=0.38 findings=2`. Thresholding split the scratch into two fragments; both have aspect < 3, so the classifier chose *spot*. The part is still rejected, but the reported class is wrong. This is the same mechanism as §8.3, reproduced in the operator UI and kept as evidence rather than retouched.
+- **P0400 (truth scratch)**: the recorded earlier MJPEG run showed `NG Scratch score=0.56 findings=1`, 8.8 ms, and an annotated evidence PNG was written. At the current calibration the PNG scores 0.44; the agent's residual policy now routes this part to Quarantine (`residual_after_reinspection`) instead of clearing it (§8.2), while the desktop single-pass verdict at 0.60 still rejects it.
+- **P0401 (truth scratch)**: the recorded MJPEG run showed `NG Spot score=0.38 findings=2`; the current PNG evaluation gives `NG Spot score=0.33 findings=3`. Thresholding split the scratch into fragments; both have aspect < 3, so the classifier chose *spot*. The part is still rejected, but the reported class is wrong. This is the same mechanism as §8.3, reproduced in the operator UI and kept as evidence rather than retouched.
 
-The MJPEG run re-encodes the source, so scores and focus differ from the PNG evaluation (P0401: 0.38 vs 0.41; the Laplacian focus score also drops after JPEG re-encoding); the verdict and class do not. The full-size evidence image is `docs/images/15_surface_evidence.png`.
+The MJPEG run re-encodes the source, so scores and focus differ from the PNG evaluation (P0401: 0.38 vs 0.33; the Laplacian focus score also drops after JPEG re-encoding); the verdict and class do not. The full-size evidence image is `docs/images/15_surface_evidence.png`.
 
 ---
 
@@ -369,7 +374,7 @@ OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE 
 3. **Grayscale.** Color information is discarded; the console's color tool remains the right choice for color-coded parts.
 4. **Edge exclusion** (17 px) is a real blind spot, documented in §8.4.
 5. **AWS live path unverified** (see §9).
-6. **No model training.** This is classical OpenCV, chosen for determinism, explainability and 128 FPS on CPU. A learned segmenter would likely improve stain recall, at the cost of a training set and a GPU.
+6. **No model training.** This is classical OpenCV, chosen for determinism, explainability and ~102 FPS on CPU. A learned segmenter would likely improve stain recall, at the cost of a training set and a GPU.
 7. **Integration delivery is best-effort.** Webhook and MQTT deliveries are attempted once per event off the capture thread; there is no persistent outbox or retry queue. The loopback API is unauthenticated unless `Integration.Api.Token` is set and has no TLS.
 8. **Hardware and vendor-protocol gaps.** Real S7/Modbus RTU hardware, live MES, secure OPC UA servers and MQTT brokers are not commissioned in this repository; OPC UA Server, GenICam/GigE/USB3 Vision/ONVIF, EtherNet/IP, PROFINET, MC Protocol, FINS, ADS, SECS-GEM, glTF and TensorRT/Triton are not implemented.
 9. **Cloud provider matrix is validated locally only.** Multi-cloud storage, alert push and cloud inference are implemented against real HTTP/S3 SDKs and covered by fake-handler tests, but live accounts for Alibaba OSS, Tencent COS, Huawei OBS, R2, B2, Spaces, Wasabi, GCS, MinIO, Azure Blob, chat webhooks and KServe/Triton endpoints have not been verified in CI. Built-in cloud inference decodes top-1 classification outputs; detection/segmentation decoding is not included.
@@ -382,7 +387,7 @@ OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE 
 # 1) Build
 dotnet build VirtualPathVision.sln
 
-# 2) Tests (369 headless assertions across production-line, inspection, PLC, 3D, integration, interop and cloud suites; no cloud credentials/hardware required)
+# 2) Tests (419 headless assertions across production-line, inspection, image-processing, PLC, 3D, integration, interop and cloud suites; no cloud credentials/hardware required)
 dotnet run --project VirtualPathVision.Tests
 
 # 3) Dataset → evaluation → agent loop → dry-run AWS
@@ -405,7 +410,7 @@ Artifacts:
 | `artifacts/agent-trace.jsonl` | one line per part, every tool call with args + observation |
 | `artifacts/agent-summary.json` | action/reason counts, replan count, agreement |
 | `artifacts/actuator.log` | emitted actuator commands |
-| `artifacts/evidence/*.jpg` | stratified annotated evidence (12 images) |
+| `artifacts/evidence/*.jpg` | stratified annotated evidence (13 images) |
 | `artifacts/aws-receipt.json` | dry-run or live AWS receipt |
 
 Pinned dependencies (net8.0): `OpenCvSharp5 5.1.0.20261213` (+ runtime/win + WpfExtensions), `NModbus 3.0.83`, `OPCFoundation.NetStandard.Opc.Ua.Client/Configuration 1.5.378.210`, `S7netplus 0.20.0`, `ZXing.Net 0.16.11`, `Microsoft.Data.Sqlite 8.0.34`, `Microsoft.Extensions.Configuration.* / DependencyInjection 10.0.16`, `System.Text.Json 10.0.16`, `AWSSDK.S3 4.0.104.12`, `AWSSDK.Lambda 4.0.111.4`, `AWSSDK.SimpleNotificationService 4.0.100.26`; .NET 8. The integration layer uses no extra packages.
@@ -433,6 +438,6 @@ A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, 
 
 1. Run the same benchmark on a real line camera and compare the synthetic-to-real gap.
 2. Replace the coarse stain scale with a small U-Net trained on the synthetic data plus 50 real labelled parts; keep the classical path as a fallback.
-3. Make re-inspection **evidence-preserving**: store both passes and require an explicit "cleared" justification, closing the §8.2 false-negative hole.
+3. Store both re-inspection passes in one evidence bundle and require an explicit `cleared` justification; residual candidates are already quarantined, but a cleared part should still retain both frames.
 4. Ship the agent trace to AWS as structured events (Firehose → Athena) instead of only JSON files, so quality engineers can query "show me every part cleared by re-inspection".
 5. Add a durable outbox/replay queue (and QoS 1 / full Sparkplug B birth lifecycle) behind the integration hub for deployments that cannot tolerate best-effort webhook or MQTT delivery.

@@ -18,6 +18,7 @@
     <Compile Include="ProductionLineTests.cs" />
     <Compile Include="ShutdownDeadlockTests.cs" />
     <Compile Include="InspectionTests.cs" />
+    <Compile Include="ImageProcessingTests.cs" />
     <Compile Include="PlcTests.cs" />
     <Compile Include="Vision3DTests.cs" />
     <Compile Include="IntegrationTests.cs" />

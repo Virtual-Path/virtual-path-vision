@@ -1,20 +1,20 @@
 {
   "DatasetDir": "D:\\Engineering-Project\\virtual-path-vision\\benchmark\\dataset",
   "Total": 800,
-  "TruePositive": 330,
+  "TruePositive": 344,
   "FalsePositive": 0,
   "TrueNegative": 400,
-  "FalseNegative": 70,
+  "FalseNegative": 56,
   "Precision": 1,
-  "Recall": 0.825,
-  "F1": 0.9041095890410958,
-  "Accuracy": 0.9125,
-  "ClassAccuracy": 0.8666666666666667,
-  "MeanIou": 0.6132158702503648,
-  "LatencyMeanMs": 7.79977812499999,
-  "LatencyP50Ms": 7.8849,
-  "LatencyP95Ms": 8.7907,
-  "ThroughputFps": 128.20877516948616,
+  "Recall": 0.86,
+  "F1": 0.924731182795699,
+  "Accuracy": 0.93,
+  "ClassAccuracy": 0.8924418604651163,
+  "MeanIou": 0.6184094025531323,
+  "LatencyMeanMs": 9.829200625000011,
+  "LatencyP50Ms": 9.2886,
+  "LatencyP95Ms": 13.7475,
+  "ThroughputFps": 101.73767309790757,
   "PerClass": {
     "good": {
       "Total": 400,
@@ -23,18 +23,18 @@
     },
     "scratch": {
       "Total": 152,
-      "Detected": 122,
-      "Recall": 0.8026315789473685
+      "Detected": 131,
+      "Recall": 0.8618421052631579
     },
     "spot": {
       "Total": 152,
-      "Detected": 138,
-      "Recall": 0.9078947368421053
+      "Detected": 139,
+      "Recall": 0.9144736842105263
     },
     "stain": {
       "Total": 96,
-      "Detected": 70,
-      "Recall": 0.7291666666666666
+      "Detected": 74,
+      "Recall": 0.7708333333333334
     }
   },
   "Failures": [
@@ -42,8 +42,8 @@
       "File": "images/0401.png",
       "Truth": "scratch",
       "Predicted": "spot",
-      "Score": 0.41388888888888886,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.04"
+      "Score": 0.325,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.07"
     },
     {
       "File": "images/0402.png",
@@ -55,16 +55,16 @@
     {
       "File": "images/0403.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "spot",
+      "Score": 0.358974358974359,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.08"
     },
     {
       "File": "images/0409.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "scratch",
+      "Score": 0.3074074074074074,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.06"
     },
     {
       "File": "images/0413.png",
@@ -72,13 +72,6 @@
       "Predicted": "good",
       "Score": 0,
       "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0414.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.5347826086956522,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.04"
     },
     {
       "File": "images/0415.png",
@@ -95,46 +88,18 @@
       "Note": "\u6F0F\u68C0"
     },
     {
-      "File": "images/0423.png",
-      "Truth": "scratch",
-      "Predicted": "scratch",
-      "Score": 0.3488888888888889,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.05"
-    },
-    {
-      "File": "images/0426.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.4388888888888889,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.03"
-    },
-    {
       "File": "images/0427.png",
       "Truth": "scratch",
       "Predicted": "spot",
-      "Score": 0.4244444444444444,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
-      "File": "images/0428.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.4395833333333333,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
-      "File": "images/0429.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.40555555555555556,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
+      "Score": 0.3299145299145299,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.08"
     },
     {
       "File": "images/0430.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "spot",
+      "Score": 0.32916666666666666,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.03"
     },
     {
       "File": "images/0437.png",
@@ -158,18 +123,11 @@
       "Note": "\u6F0F\u68C0"
     },
     {
-      "File": "images/0440.png",
-      "Truth": "scratch",
-      "Predicted": "scratch",
-      "Score": 0.548888888888889,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.10"
-    },
-    {
       "File": "images/0441.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "spot",
+      "Score": 0.3202380952380952,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.07"
     },
     {
       "File": "images/0445.png",
@@ -186,39 +144,18 @@
       "Note": "\u6F0F\u68C0"
     },
     {
-      "File": "images/0454.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.6,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
-      "File": "images/0455.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.40793650793650793,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
       "File": "images/0456.png",
       "Truth": "scratch",
       "Predicted": "spot",
-      "Score": 0.4305555555555555,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
+      "Score": 0.33958333333333335,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.06"
     },
     {
       "File": "images/0459.png",
       "Truth": "scratch",
       "Predicted": "spot",
-      "Score": 0.3634920634920634,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
-      "File": "images/0465.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.39803921568627454,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
+      "Score": 0.31851851851851853,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.04"
     },
     {
       "File": "images/0466.png",
@@ -230,16 +167,16 @@
     {
       "File": "images/0468.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "spot",
+      "Score": 0.2972222222222222,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.04"
     },
     {
       "File": "images/0479.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "spot",
+      "Score": 0.3181818181818182,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.03"
     },
     {
       "File": "images/0480.png",
@@ -273,15 +210,8 @@
       "File": "images/0491.png",
       "Truth": "scratch",
       "Predicted": "spot",
-      "Score": 0.40555555555555556,
+      "Score": 0.35833333333333334,
       "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.01"
-    },
-    {
-      "File": "images/0492.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.45111111111111113,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.08"
     },
     {
       "File": "images/0494.png",
@@ -291,32 +221,11 @@
       "Note": "\u6F0F\u68C0"
     },
     {
-      "File": "images/0495.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.3421052631578947,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
       "File": "images/0505.png",
       "Truth": "scratch",
       "Predicted": "good",
       "Score": 0,
       "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0506.png",
-      "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0507.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.4567901234567901,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.07"
     },
     {
       "File": "images/0509.png",
@@ -328,16 +237,9 @@
     {
       "File": "images/0511.png",
       "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0518.png",
-      "Truth": "scratch",
       "Predicted": "spot",
-      "Score": 0.4944444444444444,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
+      "Score": 0.31176470588235294,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.03"
     },
     {
       "File": "images/0520.png",
@@ -348,34 +250,6 @@
     },
     {
       "File": "images/0530.png",
-      "Truth": "scratch",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0531.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.5111111111111111,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
-      "File": "images/0532.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.4,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.02"
-    },
-    {
-      "File": "images/0543.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.5111111111111112,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.03"
-    },
-    {
-      "File": "images/0544.png",
       "Truth": "scratch",
       "Predicted": "good",
       "Score": 0,
@@ -394,13 +268,6 @@
       "Predicted": "good",
       "Score": 0,
       "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0549.png",
-      "Truth": "scratch",
-      "Predicted": "spot",
-      "Score": 0.4768115942028986,
-      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.04"
     },
     {
       "File": "images/0566.png",
@@ -459,13 +326,6 @@
       "Note": "\u6F0F\u68C0"
     },
     {
-      "File": "images/0645.png",
-      "Truth": "spot",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
       "File": "images/0659.png",
       "Truth": "spot",
       "Predicted": "good",
@@ -509,13 +369,6 @@
     },
     {
       "File": "images/0712.png",
-      "Truth": "stain",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0713.png",
       "Truth": "stain",
       "Predicted": "good",
       "Score": 0,
@@ -592,21 +445,14 @@
       "Note": "\u6F0F\u68C0"
     },
     {
-      "File": "images/0750.png",
+      "File": "images/0749.png",
       "Truth": "stain",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
+      "Predicted": "spot",
+      "Score": 0.3085714285714285,
+      "Note": "\u5B9A\u4F4D\u504F\u5DEE IoU=0.03"
     },
     {
       "File": "images/0752.png",
-      "Truth": "stain",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0753.png",
       "Truth": "stain",
       "Predicted": "good",
       "Score": 0,
@@ -663,13 +509,6 @@
     },
     {
       "File": "images/0788.png",
-      "Truth": "stain",
-      "Predicted": "good",
-      "Score": 0,
-      "Note": "\u6F0F\u68C0"
-    },
-    {
-      "File": "images/0794.png",
       "Truth": "stain",
       "Predicted": "good",
       "Score": 0,

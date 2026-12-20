@@ -28,6 +28,9 @@ namespace VirtualPathVision.Components
         /// <summary>比率测试阈值：最近邻距离需小于次近邻的该比例</summary>
         private const double LoweRatio = 0.75;
 
+        /// <summary>RANSAC 单应矩阵重投影误差阈值（像素）</summary>
+        private const double RansacReprojectionThreshold = 3.0;
+
         /// <summary>是否已加载模板</summary>
         public bool HasTemplate
         {
@@ -163,13 +166,25 @@ namespace VirtualPathVision.Components
                 int tw = _template?.Width ?? 0;
                 int th = _template?.Height ?? 0;
 
+                // 仅靠比率测试仍可能在无关纹理上凑够 8 个偶然匹配。
+                // 必须让 RANSAC 求出单应矩阵并检查内点数，否则会把 4 个内点
+                // 拟合出的畸形四边形当成定位结果画到画面上。
+                using Mat inlierMask = new();
                 using Mat? homography = Cv2.FindHomography(
                     InputArray.Create(srcPoints), InputArray.Create(dstPoints),
-                    HomographyMethods.Ransac, 3.0);
-                if (homography == null || homography.Empty())
+                    HomographyMethods.Ransac, RansacReprojectionThreshold,
+                    OutputArray.Create(inlierMask));
+                if (homography == null || homography.Empty() || inlierMask.Empty())
+                {
+                    matchCount = 0;
                     return result;
+                }
 
-                // 将模板四角映射到帧坐标并绘制定位框
+                matchCount = Cv2.CountNonZero(inlierMask);
+                if (matchCount < MinGoodMatches)
+                    return result; // 几何一致的内点不足，不绘制定位框
+
+                // 将模板四角映射到帧坐标；畸形/镜像/完全出界的单应矩阵直接丢弃
                 var corners = new Point2f[]
                 {
                     new(0, 0),
@@ -178,16 +193,77 @@ namespace VirtualPathVision.Components
                     new(0, th)
                 };
                 var transformed = Cv2.PerspectiveTransform(corners, homography);
-                var box = new OpenCvSharp.Point[4];
-                for (int i = 0; i < 4; i++)
-                    box[i] = new OpenCvSharp.Point((int)transformed[i].X, (int)transformed[i].Y);
+                if (!TryBuildPlausibleQuad(transformed, grayFrame.Size(), out var box))
+                    return result;
 
                 Cv2.Polylines(result, new[] { box }, true, new Scalar(0, 255, 0), 3);
+                int labelX = Math.Clamp(box[0].X, 0, Math.Max(0, grayFrame.Width - 120));
+                int labelY = Math.Clamp(box[0].Y - 10, 20, Math.Max(20, grayFrame.Height - 1));
                 Cv2.PutText(result, $"Match {matchCount}",
-                    new OpenCvSharp.Point(box[0].X, Math.Max(20, box[0].Y - 10)),
+                    new OpenCvSharp.Point(labelX, labelY),
                     HersheyFonts.HersheySimplex, 0.8, new Scalar(0, 255, 0), 2, LineTypes.AntiAlias);
             }
             return result;
+        }
+
+        /// <summary>
+        /// 校验单应矩阵映射后的四边形：有限坐标、正向凸四边形、面积合理且与画面相交。
+        /// 负面积表示单应矩阵翻转了方向（镜像），通常是错误匹配。
+        /// </summary>
+        private static bool TryBuildPlausibleQuad(Point2f[] pts, Size frameSize, out OpenCvSharp.Point[] box)
+        {
+            box = Array.Empty<OpenCvSharp.Point>();
+            if (pts == null || pts.Length != 4)
+                return false;
+
+            foreach (var p in pts)
+            {
+                if (float.IsNaN(p.X) || float.IsNaN(p.Y) || float.IsInfinity(p.X) || float.IsInfinity(p.Y))
+                    return false;
+                if (Math.Abs(p.X) > 1e5 || Math.Abs(p.Y) > 1e5)
+                    return false;
+            }
+
+            double signedArea2 = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                signedArea2 += (double)pts[i].X * pts[j].Y - (double)pts[j].X * pts[i].Y;
+            }
+            double area = signedArea2 / 2.0;
+            if (area <= 1.0)
+                return false;
+
+            double frameArea = frameSize.Width * (double)frameSize.Height;
+            if (area > frameArea * 8.0)
+                return false;
+
+            // 屏幕坐标系下顺时针凸四边形：相邻边叉积同为正
+            for (int i = 0; i < 4; i++)
+            {
+                var a = pts[i];
+                var b = pts[(i + 1) % 4];
+                var c = pts[(i + 2) % 4];
+                double cross = ((double)b.X - a.X) * ((double)c.Y - b.Y)
+                             - ((double)b.Y - a.Y) * ((double)c.X - b.X);
+                if (cross <= 1e-3)
+                    return false;
+            }
+
+            double minX = double.MaxValue, minY = double.MaxValue;
+            double maxX = double.MinValue, maxY = double.MinValue;
+            foreach (var p in pts)
+            {
+                minX = Math.Min(minX, p.X); maxX = Math.Max(maxX, p.X);
+                minY = Math.Min(minY, p.Y); maxY = Math.Max(maxY, p.Y);
+            }
+            if (maxX <= 0 || maxY <= 0 || minX >= frameSize.Width || minY >= frameSize.Height)
+                return false;
+
+            box = new OpenCvSharp.Point[4];
+            for (int i = 0; i < 4; i++)
+                box[i] = new OpenCvSharp.Point((int)Math.Round(pts[i].X), (int)Math.Round(pts[i].Y));
+            return true;
         }
 
         /// <summary>释放 ORB / BFMatcher 等原生句柄与模板</summary>

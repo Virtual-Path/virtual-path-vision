@@ -17,16 +17,16 @@ dotnet run --project VirtualPathVision.Benchmark -- all
 | `agent-trace.jsonl` | One JSONL record per part; every tool call with arguments, observation and reason code |
 | `actuator.log` | Deterministic pass/reject/quarantine/escalate actuator trace |
 | `aws-receipt.json` | Dry-run AWS receipt; no live deployment |
-| `evidence/` | 12 annotated pass/reject/quarantine/escalate evidence images |
+| `evidence/` | 13 annotated pass/reject/quarantine/escalate evidence images |
 | `probe-*.jpg` | Probe frames used to reproduce individual findings |
 
 ## Headline metrics
 
-- Precision **100.00%**, Recall **82.50%**, F1 **90.41%**, image accuracy **91.25%**
-- Defect-class accuracy **86.67%**, mean IoU **0.613**
-- p50 **7.88 ms**, p95 **8.79 ms**, **128.2 FPS**
-- **211/800** parts had a vision-driven re-inspection; **85.5%** agreement with ground truth
-- Final actions: 514 pass, 240 reject, 45 quarantine, 1 escalate
+- Precision **100.00%**, Recall **86.00%**, F1 **92.47%**, image accuracy **93.00%**
+- Defect-class accuracy **89.24%**, mean IoU **0.618**
+- p50 **9.29 ms**, p95 **13.75 ms**, **101.7 FPS**
+- **276/800** parts had a vision-driven re-inspection; **92.88%** agreement with ground truth
+- Final actions: 455 pass, 198 reject, 146 quarantine, 1 escalate
 
 ## Scope
 

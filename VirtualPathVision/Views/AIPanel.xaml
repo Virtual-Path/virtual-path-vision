@@ -462,7 +462,7 @@
                                                Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="0,0,0,4" />
                                     <TextBox x:Name="MatchThresholdTextBox"
-                                             Text="80"
+                                             Text="0.6"
                                              Style="{DynamicResource GlassTextBox}"
                                              FontSize="13"
                                              VerticalContentAlignment="Center"

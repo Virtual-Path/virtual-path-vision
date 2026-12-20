@@ -5,7 +5,7 @@ namespace VirtualPathVision.Components
 {
     /// <summary>
     /// 形状识别组件。
-    /// 基于 Canny 边缘 + 轮廓多边形逼近 + 圆形度分析，
+    /// 基于 Canny 边缘 + 凸包多边形逼近 + 圆形度/圆度分析，
     /// 将目标分类为圆形、矩形、三角形、五边形、多边形，
     /// 在结果图上绘制彩色轮廓、质心和类型标签，并输出分类统计。
     /// </summary>
@@ -13,8 +13,10 @@ namespace VirtualPathVision.Components
     {
         private const double MinArea = 400;             // 最小目标面积，过滤噪点
         private const double PolyEpsilon = 0.03;        // 多边形逼近精度（周长的比例）
-        private const double CircleCircularity = 0.78;  // 圆形度阈值（1 = 完美圆）
-        private const int MaxCircleVertices = 8;    // 顶点数超过该值仍可能是圆（八边形近似）
+        private const double CircleProbeEpsilon = 0.01; // 圆形细探测精度（周长的比例）
+        private const double CircleMinCircularity = 0.96;
+        private const double CircleMinRoundness = 0.93;
+        private const int MinCircleProbeVertices = 8;
 
         // Canny 阈值：此前硬编码 80/180，导致形状识别模式下主界面的阈值滑块完全无效
         private int _cannyLow = 80;
@@ -83,32 +85,48 @@ namespace VirtualPathVision.Components
                     double area = Cv2.ContourArea(contour);
                     if (area < MinArea) continue;
 
-                    double perimeter = Cv2.ArcLength(contour, true);
-                    if (perimeter <= 0) continue;
-                    double circularity = 4 * Math.PI * area / (perimeter * perimeter);
+                    // 用凸包做几何分类：边缘带外轮廓的锯齿不应改变顶点数，
+                    // 且 Canny 边缘轮廓会把细长/圆形目标的周长略微放大。
+                    var hull = Cv2.ConvexHull(contour);
+                    double hullArea = Cv2.ContourArea(hull);
+                    double hullPerimeter = Cv2.ArcLength(hull, true);
+                    if (hullArea <= 0 || hullPerimeter <= 0) continue;
 
-                    var approx = Cv2.ApproxPolyDP(contour, PolyEpsilon * perimeter, true);
-                    int vertices = approx.Length;
+                    double circularity = 4 * Math.PI * hullArea / (hullPerimeter * hullPerimeter);
 
-                    // 分类：圆形度优先（圆会被逼近成多顶点多边形）
+                    // 面积 / 最小外接圆面积：圆接近 1，椭圆约 0.76，正八边形约 0.91。
+                    Cv2.MinEnclosingCircle(hull, out _, out float enclosingRadius);
+                    double roundness = enclosingRadius > 0
+                        ? hullArea / (Math.PI * enclosingRadius * enclosingRadius)
+                        : 0;
+
+                    var approx = Cv2.ApproxPolyDP(hull, PolyEpsilon * hullPerimeter, true);
+                    // 旧实现用"顶点数 > 8"判圆，但 0.03 周长容差会把圆简化成 8 个顶点，
+                    // 导致圆实际总落到"多边形"。改用更细的 0.01 容差探测圆弧顶点数，
+                    // 再叠加圆度与面积/外接圆比，八边形（≈0.91）和椭圆（≈0.76）不会被误判成圆。
+                    var fineProbe = Cv2.ApproxPolyDP(hull, CircleProbeEpsilon * hullPerimeter, true);
+                    bool isCircle = circularity >= CircleMinCircularity
+                        && roundness >= CircleMinRoundness
+                        && fineProbe.Length >= MinCircleProbeVertices;
+
                     string label;
                     Scalar color;
-                    if (vertices > MaxCircleVertices && circularity > CircleCircularity)
+                    if (isCircle)
                     {
                         label = labelCircle;
                         color = new Scalar(0, 0, 255);       // 红
                     }
-                    else if (vertices == 3)
+                    else if (approx.Length == 3)
                     {
                         label = labelTriangle;
                         color = new Scalar(0, 255, 0);       // 绿
                     }
-                    else if (vertices == 4)
+                    else if (approx.Length == 4)
                     {
                         label = labelRect;
                         color = new Scalar(0, 180, 255);     // 橙
                     }
-                    else if (vertices == 5)
+                    else if (approx.Length == 5)
                     {
                         label = labelPentagon;
                         color = new Scalar(255, 0, 180);     // 紫

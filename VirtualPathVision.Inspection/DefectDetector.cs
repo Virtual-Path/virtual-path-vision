@@ -11,6 +11,7 @@ namespace VirtualPathVision.Inspection;
 /// <item>Otsu 阈值 + 最大外轮廓 → 工件掩膜，把检测限制在工件内部；</item>
 /// <item>大尺度高斯估计光照背景，双向差分抵消明暗不均与拉丝纹理；</item>
 /// <item>细尺度抓划痕/点状，粗尺度补大面积低对比污渍；</item>
+/// <item>响应高斯平滑后阈值化，抑制噪声尖峰与碎片；</item>
 /// <item>按长宽比与面积分类，并按平均响应给分。</item>
 /// </list>
 ///
@@ -31,6 +32,13 @@ public sealed class DefectDetector
 
     /// <summary>粗尺度响应的参考强度：污渍对比度低，用更小的分母。</summary>
     private const double CoarseScoreReference = 20.0;
+
+    /// <summary>
+    /// 响应图在阈值化前额外平滑的标准差。
+    /// 噪声会被差分响应放大成孤立的单像素尖峰；不平滑时只能把阈值抬高来压误报，
+    /// 低对比缺陷就会一起被压掉。平滑后可以用更低的阈值保住召回，同时维持零误报。
+    /// </summary>
+    private const double ResponseSmoothingSigma = 1.0;
 
     /// <summary>对单帧执行检测。线程安全：不持有跨调用状态。</summary>
     public InspectionResult Detect(Mat frame, DetectorOptions? options = null)
@@ -130,9 +138,10 @@ public sealed class DefectDetector
             partMask.CopyTo(inner);
         }
 
-        // 灵敏度越高阈值越低
-        double fineThreshold = 16.0 - 12.0 * sensitivity;
-        double coarseThreshold = 10.0 - 4.0 * sensitivity;
+        // 灵敏度越高阈值越低。基准比未平滑响应版本低 1 个灰阶：
+        // 响应平滑已经把噪声尖峰压低，需要在阈值上让回这部分余量。
+        double fineThreshold = 15.0 - 12.0 * sensitivity;
+        double coarseThreshold = 9.0 - 4.0 * sensitivity;
 
         // ── 4. 细尺度轮廓 ──────────────────────────────────────────────
         using Mat binaryFine = ThresholdAndClean(fineResponse, fineThreshold, inner, 3);
@@ -215,7 +224,10 @@ public sealed class DefectDetector
         return DefectClass.Spot;
     }
 
-    /// <summary>用大尺度高斯作为背景，返回 |图像 - 背景| 的双向高响应。</summary>
+    /// <summary>
+    /// 用大尺度高斯作为背景，返回 |图像 - 背景| 的双向响应，
+    /// 再经 3×3 去噪与 <see cref="ResponseSmoothingSigma"/> 平滑抑制噪声尖峰。
+    /// </summary>
     private static Mat BuildResponse(Mat work, Mat filled, double sigma)
     {
         using Mat background = new();
@@ -229,6 +241,7 @@ public sealed class DefectDetector
         var response = new Mat();
         Cv2.Max(darker, brighter, response);
         Cv2.GaussianBlur(response, response, new Size(3, 3), 0);
+        Cv2.GaussianBlur(response, response, new Size(5, 5), ResponseSmoothingSigma);
         return response;
     }
 

@@ -173,13 +173,15 @@ namespace VirtualPathVision.Components
                     }
                     break;
                 case TargetColor.Green:
-                    Cv2.InRange(hsv, new Scalar(40, 70, 70), new Scalar(85, 255, 255), mask);
+                    // 下界取 35，与 Yellow 上界 34 衔接；此处原本是 40，
+                    // 导致 35~39 的黄绿色既不算黄也不算绿，直接漏检。
+                    Cv2.InRange(hsv, new Scalar(35, 70, 70), new Scalar(85, 255, 255), mask);
                     break;
                 case TargetColor.Blue:
                     Cv2.InRange(hsv, new Scalar(100, 70, 70), new Scalar(130, 255, 255), mask);
                     break;
                 case TargetColor.Yellow:
-                    Cv2.InRange(hsv, new Scalar(20, 100, 100), new Scalar(35, 255, 255), mask);
+                    Cv2.InRange(hsv, new Scalar(20, 100, 100), new Scalar(34, 255, 255), mask);
                     break;
                 case TargetColor.Orange:
                     Cv2.InRange(hsv, new Scalar(10, 100, 100), new Scalar(20, 255, 255), mask);

@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-369%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-419%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -73,7 +73,7 @@
 | **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus（可选 CPU 型号）与 Modbus RTU 适配器；同时支持 Modbus TCP（U16/U32/F32、字节序、批量点表）、OPC UA（用户名认证、安全策略/模式、批量读取、订阅）和 MES 上报。 |
 | **系统集成** | 本地回环 REST + OpenAPI 3 + SSE 结果流、通用 Webhook、无第三方依赖的 MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）及 JSONL 审计日志，均有无界面测试覆盖。 |
 | **多云服务** | 对象存储支持 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、GCS（S3 HMAC）、MinIO/自定义 S3 与 Azure Blob SAS；NG 告警推送支持钉钉、企业微信、飞书/Lark、Slack、Teams 与通用 Webhook；云视觉推理支持 KServe v2/Triton 与通用 JSON。带真实健康检查与无界面测试。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 369 项回归断言。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 419 项回归断言。 |
 
 ### 完整功能列表
 
@@ -426,9 +426,10 @@ dotnet run --project VirtualPathVision.Benchmark -- all
 dotnet run --project VirtualPathVision.Benchmark -- aws
 ```
 
-在 800 张合成工件上实测（种子 `20261026`）：**精确率 100.00 %、召回率 82.50 %、
-F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前触发过一次
-由视觉结果驱动的复检。
+在 800 张合成工件上实测（种子 `20261026`）：**精确率 100.00 %、召回率 86.00 %、
+F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作前触发过一次
+由视觉结果驱动的复检，代理闭环与标注一致率 **92.88 %**。经典图像工具另有确定性合成回归
+（形状分类、HSV 色相环绕、ORB/RANSAC 内点校验、条码上采样与旋转、人脸尺寸过滤、Sobel 方向无关性）。
 
 延伸阅读：[技术报告](docs/TECHNICAL_REPORT.md) ·
 [架构图](docs/ARCHITECTURE.md) ·
@@ -512,7 +513,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（369 项断言，含 27 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（419 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   ├── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检

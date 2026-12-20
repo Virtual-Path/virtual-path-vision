@@ -58,6 +58,7 @@ public partial class AIPanel : UserControl
         AiEnableCheckBox.Checked += AiEnableCheckBox_Changed;
         AiEnableCheckBox.Unchecked += AiEnableCheckBox_Changed;
         ConfThresholdTextBox.LostFocus += ConfThresholdTextBox_LostFocus;
+        MatchThresholdTextBox.TextChanged += MatchThresholdTextBox_TextChanged;
 
         SizeChanged += AIPanel_SizeChanged;
     }
@@ -228,6 +229,20 @@ public partial class AIPanel : UserControl
         DetectionBreakdownText.Text = string.Join("\n", lines);
     }
 
+    /// <summary>
+    /// 模板匹配阈值（0.01~1.0）。由 UI 线程在文本变化时解析并缓存，
+    /// 供采集线程无锁读取；采集线程不能直接读 WPF TextBox。
+    /// </summary>
+    public float MatchThreshold => _matchThreshold;
+
+    private volatile float _matchThreshold = 0.6f;
+
+    private void MatchThresholdTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (TryReadFloat(MatchThresholdTextBox.Text, out float value))
+            _matchThreshold = Math.Clamp(value, 0.01f, 1.0f);
+    }
+
     // ── Event Handlers ───────────────────────────────────────────────
 
     private void LoadYoloModelButton_Click(object sender, RoutedEventArgs e)
@@ -242,7 +257,7 @@ public partial class AIPanel : UserControl
 
     private void ConfThresholdTextBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (TryReadConfidence(ConfThresholdTextBox.Text, out float value))
+        if (TryReadFloat(ConfThresholdTextBox.Text, out float value))
         {
             value = Math.Clamp(value, 0f, 1f);
             _lastConfidence = value;
@@ -260,11 +275,11 @@ public partial class AIPanel : UserControl
     private float _lastConfidence = 0.5f;
 
     /// <summary>
-    /// 解析置信度输入。
+    /// 解析数值输入框。
     /// 先按不变文化解析（本面板写回时用的是不变文化），
     /// 再回退到当前文化，以兼容用户直接键入本地化小数分隔符的情况。
     /// </summary>
-    private static bool TryReadConfidence(string? text, out float value)
+    private static bool TryReadFloat(string? text, out float value)
     {
         value = 0.5f;
         if (string.IsNullOrWhiteSpace(text)) return false;
@@ -289,7 +304,8 @@ public partial class AIPanel : UserControl
     /// <summary>把外部设置写入模板匹配阈值输入框</summary>
     public void SetMatchThreshold(float value)
     {
-        MatchThresholdTextBox.Text = value.ToString("0.##",
+        _matchThreshold = Math.Clamp(value, 0.01f, 1.0f);
+        MatchThresholdTextBox.Text = _matchThreshold.ToString("0.##",
             System.Globalization.CultureInfo.InvariantCulture);
     }
 

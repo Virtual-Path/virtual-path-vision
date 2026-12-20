@@ -36,7 +36,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   token). Cloud panel adds provider presets, path-style toggle, alert and inference cards; AWS IoT Core
   now requires device certificates (unauthenticated fallback removed) and Lambda keeps the initialized
   function name. See `docs/CLOUD.md`.
-- Headless coverage grew to **369 assertions** (`IntegrationTests`, `InteropTests`, `CloudTests`), all
+- **Image-processing accuracy audit (classic tools + inspection pipeline).**
+  - `DefectDetector`: response maps are smoothed (5×5 Gaussian, σ=1.0) before thresholding and
+    fine/coarse thresholds recalibrated by −1 gray level. On the 800-part benchmark, precision stays
+    **100%**, recall rises **82.50% → 86.00%**, F1 **90.41% → 92.47%**, class accuracy
+    **86.67% → 89.24%**, mean IoU **0.613 → 0.618**.
+  - `InspectionAgent`: re-inspection only clears a first-pass defect when the higher-sensitivity
+    pass leaves **no candidates**; residual candidates go to `Quarantine`
+    (`residual_after_reinspection`). End-to-end agreement with ground truth rises
+    **85.50% → 92.88%** and no real defect is passed as `cleared_by_reinspection`.
+  - `ShapeDetection`: convex-hull approximation, fine-vertex probe and circularity/roundness test;
+    circles are no longer misclassified as polygons (previously `vertices > 8` never matched the
+    8-vertex approximation), while ellipses/octagons remain polygons.
+  - `ColorDetection`: closes the yellow-green hue gap (H 35–39 now matches Green; Yellow ends at 34).
+  - `FeatureMatch`: requires ≥8 RANSAC inliers (not just ratio matches) and validates that the
+    homography quad is finite, convex, positively oriented and intersects the frame; unrelated
+    textures no longer draw bogus boxes.
+  - `BarcodeDetection`: tiered decoder (fast pass → robust 2D → 2× upscale for frames ≤800px →
+    90° rotation → robust 1D) with ZXing `AutoRotate` disabled. Decodes 48px QR codes and vertical
+    1D barcodes, and cuts noise-frame worst-case decode time from ~429 ms to ~220 ms.
+  - `ImageProcessing`: Sobel mode now outputs true gradient magnitude √(gx²+gy²) instead of
+    averaging separately clipped |gx| and |gy|; axis and diagonal edges respond within 25%.
+  - `FaceDetection`: returns only faces passing `MinFaceSize` (matching what was drawn) and
+    normalizes grayscale/BGRA frames before YuNet.
+  - `TemplateMatch`: match threshold is parsed on the UI thread into a volatile field instead of
+    reading a WPF `TextBox` from the capture thread.
+- Headless coverage grew to **419 assertions** (`ImageProcessingTests`, `IntegrationTests`, `InteropTests`, `CloudTests`), all
   local with no cloud accounts or hardware required.
 
 ### Fixed
@@ -94,7 +119,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   audit log, MES contract, compatibility matrix) and `docs/CLOUD.md` (multi-cloud storage, alert push,
   cloud inference, AWS IoT/Lambda), and updated `docs/3D_VISION.md`, `docs/PLC_PROTOCOL.md`,
   `docs/ARCHITECTURE.md`, `docs/TECHNICAL_REPORT.md`, `SECURITY.md` and `artifacts/README.md` to match
-  the current implementation, dependencies and 369-test count.
+  the current implementation, dependencies and 419-test count.
 
 ## [3.3.0] - 2026-12-18
 

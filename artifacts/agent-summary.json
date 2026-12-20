@@ -1,21 +1,21 @@
 {
   "total": 800,
   "byAction": {
-    "Pass": 514,
+    "Pass": 455,
     "Escalate": 1,
-    "Reject": 240,
-    "Quarantine": 45
+    "Quarantine": 146,
+    "Reject": 198
   },
   "byReason": {
-    "clean": 469,
+    "clean": 455,
     "image_unusable": 1,
-    "cleared_by_reinspection": 45,
-    "confirmed_by_reinspection": 165,
-    "high_confidence_defect": 75,
-    "stain_requires_review": 45
+    "residual_after_reinspection": 112,
+    "confirmed_by_reinspection": 163,
+    "high_confidence_defect": 35,
+    "stain_requires_review": 34
   },
-  "visionChangedAction": 211,
-  "agreementWithTruth": 0.855,
+  "visionChangedAction": 276,
+  "agreementWithTruth": 0.92875,
   "tracePath": "agent-trace.jsonl",
-  "evidenceCount": 12
+  "evidenceCount": 13
 }
