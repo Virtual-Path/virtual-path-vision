@@ -4,12 +4,11 @@
              Background="Transparent">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  Padding="0,0,4,0">
+                  HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
 
             <!-- ═══ Card 1 — Mode Selection ═══ -->
-            <Border Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,16">
+            <Border Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,12">
                 <StackPanel>
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
@@ -78,7 +77,7 @@
             <Border x:Name="ThresholdPanel"
                     Style="{DynamicResource GlassCard}"
                     Padding="20"
-                    Margin="0,0,0,16"
+                    Margin="0,0,0,12"
                     Visibility="Visible">
                 <StackPanel>
                     <TextBlock x:Name="ThresholdsLabel" Text="Thresholds"
@@ -148,7 +147,7 @@
             <Border x:Name="ColorPanel"
                     Style="{DynamicResource GlassCard}"
                     Padding="20"
-                    Margin="0,0,0,16"
+                    Margin="0,0,0,12"
                     Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock x:Name="ColorDetectionLabel" Text="Color Detection"
@@ -196,7 +195,7 @@
             <Border x:Name="SurfacePanel"
                     Style="{DynamicResource GlassCard}"
                     Padding="20"
-                    Margin="0,0,0,16"
+                    Margin="0,0,0,12"
                     Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock x:Name="SurfaceTitle"
@@ -251,7 +250,7 @@
             <Border x:Name="TemplatePanel"
                     Style="{DynamicResource GlassCard}"
                     Padding="20"
-                    Margin="0,0,0,16"
+                    Margin="0,0,0,12"
                     Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock x:Name="TemplateFeatureTitle"

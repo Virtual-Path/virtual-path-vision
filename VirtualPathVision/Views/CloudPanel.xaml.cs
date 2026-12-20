@@ -201,6 +201,8 @@ public partial class CloudPanel : UserControl
         {
             CloudCol2.Width = new GridLength(0);
             CloudCol4.Width = new GridLength(0);
+            CloudGutterCol1.Width = new GridLength(0);
+            CloudGutterCol3.Width = new GridLength(0);
             SetCardLayout(S3Card, row: 0, span: 1, margin: new Thickness(0, 0, 0, 12));
             SetCardLayout(IoTCard, row: 1, span: 1, margin: new Thickness(0, 0, 0, 12));
             SetCardLayout(LambdaCard, row: 2, span: 1, margin: new Thickness(0, 0, 0, 12));
@@ -212,9 +214,11 @@ public partial class CloudPanel : UserControl
         {
             CloudCol2.Width = new GridLength(1, GridUnitType.Star);
             CloudCol4.Width = new GridLength(1, GridUnitType.Star);
-            SetCardLayout(S3Card, row: 0, span: 1, margin: new Thickness(0, 0, 12, 0), column: 0);
-            SetCardLayout(IoTCard, row: 0, span: 1, margin: new Thickness(12, 0, 12, 0), column: 2);
-            SetCardLayout(LambdaCard, row: 0, span: 1, margin: new Thickness(12, 0, 0, 0), column: 4);
+            CloudGutterCol1.Width = new GridLength(12);
+            CloudGutterCol3.Width = new GridLength(12);
+            SetCardLayout(S3Card, row: 0, span: 1, margin: new Thickness(0), column: 0);
+            SetCardLayout(IoTCard, row: 0, span: 1, margin: new Thickness(0), column: 2);
+            SetCardLayout(LambdaCard, row: 0, span: 1, margin: new Thickness(0), column: 4);
             SetCardLayout(NotifyCard, row: 1, span: 5, margin: new Thickness(0, 12, 0, 0), column: 0);
             SetCardLayout(InferenceCard, row: 2, span: 5, margin: new Thickness(0, 12, 0, 0), column: 0);
             SetCardLayout(InitCard, row: 3, span: 5, margin: new Thickness(0, 12, 0, 0), column: 0);

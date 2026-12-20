@@ -40,6 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   local with no cloud accounts or hardware required.
 
 ### Fixed
+- **Page margin & gutter alignment audit.**
+  - Removed the double outer inset on Industrial (MainWindow content margin + panel `Margin="16"`),
+    removed the extra 4px right padding on Image Processing, and aligned Cloud/AI two-column gutters
+    to a single 12px gutter instead of stacked card margins; Vision3D now uses the same 12px gutter.
+  - Standardized stacked card spacing to 12px across Camera, Image Processing, AI, Industrial, Cloud
+    and Vision3D; settings content card gets balanced 12px side margins.
+  - Fixed responsive narrow layouts for AI and Cloud so hidden star/gutter columns collapse to zero
+    instead of leaving trailing blank strips.
 - **Rounded-corner consistency audit.**
   - Status bar (`MainWindow`) and settings footer (`SettingsWindow`) are now flush square bars instead of
     bottom-rounded bars that left corner wedges against the sidebar/window frame; removed the legacy

@@ -21,7 +21,7 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="12" />
             <ColumnDefinition Width="390" />
         </Grid.ColumnDefinitions>
 
@@ -74,7 +74,7 @@
         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="DataCardTitle" Style="{DynamicResource CardTitle}" Text="Depth &amp; Camera" />
                         <WrapPanel>
@@ -133,7 +133,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="RoiCardTitle" Style="{DynamicResource CardTitle}" Text="Local point cloud extraction (ROI)" />
                         <WrapPanel>
@@ -213,7 +213,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="FilterCardTitle" Style="{DynamicResource CardTitle}" Text="Filtering, downsampling &amp; connected components" />
                         <WrapPanel>
@@ -262,7 +262,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="PlaneCardTitle" Style="{DynamicResource CardTitle}" Text="Plane fitting" />
                         <WrapPanel>
@@ -282,7 +282,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="RegCardTitle" Style="{DynamicResource CardTitle}" Text="Registration (PCA coarse + ICP)" />
                         <Button x:Name="SaveRefButton" Style="{DynamicResource ActionButton}" Content="Save current cloud as reference" Click="SaveRefButton_Click" />
@@ -291,7 +291,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="MeshCardTitle" Style="{DynamicResource CardTitle}" Text="Triangulation" />
                         <StackPanel Width="140" HorizontalAlignment="Left" Margin="0,0,0,0">
@@ -310,7 +310,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,10">
+                <Border Style="{DynamicResource GlassCard}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock x:Name="MatchCardTitle" Style="{DynamicResource CardTitle}" Text="3D surface matching" />
                         <TextBlock x:Name="MatchHintText" Text="Create a surface model from the current cloud, then match it in a scene." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,2" />

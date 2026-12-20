@@ -9,7 +9,7 @@
         <Grid Margin="0" x:Name="RootGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="AiColLeft" Width="*" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="AiGutterCol" Width="12" />
                 <ColumnDefinition x:Name="AiColRight" Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
@@ -20,10 +20,10 @@
             <!-- ═══════════════════════════════════════════════════════════
                  LEFT COLUMN — YOLO Detection + Controls
                  ═══════════════════════════════════════════════════════════ -->
-            <StackPanel x:Name="LeftColumn" Grid.Column="0" Grid.Row="0" Margin="0,0,12,0">
+            <StackPanel x:Name="LeftColumn" Grid.Column="0" Grid.Row="0" Margin="0">
 
                 <!-- ── AI Detection Header ── -->
-                <Border Style="{DynamicResource GlassPanel}" Padding="20" Margin="0,0,0,16">
+                <Border Style="{DynamicResource GlassPanel}" Padding="20" Margin="0,0,0,12">
                     <StackPanel>
 
                         <Grid Margin="0,0,0,14">
@@ -267,7 +267,7 @@
             <!-- ═══════════════════════════════════════════════════════════
                  RIGHT COLUMN — Active Perception Details
                  ═══════════════════════════════════════════════════════════ -->
-            <StackPanel x:Name="RightColumn" Grid.Column="2" Grid.Row="0" Margin="12,0,0,0">
+            <StackPanel x:Name="RightColumn" Grid.Column="2" Grid.Row="0" Margin="0">
 
                 <!-- ── Active Perception Header ── -->
                 <Border Style="{DynamicResource GlassPanel}" Padding="20">

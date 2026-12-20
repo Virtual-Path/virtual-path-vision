@@ -69,9 +69,10 @@ public partial class AIPanel : UserControl
         if (narrow)
         {
             AiColRight.Width = new GridLength(0);
+            AiGutterCol.Width = new GridLength(0);
             Grid.SetColumn(LeftColumn, 0);
             Grid.SetRow(LeftColumn, 0);
-            LeftColumn.Margin = new Thickness(0, 0, 0, 14);
+            LeftColumn.Margin = new Thickness(0, 0, 0, 12);
             Grid.SetColumn(RightColumn, 0);
             Grid.SetRow(RightColumn, 1);
             RightColumn.Margin = new Thickness(0);
@@ -79,12 +80,13 @@ public partial class AIPanel : UserControl
         else
         {
             AiColRight.Width = new GridLength(1, GridUnitType.Star);
+            AiGutterCol.Width = new GridLength(12);
             Grid.SetColumn(LeftColumn, 0);
             Grid.SetRow(LeftColumn, 0);
-            LeftColumn.Margin = new Thickness(0, 0, 12, 0);
+            LeftColumn.Margin = new Thickness(0);
             Grid.SetColumn(RightColumn, 2);
             Grid.SetRow(RightColumn, 0);
-            RightColumn.Margin = new Thickness(12, 0, 0, 0);
+            RightColumn.Margin = new Thickness(0);
         }
     }
 

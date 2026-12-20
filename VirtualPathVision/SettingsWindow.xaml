@@ -28,7 +28,7 @@
         </Grid>
 
         <!-- Content -->
-        <Border Grid.Row="1" Background="{DynamicResource GlassBgBrush}" Margin="8" Padding="24"
+        <Border Grid.Row="1" Background="{DynamicResource GlassBgBrush}" Margin="12,8,12,8" Padding="24"
                 CornerRadius="12" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
             <StackPanel>
                 <!-- Language -->

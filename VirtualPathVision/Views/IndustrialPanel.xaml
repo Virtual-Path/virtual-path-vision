@@ -7,7 +7,8 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="16">
+        <!-- Outer 16/12 page inset is applied once by MainWindow's content host -->
+        <StackPanel Margin="0">
 
             <!-- 产线统计（计数 / 良率 / MES），独立于下方设备卡片 -->
             <views:ProductionLineCard x:Name="LineCard" Margin="0,0,0,12" />

@@ -13,7 +13,7 @@
         <!-- ═══════════════════════════════════════════════════════════
              CARD 1 — Connection & Source
              ═══════════════════════════════════════════════════════════ -->
-        <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,16">
+        <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,12">
             <StackPanel>
 
                 <!-- Header -->
