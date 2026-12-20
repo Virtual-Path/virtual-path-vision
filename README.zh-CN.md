@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-199%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-218%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -71,7 +71,7 @@
 | **Agentic 复检** | 对不确定工件调整灵敏度/对比度重新检测；每一步工具调用写入 JSONL，最终给出 pass / reject / quarantine / escalate。 |
 | **3D 视觉** | 从 Virtual-Path-Core 或本地文件读取深度；交互式点云查看、ROI/滤波、聚类、RANSAC 平面、ICP 配准、网格化与表面匹配。 |
 | **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus 与 Modbus RTU 适配器；同时支持 Modbus TCP、OPC UA 和 MES 上报。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 199 项回归断言。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 218 项回归断言。 |
 
 ### 完整功能列表
 
@@ -220,8 +220,9 @@
 | **稳定帧数** | 连续 N 帧结论一致才判定（默认 3） |
 | **检测区域 ROI** | 勾选后只统计区内目标。**建议保持勾选** |
 | **ROI X/Y/W/H** | 检测区像素坐标，需按相机标定 |
-| **MES 网关** | 网关地址。留空 = 只本地统计，不联网 |
-| **网关令牌** | JWT，见下 |
+| **MES 网关** | 网关地址（默认 `http://localhost:9090`）。留空 = 只本地统计，不联网 |
+| **MES 工单 ID** | MES 中的数字工单主键 `workOrderId`，`CreateQualityRecordDTO` 必填 |
+| **MES 账号** | 用于 `POST /api/auth/login` 的用户名与密码；密码只保存在内存 |
 
 ### 为什么稳定判定不做多数投票
 
@@ -251,8 +252,14 @@ ROI 的几何基准是引擎场景的 `DemoScene.InspectionX` / `InspectionHalfW
 - **必须带 `Authorization: Bearer <JWT>`**。网关 `JwtAuthGlobalFilter` 的
   白名单只有 `/api/auth/login`、`/api/auth/register`、`/actuator/**`，
   quality 路径不在其中，缺令牌一律 401
+- **登录与自动刷新**：`POST /api/auth/login` 提交 `{username, password}`，返回
+  `Result<Map>`，其中 `data.token` 是 JWT。客户端把令牌缓存在内存中，遇到 401
+  （MES 默认 JWT 有效期 24 小时）自动重新登录一次并重放原请求；登录 4xx 后短暂冷却，
+  避免触发网关登录限流（5 次/分钟/IP）。密码与 JWT 不落盘、不写入日志
 - 上报体字段与 `CreateQualityRecordDTO` 一致（**camelCase**）：
-  `sn` / `checkType` / `checkResult` / `defectType` / `defectDesc` …
+  `sn` / `workOrderId` / `checkType` / `checkResult` / `defectType` / `defectDesc` …
+  - `workOrderId` **必填**（MES 中的数字工单 ID；登录后可调用
+    `/api/quality/workorder-options` 查看候选工单）
   - `checkType` **必填**且限定 `IPQC|FQC|OQC|巡检|首检|终检`
   - `checkResult` 取 `PASSED` / `FAILED`
   - 字符串按 DTO 的 `@Size` 截断（`sn` 100、`workOrderNo`/`defectType` 50、
@@ -266,8 +273,10 @@ ROI 的几何基准是引擎场景的 `DemoScene.InspectionX` / `InspectionHalfW
 
 上报全程不阻塞采集线程——网关不可达时实测 150 帧耗时 346ms（2.31ms/帧）。
 
-> **未验证**：真实网关连通性与登录取令牌流程（需要 `mes-auth` 服务运行）。
-> 令牌明文驻留内存：界面上用密码框输入，不落盘、不进日志。
+> **尚未实测**：对运行中的 `virtual-path-mes` 全栈（MySQL + Redis + auth + quality + gateway）
+> 的端到端联调。登录/刷新与上报流程已用本地假网关的无界面测试覆盖。MES 演示账号
+> （`admin/admin123`、`wangwu/admin123`）在正式环境必须修改密码；账号需具备
+> `quality:create` 权限。密码与 JWT 明文仅驻留内存，不落盘、不进日志。
 
 ### 配合 3D 引擎当虚拟相机
 
@@ -407,7 +416,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（199 项断言，含 27 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（218 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   └── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
@@ -443,7 +452,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 | `TranslationService` | `INotifyPropertyChanged` 单例，基于 `ResourceManager`，同时设置 `DefaultThreadCurrent*` 以覆盖后台线程 |
 | `StabilityFilter` | 连续 N 帧同结论才判定；结论跳变即清零，超时作废。**刻意不做多数投票**——见上文 |
 | `ProductionLineService` | 编排层：检出 → 稳定判定 → 计数 → 上报。目标跟踪用「签名 + 邻近距离」而非位置分桶（分桶在移动工件上不成立） |
-| `MesClient` | MES 网关客户端；上报全程不阻塞采集线程，失败按 4xx 不重试 / 5xx 指数退避区分 |
+| `MesClient` | MES 网关客户端；通过 `/api/auth/login` 登录并把 JWT 缓存在内存，401 时自动重登一次；按 DTO 截断字段，区分 4xx（不重试）与 5xx（指数退避）；上报不阻塞采集线程 |
 | `AppLogger` | 单例日志，INFO/WARN/ERROR 三级，上限 2000 条，自动封送到 UI 线程 |
 
 > **线程约定**：采集在后台线程上跑，因此

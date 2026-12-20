@@ -20,6 +20,7 @@ namespace VirtualPathVision.Industrial
     /// <param name="DefectDesc">缺陷描述（DTO 的 <c>defectDesc</c>，最长 500）</param>
     /// <param name="Remark">备注（DTO 的 <c>remark</c>，最长 500）</param>
     /// <param name="WorkOrderNo">工单号（DTO 的 <c>workOrderNo</c>，最长 50）</param>
+    /// <param name="WorkOrderId">MES 工单主键（DTO 的 <c>workOrderId</c>，<b>必填</b>）</param>
     /// <param name="CheckType">
     /// 检测类型，<b>必填</b>。DTO 用 <c>@Pattern</c> 限定为
     /// <c>IPQC | FQC | OQC | 巡检 | 首检 | 终检</c>，填错会被 <c>@Valid</c> 拒为 400。
@@ -34,6 +35,7 @@ namespace VirtualPathVision.Industrial
         string? DefectDesc = null,
         string? Remark = null,
         string? WorkOrderNo = null,
+        long? WorkOrderId = null,
         string CheckType = MesClient.DefaultCheckType,
         long? DeviceId = null,
         long? WorkstationId = null,
@@ -98,6 +100,10 @@ namespace VirtualPathVision.Industrial
     /// quality 路径<b>不在白名单</b>，缺少 <c>Authorization: Bearer &lt;token&gt;</c>
     /// 会直接 401。</para>
     ///
+    /// <para><b>登录与刷新</b>：未提供静态 token 时，客户端用 <c>POST /api/auth/login</c>
+    /// 换取 JWT 并缓存在内存中；后续请求遇到 401（例如 24 小时过期）时自动重新登录一次并重放原请求。
+    /// 密码只留在内存里，不写日志、不落盘。登录失败（4xx）进入短暂冷却，避免触发网关的登录限流。</para>
+    ///
     /// <para><b>失败处理</b>：网络异常与非 2xx 都视为失败并进入指数退避重试。
     /// 产线不能因为网关暂时不可用就停机，因此客户端<b>不阻塞</b>采集线程——
     /// 所有方法都是 <c>Task</c>，由调用方决定是否等待。重试在后台队列中进行。</para>
@@ -120,9 +126,19 @@ namespace VirtualPathVision.Industrial
         private readonly HttpClient _http;
         private readonly bool _ownsHttp;
         private readonly string _baseUrl;
-        private readonly string? _token;
+        private readonly object _tokenGate = new();
+        private string? _token;
+        private string? _username;
+        private string? _password;
+        private readonly SemaphoreSlim _loginLock = new(1, 1);
+        private int _disposed;
+        private DateTime _loginBlockedUntilUtc = DateTime.MinValue;
+        private int _lastLoginStatus;
         private readonly int _maxAttempts;
         private readonly TimeSpan _initialBackoff;
+
+        /// <summary>登录失败后的冷却时长，避免每件工件都去撞网关的登录限流（默认 5 次/分钟/IP）。</summary>
+        private static readonly TimeSpan LoginFailureCooldown = TimeSpan.FromSeconds(15);
 
         private readonly Queue<PendingItem> _retryQueue = new();
         private readonly object _queueGate = new();
@@ -145,18 +161,32 @@ namespace VirtualPathVision.Industrial
         /// 复用外部 <see cref="HttpClient"/> 时传入，此时不接管其生命周期。
         /// 生产环境应复用同一实例以复用连接池。
         /// </param>
+        /// <param name="username">
+        /// MES 登录用户名。与 <paramref name="password"/> 同时提供且未传静态 <paramref name="token"/> 时，
+        /// 客户端会自动调用 <c>POST /api/auth/login</c> 获取 JWT。
+        /// </param>
+        /// <param name="password">MES 登录密码；只保存在内存中，不落盘、不写入日志。</param>
         public MesClient(
             string baseUrl,
             string? token = null,
             int maxAttempts = 3,
             TimeSpan? initialBackoff = null,
-            HttpClient? httpClient = null)
+            HttpClient? httpClient = null,
+            string? username = null,
+            string? password = null)
         {
             if (string.IsNullOrWhiteSpace(baseUrl))
                 throw new ArgumentException("baseUrl 不能为空", nameof(baseUrl));
 
+            bool hasUser = !string.IsNullOrWhiteSpace(username);
+            bool hasPassword = !string.IsNullOrEmpty(password);
+            if (hasUser != hasPassword)
+                throw new ArgumentException("MES 用户名与密码必须同时提供", nameof(username));
+
             _baseUrl = baseUrl.TrimEnd('/');
             _token = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+            _username = hasUser ? username!.Trim() : null;
+            _password = hasPassword ? password : null;
             _maxAttempts = Math.Max(1, maxAttempts);
             _initialBackoff = initialBackoff ?? TimeSpan.FromMilliseconds(500);
 
@@ -182,8 +212,14 @@ namespace VirtualPathVision.Industrial
         /// <summary>网关基地址。</summary>
         public string BaseUrl => _baseUrl;
 
-        /// <summary>是否携带了鉴权令牌。未携带时上报必然 401。</summary>
-        public bool HasToken => _token != null;
+        /// <summary>
+        /// 是否具备鉴权能力：已有 JWT，或已配置登录账号（首个请求会自动换取 JWT）。
+        /// 两者都没有时上报必然 401。
+        /// </summary>
+        public bool HasToken => CurrentToken != null || HasCredentials;
+
+        /// <summary>是否配置了自动登录所需的用户名与密码。</summary>
+        public bool HasCredentials => _username != null && _password != null;
 
         /// <summary>待重试队列长度，可用于监控积压。</summary>
         public int PendingRetryCount
@@ -270,8 +306,46 @@ namespace VirtualPathVision.Industrial
             return new MesReportResult(MesReportState.Failed, 0, "exhausted retries", _maxAttempts);
         }
 
+        private string? CurrentToken
+        {
+            get { lock (_tokenGate) return _token; }
+        }
+
+        private void SetToken(string? token)
+        {
+            lock (_tokenGate) _token = token;
+        }
+
         private async Task<MesReportResult> TryOnceAsync(
             string path, string? json, CancellationToken ct)
+        {
+            string? token = CurrentToken;
+
+            // 没有静态 token、但配置了 MES 账号：先登录换取 JWT。
+            if (token == null && HasCredentials)
+            {
+                var loginFailure = await EnsureLoggedInAsync(staleToken: null, ct)
+                    .ConfigureAwait(false);
+                if (loginFailure != null) return loginFailure;
+                token = CurrentToken;
+            }
+
+            var result = await SendOnceAsync(path, json, token, ct).ConfigureAwait(false);
+
+            // JWT 过期或被撤销：自动重新登录一次并重放原请求。
+            if (result.StatusCode == 401 && HasCredentials)
+            {
+                var loginFailure = await EnsureLoggedInAsync(staleToken: token, ct)
+                    .ConfigureAwait(false);
+                if (loginFailure != null) return loginFailure;
+                result = await SendOnceAsync(path, json, CurrentToken, ct).ConfigureAwait(false);
+            }
+
+            return result;
+        }
+
+        private async Task<MesReportResult> SendOnceAsync(
+            string path, string? json, string? token, CancellationToken ct)
         {
             try
             {
@@ -285,12 +359,12 @@ namespace VirtualPathVision.Industrial
                 request.Headers.Accept.Add(
                     new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
 
-                if (_token != null)
+                if (token != null)
                 {
                     // 网关 JwtAuthGlobalFilter 只认 "Bearer " 前缀，
                     // 缺这个头会直接 401，且不会被路由到后端。
                     request.Headers.Authorization =
-                        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _token);
+                        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
                 }
 
                 using var response = await _http
@@ -331,6 +405,141 @@ namespace VirtualPathVision.Industrial
             catch (Exception ex)
             {
                 return new MesReportResult(MesReportState.Failed, 0, ex.Message, 1);
+            }
+        }
+
+        /// <summary>
+        /// 确保内存里有可用的 JWT。
+        /// 返回 null 表示登录成功（或已有其他线程刚刷新好的 token）；返回结果表示登录失败。
+        /// </summary>
+        private async Task<MesReportResult?> EnsureLoggedInAsync(
+            string? staleToken, CancellationToken ct)
+        {
+            if (!HasCredentials) return null;
+
+            string? current = CurrentToken;
+            if (current != null && !string.Equals(current, staleToken, StringComparison.Ordinal))
+                return null;
+
+            await _loginLock.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                // 等锁期间可能已有其他调用完成登录/刷新，直接复用新 token。
+                current = CurrentToken;
+                if (current != null && !string.Equals(current, staleToken, StringComparison.Ordinal))
+                    return null;
+
+                if (DateTime.UtcNow < _loginBlockedUntilUtc)
+                {
+                    return new MesReportResult(
+                        MesReportState.Rejected, _lastLoginStatus,
+                        $"MES login cooldown active after HTTP {_lastLoginStatus}", 1);
+                }
+
+                // 过期/被撤销的旧 token 不再保留；失败时保持为空，避免被误复用。
+                if (staleToken != null && string.Equals(current, staleToken, StringComparison.Ordinal))
+                    SetToken(null);
+
+                var failure = await LoginCoreAsync(ct).ConfigureAwait(false);
+                if (failure == null)
+                {
+                    _loginBlockedUntilUtc = DateTime.MinValue;
+                    return null;
+                }
+
+                // 账号/密码错误或 429 等 4xx 进入冷却，避免每件工件都去撞登录限流。
+                if (failure.State == MesReportState.Rejected)
+                {
+                    _loginBlockedUntilUtc = DateTime.UtcNow.Add(LoginFailureCooldown);
+                    _lastLoginStatus = failure.StatusCode;
+                }
+                return failure;
+            }
+            finally
+            {
+                _loginLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 调用 <c>POST /api/auth/login</c> 换取 JWT，只把 token 留在内存中。
+        /// 返回 null 表示成功；密码和 token 都不会写入返回值或日志。
+        /// </summary>
+        private async Task<MesReportResult?> LoginCoreAsync(CancellationToken ct)
+        {
+            if (_username == null || _password == null)
+                return new MesReportResult(MesReportState.Rejected, 0, "MES credentials are not configured", 1);
+
+            try
+            {
+                string payload = JsonSerializer.Serialize(new { username = _username, password = _password });
+                using var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/auth/login");
+                request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                request.Headers.Accept.Add(
+                    new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+
+                using var response = await _http
+                    .SendAsync(request, HttpCompletionOption.ResponseContentRead, ct)
+                    .ConfigureAwait(false);
+                string raw = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                int status = (int)response.StatusCode;
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    bool retryable = status >= 500;
+                    return new MesReportResult(
+                        retryable ? MesReportState.Failed : MesReportState.Rejected,
+                        status, Truncate(raw, 512), 1);
+                }
+
+                if (!TryExtractLoginToken(raw, out string? token))
+                    return new MesReportResult(MesReportState.Rejected, status, Truncate(raw, 512), 1);
+
+                SetToken(token);
+                return null;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return new MesReportResult(MesReportState.Failed, 0, ex.Message, 1);
+            }
+        }
+
+        /// <summary>从 <c>Result&lt;Map&gt;</c> 登录响应中取出 <c>data.token</c>。</summary>
+        private static bool TryExtractLoginToken(string raw, out string? token)
+        {
+            token = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(raw);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("code", out var codeEl)
+                    && codeEl.ValueKind == JsonValueKind.Number
+                    && codeEl.TryGetInt32(out int code)
+                    && code != 0 && code != 200)
+                {
+                    return false;
+                }
+
+                if (!root.TryGetProperty("data", out var dataEl)
+                    || dataEl.ValueKind != JsonValueKind.Object
+                    || !dataEl.TryGetProperty("token", out var tokenEl)
+                    || tokenEl.ValueKind != JsonValueKind.String)
+                {
+                    return false;
+                }
+
+                string? value = tokenEl.GetString();
+                if (string.IsNullOrWhiteSpace(value)) return false;
+                token = value.Trim();
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
             }
         }
 
@@ -378,7 +587,8 @@ namespace VirtualPathVision.Industrial
         /// <summary>
         /// 组装上报报文。
         ///
-        /// <para>字段名与 <c>CreateQualityRecordDTO</c> 完全一致（camelCase）。
+        /// <para>字段名与 <c>CreateQualityRecordDTO</c> 完全一致（camelCase），
+        /// 包含必填的 <c>workOrderId</c>。
         /// 这里显式手写而非依赖序列化策略，避免将来改动
         /// <see cref="JsonSerializerOptions"/> 时悄悄改变线上报文的字段名。</para>
         ///
@@ -405,6 +615,7 @@ namespace VirtualPathVision.Industrial
             {
                 sn = Clip(r.Sn, 100),
                 workOrderNo = r.WorkOrderNo is null ? null : Clip(r.WorkOrderNo, 50),
+                workOrderId = r.WorkOrderId,
                 checkType,
                 checkResult,
                 defectType = r.DefectType is null ? null : Clip(r.DefectType, 50),
@@ -476,13 +687,22 @@ namespace VirtualPathVision.Industrial
 
         public void Dispose()
         {
+            // ProductionLineService.Dispose() 会释放 _mes；调用方也可能再次 Dispose。
+            if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
             _retryCts?.Cancel();
 
             try { _retrySignal.Release(); } catch { }
             try { _retryTask?.Wait(TimeSpan.FromSeconds(2)); } catch { }
 
+            // 凭据与 JWT 只留在内存中，释放时清掉引用
+            lock (_tokenGate) _token = null;
+            _username = null;
+            _password = null;
+
             _retryCts?.Dispose();
             _retrySignal.Dispose();
+            _loginLock.Dispose();
 
             // 只释放自己创建的 HttpClient；外部传入的由调用方管理
             if (_ownsHttp) _http.Dispose();

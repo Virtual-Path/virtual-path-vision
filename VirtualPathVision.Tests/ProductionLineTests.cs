@@ -48,6 +48,11 @@ namespace VirtualPathVision.Tests
             MesClient_FailsFastOnUnreachableGateway();
             MesClient_Treats4xxAsRejected();
             MesClient_RetriesOn5xx();
+            MesClient_LogsInAndUsesIssuedToken();
+            MesClient_ReauthenticatesOnceOn401();
+            MesClient_RejectsSecond401WithoutLoop();
+            MesClient_RejectsFailedLoginWithoutRetry();
+            ProductionLine_MesReportCarriesWorkOrderId();
 
             // 关窗死锁：判据是 StopCapture/Dispose 必须在有限时间内返回
             ShutdownDeadlockTests.StopCapture_DoesNotRetakeLockAfterWait((n, ok) => Check(n, ok));
@@ -377,7 +382,8 @@ namespace VirtualPathVision.Tests
                 Passed: false,
                 DefectType: "外观划伤",
                 DefectDesc: "surface scratch on top face",
-                WorkOrderNo: "WO-2026-0007");
+                WorkOrderNo: "WO-2026-0007",
+                WorkOrderId: 42);
 
             string json = MesClient.BuildPayload(r);
 
@@ -385,6 +391,8 @@ namespace VirtualPathVision.Tests
             Check("mes: sn maps to DTO field", json.Contains("\"sn\":\"SN-000123\""), json);
             Check("mes: workOrderNo maps to DTO field",
                 json.Contains("\"workOrderNo\":\"WO-2026-0007\""), json);
+            Check("mes: workOrderId maps to DTO field",
+                json.Contains("\"workOrderId\":42"), json);
             Check("mes: checkType present", json.Contains("\"checkType\""), json);
             Check("mes: defectType maps to DTO field",
                 json.Contains("\"defectType\""), json);
@@ -703,6 +711,191 @@ namespace VirtualPathVision.Tests
 
         private static string gw_reply()
             => FakeGateway.Reply(200, "{\"code\":200,\"message\":\"success\",\"data\":1}");
+
+        private static string LoginReply(string token)
+            => FakeGateway.Reply(200,
+                "{\"code\":200,\"message\":\"success\",\"data\":{\"token\":\"" + token +
+                "\",\"userId\":1,\"username\":\"admin\",\"role\":\"ADMIN\"}}");
+
+        private static void MesClient_LogsInAndUsesIssuedToken()
+        {
+            // MES 真实登录流程：POST /api/auth/login {username,password} -> Result<Map>.data.token
+            using var gw = FakeGateway.Start(i => i switch
+            {
+                0 => LoginReply("issued-jwt"),
+                _ => FakeGateway.Reply(200, "{\"code\":200,\"message\":\"success\",\"data\":77}"),
+            });
+            var client = new MesClient(
+                gw.BaseUrl, maxAttempts: 1, username: "admin", password: "admin123");
+            try
+            {
+                var result = client.ReportQualityAsync(
+                    new QualityRecord("SN-LOGIN", true, WorkOrderId: 5)).GetAwaiter().GetResult();
+                gw.WaitForRequests(2);
+                var reqs = gw.Requests;
+                bool hasLogin = reqs.Count >= 1;
+
+                Check("mes login: posts to /api/auth/login",
+                    hasLogin && reqs[0].Method == "POST" && reqs[0].Path == "/api/auth/login",
+                    hasLogin ? reqs[0].Method + " " + reqs[0].Path : "<none>");
+                Check("mes login: sends username/password JSON",
+                    hasLogin && reqs[0].Body.Contains("\"username\":\"admin\"")
+                             && reqs[0].Body.Contains("\"password\":\"admin123\""),
+                    hasLogin ? "login body captured" : "<none>");
+                Check("mes login: login request sends no Authorization header",
+                    hasLogin && reqs[0].Header("Authorization") == null,
+                    hasLogin ? reqs[0].Header("Authorization") ?? "<none>" : "<none>");
+                Check("mes login: quality request uses issued Bearer token",
+                    reqs.Count >= 2 && reqs[1].Header("Authorization") == "Bearer issued-jwt",
+                    reqs.Count >= 2 ? reqs[1].Header("Authorization") ?? "<null>" : "<none>");
+                Check("mes login: report accepted with record id",
+                    result.State == MesReportState.Accepted && result.RecordId == 77,
+                    $"{result.State} id={result.RecordId}");
+            }
+            finally { client.Dispose(); }
+        }
+
+        private static void MesClient_ReauthenticatesOnceOn401()
+        {
+            // JWT 过期/被撤销时：重新登录一次并重放原请求。
+            using var gw = FakeGateway.Start(i => i switch
+            {
+                0 => LoginReply("old-jwt"),
+                1 => FakeGateway.Reply(401, "{\"code\":401,\"message\":\"expired\",\"data\":null}"),
+                2 => LoginReply("new-jwt"),
+                _ => FakeGateway.Reply(200, "{\"code\":200,\"message\":\"success\",\"data\":88}"),
+            });
+            var client = new MesClient(
+                gw.BaseUrl, maxAttempts: 1, username: "admin", password: "admin123");
+            try
+            {
+                var result = client.ReportQualityAsync(
+                    new QualityRecord("SN-REAUTH", true, WorkOrderId: 5)).GetAwaiter().GetResult();
+                gw.WaitForRequests(4);
+                var reqs = gw.Requests;
+
+                Check("mes reauth: 401 triggers one new login",
+                    reqs.Count == 4 && reqs[2].Path == "/api/auth/login",
+                    $"count={reqs.Count}");
+                Check("mes reauth: original request used old token",
+                    reqs.Count >= 2 && reqs[1].Header("Authorization") == "Bearer old-jwt",
+                    reqs.Count >= 2 ? reqs[1].Header("Authorization") ?? "<null>" : "<none>");
+                Check("mes reauth: replay uses refreshed token",
+                    reqs.Count >= 4 && reqs[3].Header("Authorization") == "Bearer new-jwt",
+                    reqs.Count >= 4 ? reqs[3].Header("Authorization") ?? "<null>" : "<none>");
+                Check("mes reauth: replay succeeds with record id",
+                    result.State == MesReportState.Accepted && result.RecordId == 88,
+                    $"{result.State} id={result.RecordId}");
+            }
+            finally { client.Dispose(); }
+        }
+
+        private static void MesClient_RejectsSecond401WithoutLoop()
+        {
+            // 重登后仍然 401：返回 Rejected，不能无限登录/重试。
+            using var gw = FakeGateway.Start(i => i switch
+            {
+                0 => LoginReply("t1"),
+                1 => FakeGateway.Reply(401, "{\"code\":401,\"message\":\"expired\",\"data\":null}"),
+                2 => LoginReply("t2"),
+                _ => FakeGateway.Reply(401, "{\"code\":401,\"message\":\"expired\",\"data\":null}"),
+            });
+            var client = new MesClient(
+                gw.BaseUrl, maxAttempts: 1, username: "admin", password: "admin123");
+            try
+            {
+                var result = client.ReportQualityAsync(
+                    new QualityRecord("SN-401", true, WorkOrderId: 5)).GetAwaiter().GetResult();
+
+                Check("mes reauth: second 401 returns Rejected",
+                    result.State == MesReportState.Rejected && result.StatusCode == 401,
+                    $"{result.State} status={result.StatusCode}");
+                Check("mes reauth: no third login loop",
+                    gw.Requests.Count == 4, $"count={gw.Requests.Count}");
+            }
+            finally { client.Dispose(); }
+        }
+
+        private static void MesClient_RejectsFailedLoginWithoutRetry()
+        {
+            // 账号密码错误是 4xx：直接 Rejected，不重试，也不能去请求 quality。
+            using var gw = FakeGateway.Start(_ =>
+                FakeGateway.Reply(400, "{\"code\":400,\"message\":\"bad credentials\",\"data\":null}"));
+            var client = new MesClient(
+                gw.BaseUrl, maxAttempts: 3, username: "admin", password: "wrong");
+            try
+            {
+                var result = client.ReportQualityAsync(
+                    new QualityRecord("SN-BADLOGIN", true, WorkOrderId: 5)).GetAwaiter().GetResult();
+                gw.WaitForRequests(1);
+                var reqs = gw.Requests;
+
+                Check("mes login: bad credentials is Rejected",
+                    result.State == MesReportState.Rejected && result.StatusCode == 400,
+                    $"{result.State} status={result.StatusCode}");
+                Check("mes login: failed login not retried",
+                    result.Attempt == 1 && reqs.Count == 1,
+                    $"attempt={result.Attempt} count={reqs.Count}");
+                Check("mes login: no quality request after login failure",
+                    reqs.Count == 1 && reqs[0].Path == "/api/auth/login",
+                    reqs.Count > 0 ? reqs[0].Path : "<none>");
+
+                bool threw = false;
+                try { _ = new MesClient("http://localhost:9090", username: "admin"); }
+                catch (ArgumentException) { threw = true; }
+                Check("mes login: username without password rejected", threw);
+            }
+            finally { client.Dispose(); }
+        }
+
+        private static void ProductionLine_MesReportCarriesWorkOrderId()
+        {
+            // 产线编排层必须把配置的 workOrderId 带进上报报文，并走登录换来的 JWT。
+            using var gw = FakeGateway.Start(i => i switch
+            {
+                0 => LoginReply("svc-jwt"),
+                1 => FakeGateway.Reply(200, "{\"code\":200,\"message\":\"success\",\"data\":501}"),
+                _ => FakeGateway.Reply(200, "{\"code\":200,\"message\":\"success\",\"data\":null}"),
+            });
+            var client = new MesClient(
+                gw.BaseUrl, maxAttempts: 1, username: "admin", password: "admin123");
+            var line = new ProductionLineService(
+                new StabilityFilter(requiredFrames: 3, timeoutSeconds: 1.0),
+                client,
+                mesWorkOrderId: 42);
+            try
+            {
+                var t0 = new DateTime(2026, 1, 1, 0, 0, 0);
+                for (int i = 0; i < 3; i++)
+                {
+                    line.ProcessFrame(
+                        new List<ProductionLineService.Detection>
+                        {
+                            new(600f, 268f, "Red", 0.9)
+                        },
+                        t0.AddSeconds(i * 0.04));
+                }
+
+                gw.WaitForRequests(3, 5000);
+                var reqs = gw.Requests;
+
+                Check("mes line: record carries WorkOrderId from line config",
+                    reqs.Count >= 2 && reqs[1].Path == "/api/quality/record"
+                        && reqs[1].Body.Contains("\"workOrderId\":42"),
+                    reqs.Count >= 2 ? reqs[1].Body : "<none>");
+                Check("mes line: record request uses Bearer token",
+                    reqs.Count >= 2 && reqs[1].Header("Authorization") == "Bearer svc-jwt",
+                    reqs.Count >= 2 ? reqs[1].Header("Authorization") ?? "<null>" : "<none>");
+                Check("mes line: pass follows created record id",
+                    reqs.Count >= 3 && reqs[2].Path == "/api/quality/record/501/pass",
+                    reqs.Count >= 3 ? reqs[2].Path : "<none>");
+            }
+            finally
+            {
+                line.Dispose();
+                client.Dispose();
+            }
+        }
 
         // ================= 假网关 =================
 

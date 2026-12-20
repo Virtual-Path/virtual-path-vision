@@ -174,7 +174,7 @@
                            VerticalAlignment="Center" TextWrapping="Wrap" />
             </Grid>
 
-            <!-- MES -->
+            <!-- MES gateway -->
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -187,7 +187,7 @@
                            VerticalAlignment="Center" Margin="0,0,10,0" />
 
                 <TextBox x:Name="MesUrlTextBox" Grid.Column="1"
-                         Text="http://mes-gateway:9090"
+                         Text="http://localhost:9090"
                          Style="{DynamicResource GlassTextBox}"
                          VerticalContentAlignment="Center" Margin="0,0,10,0" />
 
@@ -199,21 +199,51 @@
                 </Border>
             </Grid>
 
-            <!-- 网关 JWT：quality 路径不在白名单，缺这个头一律 401 -->
+            <!-- MES work order: CreateQualityRecordDTO.workOrderId is @NotNull -->
             <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="MesTokenLabelText" Grid.Column="0" Text="MES token"
+                <TextBlock x:Name="MesWorkOrderLabelText" Grid.Column="0" Text="MES work order ID"
                            FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" Margin="0,0,10,0" />
 
-                <PasswordBox x:Name="MesTokenBox" Grid.Column="1"
-                             Style="{DynamicResource GlassPasswordBox}"
-                             VerticalContentAlignment="Center"
-                             ToolTip="JWT for the MES gateway" />
+                <TextBox x:Name="MesWorkOrderIdTextBox" Grid.Column="1"
+                         Width="96" Style="{DynamicResource GlassTextBox}"
+                         VerticalContentAlignment="Center" Margin="0,0,10,0" />
+
+                <TextBlock x:Name="MesWorkOrderHintText" Grid.Column="2"
+                           FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+
+            <!-- MES login: POST /api/auth/login -> cached JWT, refreshed on 401; password stays in memory -->
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="MesLoginLabelText" Grid.Column="0" Text="MES login"
+                           FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" Margin="0,0,10,0" />
+
+                <TextBox x:Name="MesUsernameTextBox" Grid.Column="1"
+                         Width="140" Style="{DynamicResource GlassTextBox}"
+                         VerticalContentAlignment="Center" Margin="0,0,8,0" />
+
+                <PasswordBox x:Name="MesPasswordBox" Grid.Column="2"
+                             Width="140" Style="{DynamicResource GlassPasswordBox}"
+                             VerticalContentAlignment="Center" Margin="0,0,10,0" />
+
+                <TextBlock x:Name="MesLoginHintText" Grid.Column="3"
+                           FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" />
             </Grid>
 
             <TextBlock x:Name="LastEventText"

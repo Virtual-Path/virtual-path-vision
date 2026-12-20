@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-199%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-218%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -71,7 +71,7 @@
 | **Agentic loop** | The agent re-inspects uncertain parts with different sensitivity/contrast, records every tool call in JSONL, and chooses pass / reject / quarantine / escalate. |
 | **3D vision** | Depth capture from Virtual-Path-Core or local files; interactive point-cloud viewer, ROI/filters, clustering, RANSAC plane fitting, ICP registration, meshing and surface matching. |
 | **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus and Modbus RTU adapters, plus Modbus TCP, OPC UA and MES reporting. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 199 regression assertions. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 218 regression assertions. |
 
 ### Full feature list
 
@@ -219,8 +219,9 @@ both have external side effects, so the user has to switch it on explicitly.
 | **Stable frames** | Require N consecutive frames with the same verdict (default 3) |
 | **Inspection ROI** | Count only targets inside the zone. **Keep this ticked** |
 | **ROI X/Y/W/H** | Zone in pixels — calibrate per camera |
-| **MES gateway** | Gateway URL. Empty = local statistics only, no network |
-| **MES token** | JWT, see below |
+| **MES gateway** | Gateway URL (default `http://localhost:9090`). Empty = local statistics only, no network |
+| **MES work order ID** | Numeric `workOrderId` from MES; required by `CreateQualityRecordDTO` |
+| **MES login** | Username + password for `POST /api/auth/login`; password lives in memory only |
 
 ### Why stability is not a majority vote
 
@@ -252,8 +253,15 @@ Targets `mes-gateway` from [virtual-path-mes](https://github.com/Virtual-Path/vi
 - **`Authorization: Bearer <JWT>` is required.** The gateway's `JwtAuthGlobalFilter` whitelist
   covers only `/api/auth/login`, `/api/auth/register`, `/actuator/**`. The quality path is not on
   it, so a missing token is a flat 401
+- **Login & auto-refresh:** `POST /api/auth/login` with `{username, password}` returns
+  `Result<Map>` whose `data.token` is the JWT. The client caches it in memory, re-authenticates
+  once on a 401 (the default MES JWT lifetime is 24 h) and respects the gateway's login rate
+  limit (5/min/IP) with a short cooldown after 4xx login failures. Passwords and tokens are never
+  written to disk or logs
 - The body matches `CreateQualityRecordDTO` (**camelCase**):
-  `sn` / `checkType` / `checkResult` / `defectType` / `defectDesc` / …
+  `sn` / `workOrderId` / `checkType` / `checkResult` / `defectType` / `defectDesc` / …
+  - `workOrderId` is **required** (numeric work order id from MES; `/api/quality/workorder-options`
+    lists candidates after login)
   - `checkType` is **required** and restricted to `IPQC|FQC|OQC|巡检|首检|终检`
   - `checkResult` is `PASSED` / `FAILED`
   - strings are clipped to the DTO's `@Size` limits (`sn` 100, `workOrderNo`/`defectType` 50,
@@ -267,9 +275,11 @@ Targets `mes-gateway` from [virtual-path-mes](https://github.com/Virtual-Path/vi
 Reporting never blocks the capture thread — with the gateway unreachable, 150 frames took 346 ms
 (2.31 ms/frame).
 
-> **Unverified**: real gateway connectivity and the login/token flow (requires the `mes-auth`
-> service running). The token lives in memory as plaintext: entered through a password box, never
-> written to disk or logged.
+> **Unverified live**: end-to-end connectivity against a running `virtual-path-mes` stack
+> (MySQL + Redis + auth + quality + gateway). The login/refresh and reporting flow is covered by
+> headless tests against a local fake gateway. MES demo accounts (`admin/admin123`,
+> `wangwu/admin123`) must be changed before production; an MES account needs `quality:create`.
+> The password and JWT live in memory as plaintext and are never written to disk or logged.
 
 ### Pairing with the 3D engine as a virtual camera
 
@@ -412,7 +422,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # Headless regression tests (199 assertions, including 27 PLC protocol checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (218 assertions, including 27 PLC protocol checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   └── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
@@ -449,7 +459,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 | `TranslationService` | `INotifyPropertyChanged` singleton, `ResourceManager`-backed, fires full refresh on culture switch |
 | `StabilityFilter` | Issues a verdict only after N consecutive frames agree; a flip resets the run, and a timeout invalidates it. **Deliberately not a majority vote** — see above |
 | `ProductionLineService` | Orchestration: detect → stabilise → count → report. Target tracking uses signature + nearest-neighbour distance rather than position bucketing, which does not hold for moving parts |
-| `MesClient` | MES gateway client; reporting never blocks the capture thread and distinguishes 4xx (no retry) from 5xx (exponential backoff) |
+| `MesClient` | MES gateway client; logs in via `/api/auth/login`, caches the JWT in memory, re-authenticates once on 401, clips DTO fields and distinguishes 4xx (no retry) from 5xx (exponential backoff); reporting never blocks the capture thread |
 | `AppLogger` | Singleton with INFO/WARN/ERROR levels; capped at 2000 entries and marshalled onto the UI thread so it is safe to call from the capture thread |
 
 > **Threading convention:** capture runs on a background thread, so **UI updates on the

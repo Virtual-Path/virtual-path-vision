@@ -82,6 +82,7 @@ namespace VirtualPathVision.Industrial
 
         private readonly StabilityFilter _stability;
         private readonly MesClient? _mes;
+        private readonly long? _mesWorkOrderId;
 
         private readonly HashSet<string> _settled = new(StringComparer.Ordinal);
         private readonly Dictionary<string, DateTime> _firstSeen = new(StringComparer.Ordinal);
@@ -102,11 +103,16 @@ namespace VirtualPathVision.Industrial
         /// 「速度 x 帧间隔」：默认 60px 对应 30fps 下约 2px/帧 的位移，
         /// 留了很大余量，同时远小于工件间距。
         /// </param>
+        /// <param name="mesWorkOrderId">
+        /// MES 工单主键（<c>CreateQualityRecordDTO.workOrderId</c>，必填）。
+        /// 仅在 <paramref name="mes"/> 非 null 时随质检记录一起发送。
+        /// </param>
         public ProductionLineService(
             StabilityFilter? stability = null,
             MesClient? mes = null,
             float positionBucketSize = 24f,
-            float matchRadius = 60f)
+            float matchRadius = 60f,
+            long? mesWorkOrderId = null)
         {
             if (positionBucketSize <= 0)
                 throw new ArgumentOutOfRangeException(nameof(positionBucketSize));
@@ -115,6 +121,7 @@ namespace VirtualPathVision.Industrial
 
             _stability = stability ?? new StabilityFilter();
             _mes = mes;
+            _mesWorkOrderId = mesWorkOrderId;
             PositionBucketSize = positionBucketSize;
             MatchRadius = matchRadius;
         }
@@ -293,14 +300,15 @@ namespace VirtualPathVision.Industrial
         {
             if (_mes == null) return;
 
-            // 网关 DTO 的必填项是 sn 与 checkType；Confidence 没有对应字段，
-            // 放不进去，只能留在本地日志里。
+            // 网关 DTO 的必填项是 sn、workOrderId、checkType 与 checkResult；
+            // Confidence 没有对应字段，只能留在本地日志里。
             var record = new QualityRecord(
                 Sn: piece.WorkpieceId,
                 Passed: piece.Passed,
                 DefectType: piece.Passed ? null : "visual-nc",
                 DefectDesc: piece.Passed ? null
-                    : $"vision verdict ng (confidence {piece.Confidence:F3})");
+                    : $"vision verdict ng (confidence {piece.Confidence:F3})",
+                WorkOrderId: _mesWorkOrderId);
 
             // 采集线程不等待网关：先记结论，再异步上报
             _ = ReportAsync(piece, record);

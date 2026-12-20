@@ -50,7 +50,9 @@ RoiYTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Emp
 RoiWTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
 RoiHTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
             MesUrlTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
-            MesTokenBox.PasswordChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
+            MesWorkOrderIdTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
+            MesUsernameTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
+            MesPasswordBox.PasswordChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Empty);
 
             UpdateCounters(0, 0, 0);
             RefreshTexts();
@@ -68,6 +70,9 @@ RoiHTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Emp
         public CheckBox RoiCheckBoxEl => RoiCheckBox;
         public TextBox StableFramesTextBoxEl => StableFramesTextBox;
         public TextBox MesUrlTextBoxEl => MesUrlTextBox;
+        public TextBox MesWorkOrderIdTextBoxEl => MesWorkOrderIdTextBox;
+        public TextBox MesUsernameTextBoxEl => MesUsernameTextBox;
+        public PasswordBox MesPasswordBoxEl => MesPasswordBox;
         public TextBlock PassedCountTextEl => PassedCountText;
         public TextBlock FailedCountTextEl => FailedCountText;
         public TextBlock YieldTextEl => YieldText;
@@ -109,10 +114,20 @@ RoiHTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Emp
         public string MesUrl => MesUrlTextBox.Text.Trim();
 
         /// <summary>
-        /// MES 网关 JWT。网关的 <c>JwtAuthGlobalFilter</c> 白名单不含 quality 路径，
-        /// 为空时所有上报都会被 401 拒掉。
+        /// MES 工单主键（<c>CreateQualityRecordDTO.workOrderId</c>，必填）。
+        /// 留空或非正整数时返回 null，由编排层明确拒绝启用远端上报。
         /// </summary>
-        public string MesToken => MesTokenBox.Password.Trim();
+        public long? MesWorkOrderId =>
+            long.TryParse(MesWorkOrderIdTextBox.Text.Trim(), out long id) && id > 0 ? id : null;
+
+        /// <summary>MES 登录用户名（只读快照；不写入日志）。</summary>
+        public string MesUsername => MesUsernameTextBox.Text.Trim();
+
+        /// <summary>
+        /// MES 登录密码。只存在内存中的 PasswordBox 与 MesClient 字段里，
+        /// 不写入 user_settings / appsettings，也不写入日志。
+        /// </summary>
+        public string MesPassword => MesPasswordBox.Password;
 
         /// <summary>刷新计数与良率显示。</summary>
         public void UpdateCounters(int passed, int failed, double yieldRate)
@@ -173,7 +188,16 @@ RoiHTextBox.TextChanged += (_, _) => SettingsChanged?.Invoke(this, EventArgs.Emp
                 ? "连续 N 帧结论一致才判定，避免单帧抖动误报"
                 : "Require N consecutive frames with the same verdict";
             MesLabelText.Text = zh ? "MES 网关" : "MES gateway";
-            MesTokenLabelText.Text = zh ? "网关令牌" : "MES token";
+            MesWorkOrderLabelText.Text = zh ? "MES 工单 ID" : "MES work order ID";
+            MesWorkOrderHintText.Text = zh
+                ? "必填：MES 质检记录要求关联的数字工单 ID（如 1）"
+                : "Required: numeric work order ID from MES (e.g. 1)";
+            MesLoginLabelText.Text = zh ? "MES 账号" : "MES login";
+            MesLoginHintText.Text = zh
+                ? "自动登录并换取 JWT，过期/401 时自动重登；密码只保留在内存"
+                : "Signs in for a JWT and re-authenticates on 401; password stays in memory";
+            MesUsernameTextBox.ToolTip = zh ? "MES 用户名" : "MES username";
+            MesPasswordBox.ToolTip = zh ? "MES 密码（不保存到磁盘）" : "MES password (not persisted)";
         }
     }
 }

@@ -978,33 +978,58 @@ namespace VirtualPathVision
             timeoutSeconds: 1.0);
 
         Industrial.MesClient? mes = null;
+        long? mesWorkOrderId = null;
         string url = card.MesUrl;
-        string token = card.MesToken;
+        string mesUsername = card.MesUsername;
+        string mesPassword = card.MesPassword;
+        string mesState = "Local only";
+        bool mesStateIsError = false;
+
         if (!string.IsNullOrWhiteSpace(url))
         {
-            try
+            long? workOrderId = card.MesWorkOrderId;
+            if (workOrderId is null)
             {
-                mes = new Industrial.MesClient(url, token);
-            }
-            catch (Exception ex)
-            {
-                // 网关地址非法不应阻断采集：编排层降级为"只统计不上报"
-                AppLogger.Instance.Warn($"MES 客户端创建失败，仅本地统计: {ex.Message}");
-                Dispatcher.Invoke(() => card.SetMesState("Invalid", isError: true));
-            }
-
-            if (mes != null && !mes.HasToken)
-            {
-                // 网关 JwtAuthGlobalFilter 的白名单只有 /api/auth/login、
-                // /api/auth/register、/actuator/**，quality 路径需要 Bearer token。
-                // 不提示的话，用户会看到本地计数正常但上报全部 401。
+                mesState = "Need order";
+                mesStateIsError = true;
                 AppLogger.Instance.Warn(
-                    "MES 未提供令牌：网关对 quality 路径强制鉴权，上报将全部返回 401");
-                Dispatcher.Invoke(() => card.SetMesState("No token", isError: true));
+                    "MES 已配置地址但缺少有效工单 ID（CreateQualityRecordDTO.workOrderId 必填）：仅本地统计");
+            }
+            else if (string.IsNullOrWhiteSpace(mesUsername))
+            {
+                mesState = "Need login";
+                mesStateIsError = true;
+                AppLogger.Instance.Warn("MES 已配置地址但缺少登录用户名：仅本地统计");
+            }
+            else if (string.IsNullOrEmpty(mesPassword))
+            {
+                mesState = "Need login";
+                mesStateIsError = true;
+                AppLogger.Instance.Warn("MES 已配置地址但缺少登录密码：仅本地统计");
+            }
+            else
+            {
+                try
+                {
+                    // 账号密码只交给 MesClient 保存在内存中；首个上报自动
+                    // POST /api/auth/login 换取 JWT，401 时自动重登一次。
+                    mes = new Industrial.MesClient(url, username: mesUsername, password: mesPassword);
+                    mesWorkOrderId = workOrderId;
+                    mesState = "Ready";
+                }
+                catch (Exception ex)
+                {
+                    // 网关地址非法不应阻断采集：编排层降级为"只统计不上报"
+                    mes = null;
+                    mesState = "Invalid";
+                    mesStateIsError = true;
+                    AppLogger.Instance.Warn($"MES 客户端创建失败，仅本地统计: {ex.Message}");
+                }
             }
         }
 
-        _productionLine = new Industrial.ProductionLineService(stability, mes);
+        _productionLine = new Industrial.ProductionLineService(
+            stability, mes, mesWorkOrderId: mesWorkOrderId);
 
         _productionLine.OnPieceSettled += piece => Dispatcher.Invoke(() =>
         {
@@ -1028,12 +1053,12 @@ namespace VirtualPathVision
         Dispatcher.Invoke(() =>
         {
             IndustrialPanelCtrl.LineCard.UpdateCounters(0, 0, 0);
-            IndustrialPanelCtrl.LineCard.SetMesState(mes != null ? "Ready" : "Local only");
+            IndustrialPanelCtrl.LineCard.SetMesState(mesState, mesStateIsError);
         });
 
         AppLogger.Instance.Info(
             $"产线编排已启用：稳定帧={card.StableFrames} ROI={(card.UseRoi ? "开" : "关")} " +
-            $"MES={(mes != null ? url : "未配置")}");
+            $"MES={(mes != null ? url + " (workOrderId=" + mesWorkOrderId + ")" : mesState)}");
     }
 
     /// <summary>

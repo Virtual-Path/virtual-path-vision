@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **MES gateway login and work-order binding.** The Production Line card now takes a numeric MES
+  work order ID plus username/password; `MesClient` calls `POST /api/auth/login`, caches the JWT in
+  memory, re-authenticates once on 401, and includes the required `workOrderId` in
+  `CreateQualityRecordDTO` payloads. Passwords/tokens are never persisted or logged. Headless
+  tests now cover login, refresh, failed-login cooldown and work-order propagation (218 assertions).
+
+### Changed
+- CI now uses `actions/checkout@v7` and `actions/setup-dotnet@v6` (Node 24) with NuGet package
+  caching; Dependabot tracks net8-compatible NuGet and GitHub Actions updates.
+- Refreshed net8-compatible dependencies: OpenCvSharp 5.1.0, NModbus 3.0.83, OPC UA 1.5.378.210,
+  Microsoft.Data.Sqlite 8.0.34, Microsoft.Extensions 10.0.16 and AWS SDK 4.0.x patches; removed
+  remaining competition wording from source comments.
+
 ## [3.3.0] - 2026-12-18
 
 ### Added
