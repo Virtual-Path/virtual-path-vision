@@ -106,6 +106,7 @@ namespace VirtualPathVision.Industrial
                 {
                     bool autoAccept = AutoAcceptUntrustedCertificates;
 
+#pragma warning disable CS0618 // OPC UA 1.5.x marks legacy configuration APIs obsolete; keep the existing connection behavior.
                     config = new ApplicationConfiguration
                     {
                         ApplicationName = "VirtualPathVision",
@@ -143,8 +144,6 @@ namespace VirtualPathVision.Industrial
                         TraceConfiguration = new Opc.Ua.TraceConfiguration()
                     };
 
-#pragma warning disable CS0618 // OPC UA 1.5.x 将以下 API 标记为过时，其替代品要求传 ITelemetryContext；
-                    // 为保持现有连接行为不变，此处继续使用旧 API 并统一抑制告警
                     await config.Validate(ApplicationType.Client).ConfigureAwait(false);
 
                     // 自动创建/校验应用证书（静默模式）
