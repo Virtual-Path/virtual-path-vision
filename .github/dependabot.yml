@@ -13,6 +13,16 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # The project targets net8.0-windows; keep major upgrades deliberate.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+      # AWS SDK 4.1 pulls System.IO.Hashing 11, which declares no net8.0 support.
+      - dependency-name: "AWSSDK.*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
 
   - package-ecosystem: "github-actions"
     directory: "/"
