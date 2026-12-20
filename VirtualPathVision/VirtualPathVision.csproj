@@ -35,7 +35,7 @@
     <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Configuration" Version="1.5.378.210" />
     <PackageReference Include="OpenCvSharp5" Version="5.1.0.20261213" />
     <PackageReference Include="OpenCvSharp5.runtime.win" Version="5.1.0.20261213" />
-    <PackageReference Include="OpenCvSharp5.WpfExtensions" Version="5.1.0.20261213" />
+    <PackageReference Include="OpenCvSharp5.WpfExtensions" Version="5.1.0.20261220" />
     <PackageReference Include="S7netplus" Version="0.20.0" />
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
