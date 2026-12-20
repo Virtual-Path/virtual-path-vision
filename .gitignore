@@ -61,7 +61,7 @@ BenchmarkDotNet.Artifacts/
 # .NET Core
 project.lock.json
 project.fragment.lock.json
-# Competition evidence is tracked (small, deterministic). Demo media stays ignored.
+# Benchmark evidence is tracked (small, deterministic). Demo media stays ignored.
 artifacts/*
 !artifacts/README.md
 !artifacts/evaluation.json
@@ -387,5 +387,5 @@ user_settings.json
 # Visual Studio Code
 .vscode/
 
-# Competition pipeline outputs (regenerate with: dotnet run --project VirtualPathVision.Benchmark -- all)
+# Benchmark pipeline outputs (regenerate with: dotnet run --project VirtualPathVision.Benchmark -- all)
 benchmark/dataset/

@@ -73,7 +73,7 @@ public sealed class AgentOptions
 /// <summary>
 /// 检测代理：把"看 → 判断 → 行动"做成可审计的循环。
 ///
-/// <para><b>Agentic 判据</b>（对应竞赛规则）：视觉输出必须改变后续动作，
+/// <para><b>Agentic 判据</b>：视觉输出必须改变后续动作，
 /// 而不只是被记录。本实现里视觉结果会改变三件事之一：</para>
 /// <list type="bullet">
 /// <item>清晰度不足 → 用对比度增强重新检测（改变下一次工具调用的参数）；</item>
@@ -224,7 +224,7 @@ public interface ILineActuator
 
 /// <summary>
 /// 模拟产线执行机构：把动作写成结构化日志，不触碰真实设备。
-/// 用于离线回放与竞赛演示。
+/// 用于离线回放与产线动作演示。
 /// </summary>
 public sealed class SimulatedLineActuator : ILineActuator
 {
@@ -252,7 +252,7 @@ public sealed class SimulatedLineActuator : ILineActuator
     }
 }
 
-/// <summary>把代理轨迹写成 JSONL，作为竞赛要求的可审计证据。</summary>
+/// <summary>把代理轨迹写成 JSONL，作为可审计的决策证据。</summary>
 public static class AgentTrace
 {
     private static readonly JsonSerializerOptions Options = new()

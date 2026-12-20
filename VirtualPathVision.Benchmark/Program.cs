@@ -43,7 +43,7 @@ static int RunAll(CliOptions options)
 static int Help()
 {
     Console.WriteLine("""
-    VirtualPathVision 竞赛流水线
+    VirtualPathVision 评测流水线
 
       dataset   生成可控缺陷数据集（PNG + labels.jsonl）
       eval      跑批量评测，输出 evaluation.json / evaluation.md / sweep.json

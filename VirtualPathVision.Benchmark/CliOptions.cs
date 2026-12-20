@@ -2,7 +2,7 @@ namespace VirtualPathVision.Benchmark;
 
 /// <summary>
 /// 极简命令行参数解析：只支持 <c>--key value</c> 与 <c>--flag</c>。
-/// 竞赛流水线要保持零依赖，所以没有引入 System.CommandLine。
+/// 评测流水线要保持零依赖，所以没有引入 System.CommandLine。
 /// </summary>
 public sealed record CliOptions
 {
