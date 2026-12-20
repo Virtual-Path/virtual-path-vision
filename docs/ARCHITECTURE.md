@@ -50,6 +50,77 @@ flowchart LR
 | `EvaluationRunner.Run` | dataset dir + options | `EvaluationReport` | deterministic for a fixed dataset and options |
 | `S3Service.UploadDetectionScreenshotAsync` | frame + mode | object key | key includes date and mode |
 
+## Desktop integration architecture
+
+The WPF console embeds both the inspection pipeline and a package-independent integration layer
+under `VirtualPathVision/Integration/` (no additional NuGet packages). The desktop event flow is:
+
+```mermaid
+flowchart LR
+    subgraph ACQ["Acquisition (capture thread)"]
+        UVC["Local camera (index)"]
+        NET["Network stream<br/>RTSP/RTMP/HTTP URL"]
+        SEQ["Replay<br/>video file or image folder"]
+        REC["RecordingComponent<br/>MP4/H264 → mp4v/MJPG → AVI"]
+    end
+
+    subgraph LINE["Production line orchestration"]
+        PLS["ProductionLineService<br/>stability filter + counters"]
+        MES["MesClient<br/>login → JWT → 401 re-login"]
+    end
+
+    subgraph INT["IntegrationHub (background fan-out)"]
+        STORE["InspectionResultStore<br/>ring buffer 200 + channels"]
+        API["LocalApiServer<br/>127.0.0.1 REST / OpenAPI 3 / SSE"]
+        HOOK["WebhookPublisher<br/>HTTP POST JSON"]
+        MQTT["MqttPublisher<br/>MQTT 3.1.1 / Sparkplug B DDATA"]
+        AUDIT["AuditLogWriter<br/>JSON Lines"]
+    end
+
+    UVC --> PLS
+    NET --> PLS
+    SEQ --> PLS
+    UVC --> REC
+    PLS -- "settled piece" --> HUB["IntegrationHub.Publish"]
+    PLS --> MES
+    HUB --> STORE --> API
+    HUB --> HOOK
+    HUB --> MQTT
+    LOG["AppLogger"] --> AUDIT
+```
+
+| Component | Input | Output | Contract |
+|---|---|---|---|
+| `VideoStreamUrl` / `ImageSequenceReplay` | panel fields or folder path | stream URL / sorted image list | pure helpers, unit-tested |
+| `ProductionLineService` | detections + timestamp | `PieceResult` events | 3-frame stability, thread-safe counters |
+| `MesClient` | piece + `workOrderId` | gateway record id / `MesReportResult` | login + cached JWT, 401 retry once, 4xx no retry |
+| `IntegrationHub.Publish` | `InspectionResultEvent` | store entry + async deliveries | synchronous ring-buffer add, non-blocking fan-out |
+| `LocalApiServer` | `GET` + optional bearer token | JSON / SSE stream | loopback only, OpenAPI 3.0.3 |
+| `WebhookPublisher` | event | HTTP POST | JSON body, optional bearer, 5 s timeout, single attempt |
+| `MqttPublisher` | event | MQTT PUBLISH | clean-session MQTT 3.1.1, QoS 0, JSON or Sparkplug B DDATA protobuf |
+| `AuditLogWriter` | `AppLogger` entries | JSONL file | single background writer, UTC timestamps |
+
+### Event contract
+
+Every interface carries `InspectionResultEvent` (`schemaVersion: "1.0"`, camelCase, UTC ISO-8601
+`timestampUtc`): `eventId`, `timestampUtc`, `schemaVersion`, `deviceId`, `source`, `sn`, `passed`,
+`verdict`, `stableFrames`, `confidence`, `defectType`, `defectDesc`, `passedCount`, `failedCount`,
+`yieldRate`, optional `workOrderId`. See [`INTEGRATION.md`](INTEGRATION.md) for route, topic and
+config details.
+
+### Integration threading and failure containment
+
+- `ProductionLineService.OnPieceSettled` runs on the capture thread; the event is built there and
+  `IntegrationHub.Publish` only enqueues background work, so slow HTTP/MQTT endpoints never block
+  frame processing.
+- The store and SSE fan-out are updated synchronously before network deliveries begin.
+- Webhook/MQTT failures are reported through `IntegrationHub.OnError`, `LastError` and the log;
+  they do not stop subsequent events. No persistent retry queue exists.
+- Local API binding failure is non-fatal: the hub records an error and keeps the rest of the app
+  running.
+- MES credentials/JWT and MQTT passwords are held in memory / read from config; they are not
+  written to logs. The local API is loopback-only with an optional bearer token and no TLS.
+
 ## Determinism
 
 - Dataset: `seed = 20261026 + index × 7919`, per-sample `Random(seed)`; no wall-clock, no unordered iteration.

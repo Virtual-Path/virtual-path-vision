@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README EN/ZH document the integration contract, new capture/recording/3D/protocol options and
   explicitly list still-unimplemented vendor-SDK/hardware areas (OPC UA Server, GenICam/GigE/USB3
   Vision/ONVIF, EtherNet/IP/PROFINET/MC Protocol/FINS/ADS/SECS-GEM, glTF, TensorRT/Triton).
+- Documentation refresh: added `docs/INTEGRATION.md` (REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B,
+  audit log, MES contract, compatibility matrix) and updated `docs/3D_VISION.md`,
+  `docs/PLC_PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/TECHNICAL_REPORT.md`, `SECURITY.md` and
+  `artifacts/README.md` to match the current implementation, dependencies and 314-test count.
 
 ## [3.3.0] - 2026-12-18
 

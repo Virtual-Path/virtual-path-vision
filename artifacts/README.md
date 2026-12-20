@@ -33,6 +33,6 @@ dotnet run --project VirtualPathVision.Benchmark -- all
 - The benchmark is **synthetic**, generated from a fixed seed.
 - The detector excludes a **17 px** border around the part; defects there are not inspected.
 - AWS is a **dry-run receipt only**. The CloudFormation template is in `infra/template.yaml`; live deployment is not claimed.
-- The physical USB/MSMF camera path and MES/PLC integration are not commissioned in this demo.
+- The physical USB/MSMF camera path, real network streams, and live MES/PLC hardware integration are not commissioned in this demo. The MES client and loopback/webhook/MQTT integration code are covered only by headless tests against local fake endpoints/brokers; see `docs/INTEGRATION.md`.
 
 See `docs/TECHNICAL_REPORT.md` for the full design and failure analysis.

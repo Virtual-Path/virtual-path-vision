@@ -15,6 +15,7 @@ VirtualPath Vision is a working industrial vision console (WPF + OpenCvSharp 5).
 - **An agentic inspection loop** where the visual result changes the next action: re-acquire, re-inspect with different parameters, quarantine for human review, reject, or pass — every step is written to a JSONL trace.
 - **A reproducible benchmark**: 800 synthetic parts with exact labels and bounding boxes, 120.7 MB, generated from a fixed seed.
 - **An AWS path** (S3 + Lambda + CloudWatch + SNS) that stores evidence and aggregates batch metrics.
+- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (314 assertions total, no cloud or hardware required).
 
 Headline results on the 800-part benchmark (sensitivity 0.60, single thread):
 
@@ -53,11 +54,12 @@ The result is not a demo of a detector; it is a closed loop with evidence.
 
 | Layer | Component | Responsibility |
 |---|---|---|
-| Acquisition | `VirtualPathVision/Components/VideoCaptureComponent.cs` | USB camera or MJPEG network stream |
+| Acquisition | `VirtualPathVision/Components/VideoCaptureComponent.cs`, `VideoStreamUrl.cs`, `ImageSequenceReplay.cs` | Local camera (index), RTSP/RTMP/HTTP network stream URL, video file or image-sequence replay, MP4/AVI recording |
 | Virtual camera | `VirtualPath-Core/.../CameraBridge` | headless offscreen render → `/cam1` MJPEG |
 | Detection | `VirtualPathVision.Inspection/DefectDetector.cs` | part mask, two-scale response, classification, scoring |
 | Decision | `VirtualPathVision.Inspection/Agent/InspectionAgent.cs` | re-acquire / re-inspect / quarantine / reject / pass |
-| Execution | `ILineActuator` | conveyor, diverter, andon, MES report |
+| Execution | `ILineActuator`, `MesClient` | conveyor, diverter, andon, MES login + quality record report |
+| System integration | `VirtualPathVision/Integration/` | loopback REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B, JSONL audit |
 | Benchmark | `SyntheticDataset.cs` + `EvaluationRunner.cs` | labels, metrics, failure cases |
 | Evidence | `EvidenceRenderer.cs`, `EvidencePackager` | annotated JPEG + JSON per part |
 | Operator UI | `MainWindow.ProcessByMode` + `ProcessingPanel` | Surface Defect mode, ROI reuse, line verdict, on-transition NG evidence |
@@ -65,7 +67,7 @@ The result is not a demo of a detector; it is a closed loop with evidence.
 
 The desktop app is no longer only a viewer: **Surface Defect** is the 12th processing mode and calls the same `DefectDetector` as the benchmark. The headless CLI remains for reproducible measurement, but both paths reference `VirtualPathVision.Inspection`, so the measured code is the shipped code.
 
-Desktop path: `VideoCaptureComponent` (USB / file / MJPEG, including the engine's `/cam1`) → `MainWindow.ProcessByMode` (ROI crop, detection, coordinates mapped back to the full frame) → `ProductionLineService` (3-frame stability through an explicit verdict) → optional evidence PNG. The capture thread never reads WPF controls directly; line settings are snapshotted on the UI thread (`_lineEnabled`, `_lineUseRoi`, `_lineRoi`). Reading `LineCard` from the capture thread used to crash the app, and the snapshot is the fix.
+Desktop path: `VideoCaptureComponent` (local camera / file / image sequence / RTSP-RTMP-HTTP stream, including the engine's `/cam1`) → `MainWindow.ProcessByMode` (ROI crop, detection, coordinates mapped back to the full frame) → `ProductionLineService` (3-frame stability through an explicit verdict) → optional evidence PNG, MES quality record report and `IntegrationHub` event. The capture thread never reads WPF controls directly; line settings are snapshotted on the UI thread (`_lineEnabled`, `_lineUseRoi`, `_lineRoi`). Reading `LineCard` from the capture thread used to crash the app, and the snapshot is the fix.
 
 ---
 
@@ -306,6 +308,37 @@ Deployment is one CloudFormation stack (`infra/template.yaml`), with the Lambda 
 
 **Verification status:** the AWS path compiles against `AWSSDK.S3` / `AWSSDK.Lambda` / `AWSSDK.SimpleNotificationService` and has a dry-run mode that produces `artifacts/aws-receipt.json`. No AWS credentials were available in the build environment, so the live upload/invoke/publish path is **not yet verified end to end**. `infra/README.md` lists the exact commands and acceptance checks; the receipt records the upload list, Lambda response and SNS message id once credentials are supplied.
 
+### 9.1 System integration interfaces
+
+The console exposes settled production-line results through four local/outbound surfaces (full
+reference: [`INTEGRATION.md`](INTEGRATION.md)):
+
+| Surface | Default | Contract |
+|---|---|---|
+| Loopback REST + OpenAPI + SSE | `http://127.0.0.1:8099` | `GET /api/v1/health`, `/openapi.json`, `/api/v1/status`, `/api/v1/results/latest`, `/api/v1/results?limit=N`, `/api/v1/events` (SSE); optional bearer token |
+| HTTP webhook | disabled until URL set | `POST` event JSON, optional bearer token, 5 s timeout |
+| MQTT 3.1.1 publisher | disabled | JSON mode topic `{TopicPrefix}/{deviceId}/result`; Sparkplug B mode topic `spBv1.0/{groupId}/DDATA/{edgeNodeId}/{deviceId}` with protobuf DDATA payload; QoS 0; optional TLS/user+password |
+| JSONL audit log | `%LOCALAPPDATA%/VirtualPathVision/audit.jsonl` | `{timestampUtc, level, message}` per application log entry, single background writer |
+
+All transports share `InspectionResultEvent` (`schemaVersion: "1.0"`, camelCase, UTC ISO-8601):
+`eventId`, `timestampUtc`, `schemaVersion`, `deviceId`, `source`, `sn`, `passed`, `verdict`,
+`stableFrames`, `confidence`, `defectType`, `defectDesc`, `passedCount`, `failedCount`, `yieldRate`,
+optional `workOrderId`. Delivery is best-effort per event: the in-memory ring buffer is updated
+synchronously, while webhook and MQTT sends run off the capture thread with failure reporting but no
+persistent retry queue.
+
+MES reporting from the Production Line card logs in via `POST /api/auth/login`, caches the JWT in
+memory, re-authenticates once on `401`, sends the required `workOrderId` in
+`CreateQualityRecordDTO`, and finishes with `/api/quality/record/{id}/pass` or `/fail`. Passwords
+and JWTs are never written to disk or logs.
+
+**Verification status:** covered by headless tests against fake HTTP/TCP gateways and brokers
+(`IntegrationTests`, `InteropTests`); not yet verified against a live MQTT broker, secure OPC UA
+server, running `virtual-path-mes` stack or real cameras/PLCs. Still unimplemented: OPC UA Server,
+GenICam / GigE Vision / USB3 Vision / ONVIF, EtherNet/IP / PROFINET / MC Protocol / FINS / ADS /
+SECS-GEM, glTF / ROS 2 exchange, TensorRT / Triton serving and Windows Event Log / Syslog /
+OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE lifecycle).
+
 ---
 
 ## 10. Limitations
@@ -316,6 +349,8 @@ Deployment is one CloudFormation stack (`infra/template.yaml`), with the Lambda 
 4. **Edge exclusion** (17 px) is a real blind spot, documented in §8.4.
 5. **AWS live path unverified** (see §9).
 6. **No model training.** This is classical OpenCV, chosen for determinism, explainability and 128 FPS on CPU. A learned segmenter would likely improve stain recall, at the cost of a training set and a GPU.
+7. **Integration delivery is best-effort.** Webhook and MQTT deliveries are attempted once per event off the capture thread; there is no persistent outbox or retry queue. The loopback API is unauthenticated unless `Integration.Api.Token` is set and has no TLS.
+8. **Hardware and vendor-protocol gaps.** Real S7/Modbus RTU hardware, live MES, secure OPC UA servers and MQTT brokers are not commissioned in this repository; OPC UA Server, GenICam/GigE/USB3 Vision/ONVIF, EtherNet/IP, PROFINET, MC Protocol, FINS, ADS, SECS-GEM, glTF and TensorRT/Triton are not implemented.
 
 ---
 
@@ -325,7 +360,7 @@ Deployment is one CloudFormation stack (`infra/template.yaml`), with the Lambda 
 # 1) Build
 dotnet build VirtualPathVision.sln
 
-# 2) Tests (87 production-line + 30 inspection assertions, 0 failures)
+# 2) Tests (314 headless assertions across production-line, inspection, PLC, 3D, integration and interop suites; no cloud/hardware required)
 dotnet run --project VirtualPathVision.Tests
 
 # 3) Dataset → evaluation → agent loop → dry-run AWS
@@ -351,7 +386,7 @@ Artifacts:
 | `artifacts/evidence/*.jpg` | stratified annotated evidence (12 images) |
 | `artifacts/aws-receipt.json` | dry-run or live AWS receipt |
 
-Pinned dependencies: `OpenCvSharp5 5.0.0.20260905`, `AWSSDK.S3 4.0.103.1`, `AWSSDK.Lambda`, `AWSSDK.SimpleNotificationService`, `Microsoft.Data.Sqlite 8.0.33`, `SQLitePCLRaw 2.1.13`, `System.Text.Json 10.0.16`; .NET 8.
+Pinned dependencies (net8.0): `OpenCvSharp5 5.1.0.20261213` (+ runtime/win + WpfExtensions), `NModbus 3.0.83`, `OPCFoundation.NetStandard.Opc.Ua.Client/Configuration 1.5.378.210`, `S7netplus 0.20.0`, `ZXing.Net 0.16.11`, `Microsoft.Data.Sqlite 8.0.34`, `Microsoft.Extensions.Configuration.* / DependencyInjection 10.0.16`, `System.Text.Json 10.0.16`, `AWSSDK.S3 4.0.104.12`, `AWSSDK.Lambda 4.0.111.4`, `AWSSDK.SimpleNotificationService 4.0.100.26`; .NET 8. The integration layer uses no extra packages.
 
 A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, sweep, the full 800-part trace, the actuator log and the AWS dry-run receipt — so the numbers above can be inspected without running the pipeline.
 
@@ -363,7 +398,8 @@ A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, 
 |---|---|
 | Uses OpenCV 5 for substantive analysis | `DefectDetector` (Otsu, Gaussian scale space, morphology, contours) on `OpenCvSharp5 5.0.0.20260905` |
 | Meaningful AWS component | S3 evidence lake + Lambda aggregation + CloudWatch metrics + SNS review alerts (`infra/template.yaml`) |
-| Working application | WPF console with Surface Defect mode (12 modes) + headless benchmark CLI; virtual camera via `VirtualPath-Core` MJPEG |
+| Working application | WPF console with 12 processing modes, Surface Defect mode, RTSP/RTMP/HTTP capture + image-sequence replay, MP4/AVI recording, 3D PLY/PCD/OBJ/STL import-export, Modbus TCP/RTU + OPC UA client, MES reporting and loopback REST/OpenAPI/SSE/webhook/MQTT integration; headless benchmark CLI; virtual camera via `VirtualPath-Core` MJPEG |
+| System integration | §9.1 and [`INTEGRATION.md`](INTEGRATION.md): REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B DDATA, JSONL audit, MES login/JWT flow |
 | Technical report | this document |
 | Architecture diagram | `architecture.svg` / `ARCHITECTURE.md` |
 | Evaluation with failure cases | §7–§8, `artifacts/evaluation.json`, evidence grid |
@@ -377,3 +413,4 @@ A recorded run is committed under [`artifacts/`](../artifacts/) — evaluation, 
 2. Replace the coarse stain scale with a small U-Net trained on the synthetic data plus 50 real labelled parts; keep the classical path as a fallback.
 3. Make re-inspection **evidence-preserving**: store both passes and require an explicit "cleared" justification, closing the §8.2 false-negative hole.
 4. Ship the agent trace to AWS as structured events (Firehose → Athena) instead of only JSON files, so quality engineers can query "show me every part cleared by re-inspection".
+5. Add a durable outbox/replay queue (and QoS 1 / full Sparkplug B birth lifecycle) behind the integration hub for deployments that cannot tolerate best-effort webhook or MQTT delivery.

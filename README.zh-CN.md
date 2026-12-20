@@ -282,7 +282,7 @@ ROI 的几何基准是引擎场景的 `DemoScene.InspectionX` / `InspectionHalfW
 
 ### 系统集成接口：REST / OpenAPI / SSE / Webhook / MQTT / 审计日志
 
-产线每稳定判定一件工件就生成一条带 Schema 版本的结果事件，并扇出到已启用的接口，全程不阻塞采集线程。相关配置位于 `appsettings.json` 的 `Integration` 段（启动时读取一次）。
+产线每稳定判定一件工件就生成一条带 Schema 版本的结果事件，并扇出到已启用的接口，全程不阻塞采集线程。相关配置位于 `appsettings.json` 的 `Integration` 段（启动时读取一次）。完整参考：[docs/INTEGRATION.md](docs/INTEGRATION.md)。
 
 统一事件（`schemaVersion: "1.0"`、camelCase JSON、UTC ISO-8601 时间戳）：
 
@@ -504,6 +504,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── MeshIo.cs                    # OBJ/STL 读写
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info 导出
 ├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
+├── docs/INTEGRATION.md              # REST/OpenAPI/SSE、Webhook、MQTT/Sparkplug B、审计接口契约
 ├── VirtualPathVision.Benchmark/   # 命令行：dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation 模板 + AWS 部署验证说明
 ├── docs/                              # 技术报告、架构图、3D/PLC 指南、品牌资源

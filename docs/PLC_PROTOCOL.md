@@ -2,8 +2,9 @@
 
 This document describes the protocol-neutral PLC layer under
 `VirtualPathVision/Industrial/Plc/`. It includes an in-memory simulator, an
-S7.NetPlus adapter, a Modbus RTU adapter, and the Industrial-page PLC card.
-Snap7 hardware integration is the next step; the PLC card is already localized.
+S7.NetPlus adapter (with selectable S7 CPU type), a Modbus RTU adapter, and the
+Industrial-page PLC card. Real PLC hardware validation and Snap7 local
+integration are still open; the PLC card is localized (EN/中文).
 
 ## Memory layout (S7-style)
 
@@ -50,28 +51,77 @@ recipe controller does not depend on a vendor SDK.
 
 - `InMemoryPlcClient` — deterministic simulator (DB1/DB2/M10) with optional
   automatic handshake and NG simulation; used by tests and local demos.
-- `S7PlcClient` — S7.NetPlus (`S7netplus` 0.20.0) adapter for S7-1200/1500.
-  It shares the same DB1/DB2/M10 map. It compiles, but has not been tested
-  against real hardware or a Snap7 simulator yet.
+- `S7PlcClient` — S7.NetPlus (`S7netplus` 0.20.0) adapter for S7-1200/1500/300/400/200
+  (CPU type selected in the Industrial card; rack/slot/port configurable). It shares the
+  same DB1/DB2/M10 map. It compiles, but has not been tested against real hardware or a
+  Snap7 simulator yet.
 - `ModbusRtuPlcClient` — NModbus RTU adapter (serial port + `System.IO.Ports`).
   It maps DB1/DB2 to holding registers and M10 bits to coils via configurable
-  base addresses (`RecipeRegisterBase`, `AlarmRegisterBase`, `CoilBase`). It has
-  not been tested against a serial PLC yet.
+  base addresses (`RecipeRegisterBase`, `AlarmRegisterBase`, `CoilBase`). The card exposes
+  COM port, baud rate, unit ID and parity (data bits 8 / stop bits 1 defaults); the base
+  addresses remain code-level options. It has not been tested against a serial PLC yet.
 
 Planned work:
 
 - Snap7 local integration test for the existing S7 adapter.
 
+## Industrial-page Modbus TCP enhancements
+
+The same Industrial page hosts a Modbus TCP master (`Industrial/ModbusTcpDriver.cs`), separate
+from the Modbus RTU `IPlcClient` adapter:
+
+- **32-bit value layout** — `Industrial/ModbusRegisterOrder.cs` provides
+  `ModbusRegisterCodec` with four layouts across two holding registers:
+  `BigEndian` (ABCD), `BigEndianByteSwap` (BADC), `LittleEndianByteSwap` (CDAB) and
+  `LittleEndian` (DCBA). UInt32, Int32 and Float32 split/combine helpers round-trip in all orders.
+- **Driver operations** — single/batch `ReadHoldingRegisters`, `ReadHoldingRegisters32`,
+  `ReadFloat32`, `WriteSingleRegister`, `WriteSingleRegister32`, `WriteFloat32`,
+  `WriteMultipleRegisters` (FC16, up to 123 registers), `ReadHoldingRegistersBatch` (multiple
+  address/count ranges under one lock). The UI supports U16 / U32 / F32 and the four byte
+  orders for a single address; batch point tables are an API-level capability.
+- Raw Modbus remains unauthenticated/unencrypted by protocol design; isolate it on a trusted
+  network.
+
+## Industrial-page OPC UA client enhancements
+
+`Industrial/OpcUaDriver.cs` uses the OPC Foundation .NET Standard client stack:
+
+- **Identity** — `ConfigureSecurity(username, password, policy, mode)`; username and password
+  must be supplied together or both omitted. `UserIdentity` is passed when creating the session;
+  the password is kept in memory only and is not logged.
+- **Security policies** — `None` (default), `Basic128Rsa15`, `Basic256`, `Basic256Sha256`,
+  `Aes128_Sha256_RsaOaep`, `Aes256_Sha256_RsaPss`.
+- **Security modes** — `None` (default), `Sign`, `SignAndEncrypt`. Invalid names are rejected.
+- **Reads/writes** — `ReadNodeAsync` / `WriteNodeAsync` for one node; `ReadNodesAsync` issues one
+  batched OPC UA read for many nodes and returns `nodeId → value` strings.
+- **Subscriptions** — `SubscribeAsync(nodeIds, publishingIntervalMs, callback)` creates a real
+  `Subscription` + `MonitoredItem`s and delivers `(nodeId, DataValue)` changes. Calling it again
+  replaces the previous subscription; disconnecting disposes it.
+- **Certificate validation** — `AutoAcceptUntrustedCertificates` defaults to `true` for isolated
+  line commissioning; set it to `false` to enforce the platform trust chain.
+- The Industrial card exposes endpoint, username/password, security policy/mode and single-node
+  read/write; batch reads and subscriptions are available through the driver API.
+- **Not implemented:** an **OPC UA Server** inside Vision (requires the separate
+  `OPCFoundation.NetStandard.Opc.Ua.Server` package, which is not referenced and was not
+  available from the configured NuGet source). Secure connections have only been unit-tested
+  for configuration validation, not against a live secured OPC UA server.
+- **Other PLC protocols not implemented:** EtherNet/IP, PROFINET, Mitsubishi MC Protocol, Omron
+  FINS, Beckhoff ADS and SECS/GEM.
+
 ## Tests
 
-`VirtualPathVision.Tests/PlcTests.cs` covers:
+`VirtualPathVision.Tests/PlcTests.cs` covers the 27 PLC protocol assertions:
 
 - 16-word recipe round-trip, validation and readback mismatch;
 - successful download and readback verification;
 - NG handshake without retry;
 - timeout with retries and request cleanup;
 - alarm word/bit parsing;
-- heartbeat interval and toggle behavior.
+- heartbeat interval and toggle behavior;
+- alarm boundary cases.
+
+`InteropTests.cs` additionally covers the Modbus 32-bit register layouts (all four orders,
+UInt32/Int32/Float32 round-trips and order parsing) and OPC UA security configuration validation.
 
 Run:
 
@@ -79,5 +129,7 @@ Run:
 dotnet run --project VirtualPathVision.Tests/VirtualPathVision.Tests.csproj
 ```
 
-Current status: **protocol layer + in-memory simulator + S7.NetPlus adapter + Modbus RTU adapter +
-Industrial-page PLC card + localization + tests done; real PLC/Snap7 integration is not yet implemented.**
+Current status: **protocol layer + in-memory simulator + S7.NetPlus adapter (CPU selectable) +
+Modbus RTU adapter + Modbus TCP 32-bit/batch helpers + OPC UA client security/batch/subscription
+APIs + Industrial-page card + localization + tests done; real PLC/Snap7 hardware, live secure OPC UA
+server, OPC UA Server and other vendor PLC protocols are not yet implemented/validated.**

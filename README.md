@@ -287,7 +287,7 @@ Reporting never blocks the capture thread — with the gateway unreachable, 150 
 
 Every settled production-line piece emits a schema-versioned event and fans out to the enabled
 interfaces without blocking the capture thread. Enable/configure them under `Integration` in
-`appsettings.json` (read once at startup).
+`appsettings.json` (read once at startup). Full reference: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 
 Unified event (`schemaVersion: "1.0"`, camelCase JSON, UTC ISO-8601 timestamps):
 
@@ -531,6 +531,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── MeshIo.cs                    # OBJ/STL read/write
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info export
 ├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
+├── docs/INTEGRATION.md              # REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B, audit contract
 ├── VirtualPathVision.Benchmark/   # CLI: dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation stack + AWS deploy and verification notes
 ├── docs/                              # Technical report, architecture, 3D/PLC guides, brand kit

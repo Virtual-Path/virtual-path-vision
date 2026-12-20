@@ -34,22 +34,58 @@ keys, tokens, or endpoints from logs and screenshots.
 Runtime data such as `user_settings.json` (language / theme / window state) is
 stored next to the executable and contains no secrets.
 
-### MES gateway token
+### MES gateway credentials and JWT
 
-The production-line card accepts a JWT for the MES gateway (see the
-[protocol notes](README.md#mes-gateway-contract)). How it is handled:
+The production-line card signs in to the MES gateway with a username/password
+(see the [MES gateway contract](README.md#mes-gateway-contract)). How they are handled:
 
-- Entered through a password box — not a plain text box
-- **Never** written to disk, `user_settings.json`, or the application log
-- Held as plaintext in the process for the lifetime of the orchestration layer
+- The password is entered through a password box; the password and the issued JWT
+  are held as plaintext **in process memory only**
+- **Never** written to disk, `user_settings.json`, `appsettings.json`, or the
+  application log
+- The password is sent only to `POST /api/auth/login`; the JWT is sent only as
+  `Authorization: Bearer <JWT>` to the configured MES gateway
+- On `401` the client logs in again once (failed logins enter a 15 s cooldown), and a
+  second `401` is rejected without looping
+- The client fields are cleared on dispose
 
-The plaintext-in-memory part is a known limitation, not an oversight: the token
-is supplied at runtime and there is no OS credential store integration. Do not
-paste a production token into a bug report.
+Plaintext-in-memory storage is a known limitation, not an oversight: there is no OS
+credential store integration. Do not paste production credentials or tokens into a
+bug report.
+
+### Local API, webhook and MQTT settings
+
+The optional integration interfaces (`Integration` section of `appsettings.json`) read
+their secrets from that file when configured:
+
+- `Integration.Api.Token` — optional bearer token for the loopback REST/SSE server.
+  Health and OpenAPI routes are public; all other routes require the token when set.
+  The server binds `127.0.0.1` only and has no TLS. Without a token, any local process
+  can read inspection results.
+- `Integration.Webhook.Token` — optional bearer token sent to the configured webhook URL.
+- `Integration.Mqtt.Username` / `Integration.Mqtt.Password` — optional MQTT credentials,
+  sent only in the MQTT CONNECT packet. TLS validates the broker certificate using the
+  OS trust store (no option to skip validation).
+- Events sent to webhooks, MQTT and the local API include workpiece identifiers,
+  verdicts, defect descriptions, counters and the configured `workOrderId`. Only send
+  them to trusted endpoints.
+- Restrict file permissions on `appsettings.json` (or avoid putting shared secrets in
+  it) on multi-user machines. Tokens and MQTT passwords are not written to logs.
+
+### Audit log
+
+`Integration.Audit` (enabled by default) writes application log entries to
+`%LOCALAPPDATA%/VirtualPathVision/audit.jsonl` as JSON Lines. Entries can contain file
+paths, workpiece IDs, configured endpoints and MES/gateway response bodies (never
+passwords or JWTs). Treat the file as production data, secure it appropriately, and
+disable or redirect it with `Integration.Audit.Enabled` / `Path` if required.
 
 ### Network stream source
 
-A "Network Stream" source accepts an arbitrary host, port, and path and fetches
-it with OpenCV. Treat the URL as untrusted input — there is no allow-list, and
-the path segment previously had to be typed correctly by hand (a wrong path
-produces a 404 that surfaces only as "cannot connect").
+A "Network Stream" source now accepts a protocol selection (`http`, `https`, `rtsp`,
+`rtmp`), host/port/path fields, or a complete stream URL pasted into the host/path box
+(including `rtsp://user:pass@host/...`). The URL is passed to OpenCV; treat it as
+untrusted input — there is no allow-list, and a wrong scheme/path surfaces only as a
+connection failure. Stream URLs are not persisted to `user_settings.json`; avoid
+embedding credentials in the URL on shared machines and keep them out of screenshots
+and bug reports.
