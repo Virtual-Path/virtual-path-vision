@@ -64,6 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     about text from AWS-only to Multi-Cloud.
 
 ### Changed
+- **Camera page layout: larger preview with collapsible settings.** Replaced the tall always-open
+  source card with a compact two-row toolbar (title/status + connect actions + dual-view toggle,
+  source picker + Settings fold button) and a collapsible `SettingsDetailPanel` containing camera
+  index, network URL and replay options. Settings start collapsed, auto-expand when switching to
+  Network Stream / File Replay, and auto-collapse after a successful connection so the preview takes
+  the remaining viewport. Preview card padding reduced to 12px, minimum preview height lowered, and
+  bottom controls/stats made more compact; network config uses a wrapping layout for narrow widths.
 - **Slim theme-aware scrollbars.** Replaced the default Windows scrollbar with a 10px rounded
   overlay-style rail/no-arrow template in both light and dark themes: rounded 6px draggable thumb
   (minimum 24px), transparent page-repeat zones, hover/drag highlight, subtle track rail and

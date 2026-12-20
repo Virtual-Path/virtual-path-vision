@@ -11,13 +11,16 @@
         </Grid.RowDefinitions>
 
         <!-- ═══════════════════════════════════════════════════════════
-             CARD 1 — Connection & Source
+             CARD 1 — Compact camera toolbar + collapsible source settings
+             Only the title/status, primary actions and source picker stay
+             visible; camera index, network URL and replay options fold
+             into SettingsDetailPanel to maximize the preview area.
              ═══════════════════════════════════════════════════════════ -->
-        <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="24" Margin="0,0,0,12">
+        <Border Grid.Row="0" Style="{DynamicResource GlassCard}" Padding="16,12" Margin="0,0,0,12">
             <StackPanel>
 
-                <!-- Header -->
-                <Grid Margin="0,0,0,18">
+                <!-- Header: title/status + connect actions + dual view -->
+                <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -26,11 +29,11 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="SectionTitleText"
                                    Text="Camera"
-                                   FontSize="20"
+                                   FontSize="18"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                    VerticalAlignment="Center" />
-                        <Border Margin="14,0,0,0" Padding="10,4" CornerRadius="14"
+                        <Border Margin="12,0,0,0" Padding="9,3" CornerRadius="14"
                                 Background="{DynamicResource PrimaryDimBrush}"
                                 BorderBrush="{DynamicResource GlassBorderBrush}"
                                 BorderThickness="1">
@@ -56,27 +59,54 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- 双视图开关（默认关闭：仅显示单屏） -->
-                    <ToggleButton x:Name="DualViewToggle"
-                                  Grid.Column="1"
-                                  Style="{DynamicResource GlassToggleButton}"
-                                  ToolTip="第二视图 / Dual View"
-                                  Click="DualViewToggle_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7C4;" FontFamily="Segoe MDL2 Assets"
-                                       FontSize="14" VerticalAlignment="Center" />
-                            <TextBlock x:Name="DualViewLabelText" Text="双视图" FontSize="12"
-                                       Margin="8,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ToggleButton>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="ConnectButton"
+                                Content="Connect"
+                                Style="{DynamicResource AccentButton}"
+                                Padding="12,6"
+                                FontSize="12"
+                                Click="ConnectButton_Click"
+                                Margin="0,0,8,0" />
+                        <Button x:Name="DisconnectButton"
+                                Content="Disconnect"
+                                Style="{DynamicResource DangerButton}"
+                                Padding="12,6"
+                                FontSize="12"
+                                IsEnabled="False"
+                                Click="DisconnectButton_Click"
+                                Margin="0,0,8,0" />
+                        <Button x:Name="LoadImageButton"
+                                Content="Load Image"
+                                Style="{DynamicResource GlassButton}"
+                                Padding="12,6"
+                                FontSize="12"
+                                Click="LoadImageButton_Click"
+                                Margin="0,0,8,0" />
+
+                        <!-- 双视图开关（默认关闭：仅显示单屏） -->
+                        <ToggleButton x:Name="DualViewToggle"
+                                      Style="{DynamicResource GlassToggleButton}"
+                                      Padding="10,6"
+                                      FontSize="12"
+                                      ToolTip="第二视图 / Dual View"
+                                      Click="DualViewToggle_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7C4;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DualViewLabelText" Text="双视图" FontSize="12"
+                                           Margin="7,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
                 </Grid>
 
-                <!-- Source row -->
-                <Grid Margin="0,0,0,14">
+                <!-- Source toolbar: always visible -->
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="230" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <TextBlock x:Name="SourceLabel"
@@ -90,6 +120,9 @@
                     <ComboBox x:Name="SourceTypeComboBox"
                               Grid.Column="1"
                               Style="{DynamicResource GlassComboBox}"
+                              Padding="10,6"
+                              FontSize="12"
+                              VerticalAlignment="Center"
                               SelectedIndex="0"
                               SelectionChanged="SourceTypeComboBox_SelectionChanged">
                         <ComboBoxItem Content="Local Camera"
@@ -101,207 +134,224 @@
                                       Style="{DynamicResource GlassComboBoxItem}" />
                     </ComboBox>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button x:Name="ConnectButton"
-                                Content="Connect"
-                                Style="{DynamicResource AccentButton}"
-                                Click="ConnectButton_Click"
-                                Margin="0,0,10,0" />
-                        <Button x:Name="DisconnectButton"
-                                Content="Disconnect"
-                                Style="{DynamicResource DangerButton}"
-                                IsEnabled="False"
-                                Click="DisconnectButton_Click"
-                                Margin="0,0,10,0" />
-                        <Button x:Name="LoadImageButton"
-                                Content="Load Image"
-                                Style="{DynamicResource GlassButton}"
-                                Click="LoadImageButton_Click" />
-                    </StackPanel>
+                    <Button x:Name="SettingsToggleButton"
+                            Grid.Column="3"
+                            Style="{DynamicResource GlassButton}"
+                            Padding="12,6"
+                            FontSize="12"
+                            VerticalAlignment="Center"
+                            Click="SettingsToggleButton_Click"
+                            ToolTip="展开 / 收起信号源设置">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="SettingsToggleIcon"
+                                       Text="&#xE70D;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="11"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="SettingsToggleLabelText"
+                                       Text="Settings"
+                                       FontSize="12"
+                                       Margin="6,0,0,0"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
 
-                <!-- Local camera device selection (shown for Local Camera source) -->
-                <StackPanel x:Name="LocalCameraPanel"
-                            Orientation="Horizontal"
-                            Margin="0,0,0,14">
-                    <TextBlock x:Name="CameraDeviceLabel"
-                               Text="Camera index:"
-                               FontSize="13"
-                               Foreground="{DynamicResource TextMutedBrush}"
-                               VerticalAlignment="Center"
-                               Margin="0,0,10,0" />
-                    <ComboBox x:Name="CameraIndexComboBox"
-                              Style="{DynamicResource GlassComboBox}"
-                              Width="110"
-                              SelectedIndex="0">
-                        <ComboBoxItem Content="0" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
-                        <ComboBoxItem Content="1" Style="{DynamicResource GlassComboBoxItem}" />
-                        <ComboBoxItem Content="2" Style="{DynamicResource GlassComboBoxItem}" />
-                        <ComboBoxItem Content="3" Style="{DynamicResource GlassComboBoxItem}" />
-                        <ComboBoxItem Content="4" Style="{DynamicResource GlassComboBoxItem}" />
-                        <ComboBoxItem Content="5" Style="{DynamicResource GlassComboBoxItem}" />
-                    </ComboBox>
+                <!-- Collapsible source settings -->
+                <StackPanel x:Name="SettingsDetailPanel"
+                            Visibility="Collapsed"
+                            Margin="0,12,0,0">
+
+                    <!-- Local camera device selection (shown for Local Camera source) -->
+                    <Border x:Name="LocalCameraPanel"
+                            Background="{DynamicResource InsetBrush}"
+                            CornerRadius="{StaticResource CornerMd}"
+                            Padding="14,10"
+                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                            BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="CameraDeviceLabel"
+                                       Text="Camera index:"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0" />
+                            <ComboBox x:Name="CameraIndexComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      Padding="10,6"
+                                      FontSize="12"
+                                      Width="110"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="0" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                                <ComboBoxItem Content="1" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="2" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="3" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="4" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="5" Style="{DynamicResource GlassComboBoxItem}" />
+                            </ComboBox>
+                            <TextBlock x:Name="CameraDeviceHintText"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="12,0,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Replay config -->
+                    <Border x:Name="ReplayConfigPanel"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource InsetBrush}"
+                            CornerRadius="{StaticResource CornerMd}"
+                            Padding="14"
+                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                            BorderThickness="1">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock x:Name="ReplayFileLabel" Text="Video:"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <TextBox x:Name="ReplayPathTextBox"
+                                         Grid.Column="1"
+                                         Text=""
+                                         Style="{DynamicResource GlassTextBox}"
+                                         VerticalContentAlignment="Center"
+                                         Margin="0,0,8,0" />
+                                <Button x:Name="BrowseReplayButton"
+                                        Grid.Column="2"
+                                        Content="Browse..."
+                                        Style="{DynamicResource GlassButton}"
+                                        Padding="12,6"
+                                        FontSize="12"
+                                        Click="BrowseReplayButton_Click" />
+                            </Grid>
+
+                            <WrapPanel Margin="0,10,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="ReplayFpsLabel" Text="FPS:"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,4" />
+                                <TextBox x:Name="ReplayFpsTextBox"
+                                         Text="25"
+                                         Style="{DynamicResource GlassTextBox}"
+                                         Width="60"
+                                         VerticalContentAlignment="Center"
+                                         Margin="0,0,16,4"
+                                         TextChanged="ReplayConfig_Changed" />
+
+                                <TextBlock x:Name="ReplayLoopLabel"
+                                           Text="Loop:"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,4" />
+                                <CheckBox x:Name="ReplayLoopCheckBox"
+                                          Style="{DynamicResource GlassCheckBox}"
+                                          IsChecked="True"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,16,4"
+                                          Checked="ReplayConfig_Changed"
+                                          Unchecked="ReplayConfig_Changed" />
+
+                                <TextBlock x:Name="ReplayProgressLabel"
+                                           Text="0 / 0"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,4" />
+                                <ProgressBar x:Name="ReplayProgressBar"
+                                             Width="130"
+                                             Height="6"
+                                             Minimum="0"
+                                             Maximum="100"
+                                             Value="0"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,0,4" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Network config -->
+                    <Border x:Name="NetworkConfigPanel"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource InsetBrush}"
+                            CornerRadius="{StaticResource CornerMd}"
+                            Padding="14,10,14,4"
+                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                            BorderThickness="1">
+                        <WrapPanel VerticalAlignment="Center">
+                            <ComboBox x:Name="NetworkSchemeComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      Padding="10,6"
+                                      FontSize="12"
+                                      Width="86"
+                                      SelectedIndex="0"
+                                      Margin="0,0,8,6"
+                                      ToolTip="Stream protocol (http / https / rtsp / rtmp)">
+                                <ComboBoxItem Content="http" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                                <ComboBoxItem Content="https" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="rtsp" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="rtmp" Style="{DynamicResource GlassComboBoxItem}" />
+                            </ComboBox>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,6">
+                                <TextBlock x:Name="CameraIpLabel" Text="IP:"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <TextBox x:Name="IPTextBox"
+                                         Text="127.0.0.1"
+                                         Style="{DynamicResource GlassTextBox}"
+                                         Width="170"
+                                         VerticalContentAlignment="Center" />
+                                <TextBlock Text=":"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0" />
+                                <TextBox x:Name="PortTextBox"
+                                         Text="8080"
+                                         Style="{DynamicResource GlassTextBox}"
+                                         Width="90"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+
+                            <!-- 路径段：VirtualPath-Core 用 /cam1，部分 IP 相机用 /video 或 /stream -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                                <TextBlock x:Name="CameraPathLabel" Text="/"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,6,0" />
+                                <TextBox x:Name="PathTextBox"
+                                         Text="/cam1"
+                                         Style="{DynamicResource GlassTextBox}"
+                                         Width="150"
+                                         VerticalContentAlignment="Center"
+                                         ToolTip="Stream path (/cam1) or a complete URL (rtsp://..., http://...)" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </Border>
                 </StackPanel>
-
-                <!-- Replay config (collapsible) -->
-                <Border x:Name="ReplayConfigPanel"
-                        Visibility="Collapsed"
-                        Background="{DynamicResource InsetBrush}"
-                        CornerRadius="{StaticResource CornerMd}"
-                        Padding="14"
-                        BorderBrush="{DynamicResource GlassBorderBrush}"
-                        BorderThickness="1">
-                    <StackPanel>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock x:Name="ReplayFileLabel" Text="Video:"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextMutedBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <TextBox x:Name="ReplayPathTextBox"
-                                     Grid.Column="1"
-                                     Text=""
-                                     Style="{DynamicResource GlassTextBox}"
-                                     VerticalContentAlignment="Center"
-                                     Margin="0,0,8,0" />
-                            <Button x:Name="BrowseReplayButton"
-                                    Grid.Column="2"
-                                    Content="Browse..."
-                                    Style="{DynamicResource GlassButton}"
-                                    Click="BrowseReplayButton_Click" />
-                        </Grid>
-
-                        <Grid Margin="0,10,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock x:Name="ReplayFpsLabel" Text="FPS:"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextMutedBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <TextBox x:Name="ReplayFpsTextBox"
-                                     Grid.Column="1"
-                                     Text="25"
-                                     Style="{DynamicResource GlassTextBox}"
-                                     Width="60"
-                                     VerticalContentAlignment="Center"
-                                     Margin="0,0,16,0"
-                                     TextChanged="ReplayConfig_Changed" />
-
-                            <TextBlock x:Name="ReplayLoopLabel" Grid.Column="2"
-                                       Text="Loop:"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextMutedBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <CheckBox x:Name="ReplayLoopCheckBox"
-                                      Grid.Column="3"
-                                      Style="{DynamicResource GlassCheckBox}"
-                                      IsChecked="True"
-                                      VerticalAlignment="Center"
-                                      HorizontalAlignment="Left"
-                                      Margin="0,0,16,0"
-                                      Checked="ReplayConfig_Changed"
-                                      Unchecked="ReplayConfig_Changed" />
-
-                            <TextBlock x:Name="ReplayProgressLabel" Grid.Column="4"
-                                       Text="0 / 0"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0" />
-                            <ProgressBar x:Name="ReplayProgressBar"
-                                         Grid.Column="5"
-                                         Width="130"
-                                         Height="6"
-                                         Minimum="0"
-                                         Maximum="100"
-                                         Value="0"
-                                         VerticalAlignment="Center" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- Network config (collapsible) -->
-                <Border x:Name="NetworkConfigPanel"
-                        Visibility="Collapsed"
-                        Background="{DynamicResource InsetBrush}"
-                        CornerRadius="{StaticResource CornerMd}"
-                        Padding="14"
-                        BorderBrush="{DynamicResource GlassBorderBrush}"
-                        BorderThickness="1"
-                        Margin="0">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ComboBox x:Name="NetworkSchemeComboBox"
-                                  Style="{DynamicResource GlassComboBox}"
-                                  Width="86"
-                                  SelectedIndex="0"
-                                  Margin="0,0,8,0"
-                                  ToolTip="Stream protocol (http / https / rtsp / rtmp)">
-                            <ComboBoxItem Content="http" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
-                            <ComboBoxItem Content="https" Style="{DynamicResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="rtsp" Style="{DynamicResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="rtmp" Style="{DynamicResource GlassComboBoxItem}" />
-                        </ComboBox>
-                        <TextBlock x:Name="CameraIpLabel" Text="IP:"
-                                   FontSize="13"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,8,0" />
-                        <TextBox x:Name="IPTextBox"
-                                 Text="127.0.0.1"
-                                 Style="{DynamicResource GlassTextBox}"
-                                 Width="170"
-                                 VerticalContentAlignment="Center" />
-                        <TextBlock Text=":"
-                                   FontSize="16"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   VerticalAlignment="Center"
-                                   Margin="8,0" />
-                        <TextBox x:Name="PortTextBox"
-                                 Text="8080"
-                                 Style="{DynamicResource GlassTextBox}"
-                                 Width="90"
-                                 VerticalContentAlignment="Center" />
-
-                        <!-- 路径段：不同虚拟相机暴露的路径不同
-                             （VirtualPath-Core 用 /cam1，部分 IP 相机用 /video 或 /stream）。
-                             此前硬编码 /video，接引擎时 404 并被反复重连。 -->
-                        <TextBlock x:Name="CameraPathLabel" Text="/"
-                                   FontSize="13"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   VerticalAlignment="Center"
-                                   Margin="8,0,0,0" />
-                        <TextBox x:Name="PathTextBox"
-                                 Text="/cam1"
-                                 Style="{DynamicResource GlassTextBox}"
-                                 Width="150"
-                                 VerticalContentAlignment="Center"
-                                 ToolTip="Stream path (/cam1) or a complete URL (rtsp://..., http://...)" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </Border>
 
         <!-- ═══════════════════════════════════════════════════════════
              CARD 2 — Preview (fills remaining space) + Controls
              ═══════════════════════════════════════════════════════════ -->
-        <Border Grid.Row="1" Style="{DynamicResource GlassCard}" Padding="16">
+        <Border Grid.Row="1" Style="{DynamicResource GlassCard}" Padding="12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
@@ -309,7 +359,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- Preview area: bounded by the * row, image scales to fit -->
-                <Grid Grid.Row="0" MinHeight="200">
+                <Grid Grid.Row="0" MinHeight="120">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition x:Name="SecondViewColumn" Width="0" />
@@ -353,7 +403,7 @@
                             BorderBrush="{DynamicResource GlassBorderBrush}"
                             BorderThickness="1"
                             CornerRadius="{StaticResource CornerMd}"
-                            Margin="14,0,0,0"
+                            Margin="12,0,0,0"
                             ClipToBounds="True">
                         <Grid helpers:RoundedClip.Radius="11">
                             <Image x:Name="EdgeImage"
@@ -380,53 +430,61 @@
                 </Grid>
 
                 <!-- Bottom toolbar: controls (left) + stats (right) -->
-                <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid Grid.Row="1" Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="StartCameraButton"
                                 Content="Start Camera"
                                 Style="{DynamicResource AccentButton}"
+                                Padding="14,7"
+                                FontSize="12"
                                 Click="StartCameraButton_Click"
-                                Margin="0,0,10,0" />
+                                Margin="0,0,8,0" />
                         <Button x:Name="StopCameraButton"
                                 Content="Stop Camera"
                                 Style="{DynamicResource DangerButton}"
+                                Padding="14,7"
+                                FontSize="12"
                                 IsEnabled="False"
                                 Click="StopCameraButton_Click"
-                                Margin="0,0,10,0" />
+                                Margin="0,0,8,0" />
                         <Button x:Name="SaveScreenshotButton"
                                 Content="Screenshot"
                                 Style="{DynamicResource GlassButton}"
+                                Padding="14,7"
+                                FontSize="12"
                                 Click="SaveScreenshotButton_Click"
-                                Margin="0,0,10,0" />
+                                Margin="0,0,8,0" />
                         <Button x:Name="RecordButton"
                                 Content="Record"
                                 Style="{DynamicResource GlassButton}"
+                                Padding="14,7"
+                                FontSize="12"
                                 Click="RecordButton_Click" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Background="{DynamicResource PrimaryDimBrush}"
                                 CornerRadius="{StaticResource CornerSm}"
-                                Padding="12,5" Margin="0,0,8,0"
+                                Padding="10,4" Margin="0,0,8,0"
                                 BorderBrush="{DynamicResource GlassBorderBrush}"
                                 BorderThickness="1">
                             <TextBlock x:Name="FpsTextBlock" Text="0 FPS"
-                                       FontSize="12" FontWeight="SemiBold"
+                                       FontSize="11" FontWeight="SemiBold"
                                        Foreground="{DynamicResource AccentBrush}" />
                         </Border>
                         <Border Background="{DynamicResource PrimaryDimBrush}"
                                 CornerRadius="{StaticResource CornerSm}"
-                                Padding="12,5" Margin="0,0,8,0"
+                                Padding="10,4" Margin="0,0,8,0"
                                 BorderBrush="{DynamicResource GlassBorderBrush}"
                                 BorderThickness="1">
                             <TextBlock x:Name="ProcessTimeTextBlock" Text="0 ms"
-                                       FontSize="12" FontWeight="SemiBold"
+                                       FontSize="11" FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                         <TextBlock x:Name="SourceInfoText"
@@ -434,9 +492,9 @@
                                    FontSize="11"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    VerticalAlignment="Center"
-                                   Margin="6,0,0,0"
+                                   Margin="4,0,0,0"
                                    TextTrimming="CharacterEllipsis"
-                                   MaxWidth="240" />
+                                   MaxWidth="200" />
                     </StackPanel>
                 </Grid>
             </Grid>

@@ -25,6 +25,7 @@ public partial class CameraPanel : UserControl
     /// 语言切换时需要按这个状态重绘，否则中文界面仍显示 "Disconnected"。
     /// </summary>
     private ConnectionState _connectionState = ConnectionState.Disconnected;
+    private bool _settingsExpanded;
 
     // ── Exposed Elements ─────────────────────────────────────────────
     // 只读转发到 XAML 生成字段，供 MainWindow 读写；不在这里加工数据。
@@ -33,8 +34,11 @@ public partial class CameraPanel : UserControl
     public ComboBox SourceTypeComboBoxEl => SourceTypeComboBox;
     public Border NetworkConfigPanelEl => NetworkConfigPanel;
     public ComboBox NetworkSchemeComboBoxEl => NetworkSchemeComboBox;
-    public StackPanel LocalCameraPanelEl => LocalCameraPanel;
+    public Border LocalCameraPanelEl => LocalCameraPanel;
     public ComboBox CameraIndexComboBoxEl => CameraIndexComboBox;
+    public Button SettingsToggleButtonEl => SettingsToggleButton;
+    public StackPanel SettingsDetailPanelEl => SettingsDetailPanel;
+    public bool IsSettingsExpanded => _settingsExpanded;
 
     /// <summary>Selected local camera index (0-based).</summary>
     public int CameraIndex => CameraIndexComboBox.SelectedIndex < 0 ? 0 : CameraIndexComboBox.SelectedIndex;
@@ -83,6 +87,7 @@ public partial class CameraPanel : UserControl
     public CameraPanel()
     {
         InitializeComponent();
+        SetSettingsExpanded(false);
     }
 
     // ── Public Helpers ───────────────────────────────────────────────
@@ -119,6 +124,11 @@ public partial class CameraPanel : UserControl
         CameraIndexComboBox.ToolTip = isZh
             ? "选择本地 UVC/USB 摄像头设备序号（0 为第一个设备）"
             : "Select the local UVC/USB camera device index (0 = first device)";
+        CameraDeviceHintText.Text = isZh
+            ? "0 表示第一个 UVC / USB 摄像头"
+            : "0 = first UVC / USB camera";
+        SettingsToggleLabelText.Text = isZh ? "设置" : "Settings";
+        UpdateSettingsToggleVisual();
 
         // 回放面板的字段名目前只有中英文两种语言，先按当前 UI 语言固定字面量，
         // 避免在 resx 里再堆一批只服务单一控件的键。
@@ -157,6 +167,31 @@ public partial class CameraPanel : UserControl
         ConnectButton.IsEnabled = !connected;
         DisconnectButton.IsEnabled = connected;
         StartCameraButton.IsEnabled = connected;
+
+        // 连接成功后自动收起设置，最大化预览区域；需要调整时点“设置”重新展开。
+        if (connected && _settingsExpanded)
+            SetSettingsExpanded(false);
+    }
+
+    /// <summary>展开/收起信号源设置（摄像头序号、网络地址、回放选项）。</summary>
+    public void SetSettingsExpanded(bool expanded)
+    {
+        _settingsExpanded = expanded;
+        if (SettingsDetailPanel != null)
+            SettingsDetailPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSettingsToggleVisual();
+    }
+
+    private void UpdateSettingsToggleVisual()
+    {
+        if (SettingsToggleIcon == null || SettingsToggleButton == null) return;
+        bool zh = TranslationService.Instance.CurrentLanguage
+            .StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        SettingsToggleIcon.Text = _settingsExpanded ? "\uE70E" : "\uE70D";
+        SettingsToggleButton.ToolTip = _settingsExpanded
+            ? (zh ? "收起信号源设置" : "Collapse source settings")
+            : (zh ? "展开信号源设置（摄像头序号 / 网络流 / 回放）"
+                  : "Expand source settings (camera index / network stream / replay)");
     }
 
     // ── Event Handlers ───────────────────────────────────────────────
@@ -188,6 +223,15 @@ public partial class CameraPanel : UserControl
             LocalCameraPanel.Visibility = (!network && !replay) ? Visibility.Visible : Visibility.Collapsed;
         if (ReplayConfigPanel != null)
             ReplayConfigPanel.Visibility = replay ? Visibility.Visible : Visibility.Collapsed;
+
+        // 网络流/文件回放需要填写地址或选择文件：自动展开设置面板。
+        if (SettingsDetailPanel != null && (network || replay))
+            SetSettingsExpanded(true);
+    }
+
+    private void SettingsToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        SetSettingsExpanded(!_settingsExpanded);
     }
 
     private void BrowseReplayButton_Click(object sender, RoutedEventArgs e)
