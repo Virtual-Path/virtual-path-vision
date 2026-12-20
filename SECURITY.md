@@ -27,9 +27,7 @@ will coordinate disclosure and credit you (unless you prefer to stay anonymous).
 
 ## Scope Notes
 
-This desktop application can hold credentials for third-party services (AWS,
-OPC UA, Modbus, serial scanners). When reporting, please **redact** any real
-keys, tokens, or endpoints from logs and screenshots.
+This desktop application can hold credentials for third-party services (AWS and other cloud storage providers, alert webhooks, inference gateways, OPC UA, Modbus, serial scanners). When reporting, please **redact** any real keys, tokens, SAS URLs, webhook URLs or endpoints from logs and screenshots.
 
 Runtime data such as `user_settings.json` (language / theme / window state) is
 stored next to the executable and contains no secrets.
@@ -71,6 +69,29 @@ their secrets from that file when configured:
   them to trusted endpoints.
 - Restrict file permissions on `appsettings.json` (or avoid putting shared secrets in
   it) on multi-user machines. Tokens and MQTT passwords are not written to logs.
+
+### Cloud storage, alert push and inference credentials
+
+The `Cloud` section of `appsettings.json` (or the password/text boxes in the **Cloud** page)
+configures multi-cloud services:
+
+- **Storage**: `Cloud.StorageAccessKey` / `Cloud.StorageSecretKey` (also `Cloud.StorageEndpoint`,
+  which can be an Azure container SAS URL). For AWS S3 and most providers, leaving keys empty uses the
+  AWS SDK default credential chain or the provider's environment/profile. Explicit keys entered in the
+  UI stay in memory; keys placed in `appsettings.json` must be protected with file permissions.
+  Azure SAS URLs are bearer credentials by themselves and expire according to the SAS policy.
+- **Alert push**: `Cloud.NotifyWebhookUrl`, `Cloud.NotifySecret` (DingTalk/Feishu request-signing
+  secret) and `Cloud.NotifyToken` (generic webhook bearer token). Webhook URLs often embed bot keys.
+- **Cloud inference**: `Cloud.InferenceEndpoint`, `Cloud.InferenceApiToken` (sent as
+  `Authorization: Bearer` to the configured inference gateway). Input frames are sent to that endpoint,
+  so only configure trusted gateways.
+- **AWS IoT Core** uses `AWS.IoTCertificatePath` / `AWS.IoTPrivateKeyPath` (or the default
+  `certs/` folder). Both certificate and private key are required; the previous unauthenticated
+  fallback was removed.
+- None of these secrets are written to application/audit logs. Error text returned by providers
+  (for example HTTP error bodies) may be logged and should be treated as potentially sensitive.
+- The committed `artifacts/aws-receipt.json` is a dry-run receipt; live AWS receipts must be handled
+  according to your organisation's data policy.
 
 ### Audit log
 

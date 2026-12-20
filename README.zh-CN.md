@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-314%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-369%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -72,7 +72,8 @@
 | **3D 视觉** | 从 Virtual-Path-Core 或本地文件读取深度；交互式点云查看、ROI/滤波、聚类、RANSAC 平面、ICP 配准、网格化与表面匹配。 |
 | **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus（可选 CPU 型号）与 Modbus RTU 适配器；同时支持 Modbus TCP（U16/U32/F32、字节序、批量点表）、OPC UA（用户名认证、安全策略/模式、批量读取、订阅）和 MES 上报。 |
 | **系统集成** | 本地回环 REST + OpenAPI 3 + SSE 结果流、通用 Webhook、无第三方依赖的 MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）及 JSONL 审计日志，均有无界面测试覆盖。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 314 项回归断言。 |
+| **多云服务** | 对象存储支持 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、GCS（S3 HMAC）、MinIO/自定义 S3 与 Azure Blob SAS；NG 告警推送支持钉钉、企业微信、飞书/Lark、Slack、Teams 与通用 Webhook；云视觉推理支持 KServe v2/Triton 与通用 JSON。带真实健康检查与无界面测试。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 369 项回归断言。 |
 
 ### 完整功能列表
 
@@ -92,7 +93,7 @@
 - **双语支持** – 内置中文与英文，运行时一键切换
 - **明暗双主题** – Apple 风格卡片界面，运行时切换主题（含"跟随系统"）与可折叠侧边栏
 - **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）。可选 `<模型>.onnx.json` / `<模型>.manifest.json` 清单提供自定义类别表、输入尺寸与阈值；`AI.Backend` / `AI.Target` 选择 OpenCV DNN 后端（OPENCV/CUDA/INFERENCE_ENGINE/VKCOM）与目标设备（CPU/OPENCL/CUDA 各变体）
-- **AWS 云服务** – S3 截图上传、IoT Core 遥测、Lambda 调用
+- **多云服务** – 对象存储支持 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、Google Cloud Storage（S3 HMAC）、MinIO / 自定义 S3 兼容网关与 Azure Blob 容器 SAS（真实 PUT 上传、列表、预签名/SAS URL、连通性健康检查、MP4/AVI 录像按源扩展名与 MIME 上传、规范化报告键）；NG 告警推送支持钉钉、企业微信、飞书/Lark、Slack、Microsoft Teams 或通用 Bearer Webhook（钉钉/飞书加签、国内平台业务错误码校验）；云视觉推理支持 KServe v2 / Triton / OVMS 或通用 JSON 端点，使用当前预览画面（NCHW RGB 预处理、top-1 标签/置信度、可选 API Token）。保留 AWS IoT Core（必须设备证书 + 私钥）与 Lambda 调用。详见[云服务说明](docs/CLOUD.md)
 - **工业互联** – Modbus TCP（U16 / U32 / F32 及 ABCD/BADC/CDAB/DCBA 字序、批量区段、多寄存器写入）、OPC UA 客户端（匿名或用户名/密码、安全策略/模式、批量读取、订阅）、串口 / TCP 条码枪，以及 CSV/SQLite 报工导出
 - **系统集成层** – 本地回环 REST + OpenAPI 3 + Server-Sent Events、通用 HTTP Webhook、MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）、统一 camelCase 结果 Schema 与 JSON Lines 审计日志；详见[系统集成接口](#系统集成接口rest--openapi--sse--webhook--mqtt--审计日志)
 - **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 与 Modbus RTU 适配器、Industrial 页 PLC 卡片已包含并本地化；Snap7 本地联调待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
@@ -342,6 +343,17 @@ curl -N -H "Authorization: Bearer <token>" http://127.0.0.1:8099/api/v1/events
 
 **尚未实现（需要厂商 SDK / 硬件 / 更大范围）：** OPC UA Server、GenICam / GigE Vision / USB3 Vision / ONVIF / RealSense / OpenNI 相机栈、EtherNet/IP / PROFINET / 三菱 MC Protocol / 欧姆龙 FINS / 倍福 ADS / SECS-GEM、glTF/ROS 2 数据交换、TensorRT / Triton 推理服务，以及 Windows 事件日志 / Syslog / OpenTelemetry 导出。真实 MQTT Broker 与安全 OPC UA 服务器尚未在 CI 中实测——协议代码目前由本地假 HTTP/TCP 端点与单元测试覆盖。
 
+### 多云服务
+
+**云服务**页面已从原来的 AWS 单一路径扩展为多云服务（完整说明：[`docs/CLOUD.md`](docs/CLOUD.md)）：
+
+- **对象存储** — AWS S3、阿里云 OSS（`aliyun-oss`）、腾讯云 COS（`tencent-cos`）、华为云 OBS（`huawei-obs`）、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、Google Cloud Storage（S3 HMAC）、MinIO / 自定义 S3 兼容网关及 Azure Blob 容器 SAS。点击“初始化全部”会先执行真实健康检查，通过后才显示“已连接”。上传覆盖 JPEG 截图、录像（扩展名/MIME 按源文件推导，如 `.mp4` → `video/mp4`）和规范化 JSON 报告。
+- **NG 告警推送** — 钉钉、企业微信、飞书/Lark、Slack、Microsoft Teams 与通用 Bearer Webhook。钉钉/飞书支持可选 HMAC-SHA256 加签；钉钉/企业微信/飞书即使 HTTP 200 也会检查业务错误码。“发送告警”会推送当前模式与计数摘要。
+- **云视觉推理** — 支持 KServe v2 / Triton / OVMS（OpenCV 预处理为 NCHW FP32 RGB 张量、解析 top-1 标签/置信度、可选 Bearer Token）或通用 JSON 端点（`{model, image_base64, image_mime}`）。“运行云推理”使用当前预览画面。
+- **保留的 AWS 专用能力** — IoT Core 现在必须提供设备证书与私钥（已移除无法通过认证的无认证回退）；Lambda 调用与 benchmark/CloudFormation dry-run 路径保留。
+
+所有云端 HTTP/SDK 路径均由 `CloudTests` 通过假 HTTP Handler 覆盖；CI 中不连接真实云账号或推理服务，生产前请先验证凭据与端点。
+
 ### 配合 3D 引擎当虚拟相机
 
 ```bash
@@ -462,12 +474,20 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   │   ├── AIPanel.xaml / .cs       # YOLO 检测、跟踪、数字孪生
 │   │   ├── Vision3DPanel.xaml / .cs  # 3D 深度图转点云、滤波、拟合、配准与表面匹配
 │   │   ├── Controls/PointCloudView.cs # 软件渲染的可交互 3D 点云视图
-│   │   ├── CloudPanel.xaml / .cs    # AWS S3 / IoT Core / Lambda
+│   │   ├── CloudPanel.xaml / .cs    # 多云对象存储 / 告警推送 / 云推理 + AWS IoT / Lambda
 │   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / 条码枪 / 报工
 │   │   ├── ProductionLineCard.xaml / .cs # 产线统计卡片（计数 / 良率 / MES）
 │   │   └── LogPanel.xaml / .cs      # 应用日志
 │   ├── AI/                          # 主动感知、卡尔曼跟踪、数字孪生、缺陷判定
-│   ├── Cloud/                       # S3Service、IoTService、LambdaClient
+│   ├── Cloud/                       # 多云服务（不引入额外 NuGet 包）
+│   │   ├── CloudStorageOptions.cs   # 提供商目录（AWS/OSS/COS/OBS/R2/B2/DO/Wasabi/GCS/MinIO/Azure）+ 工厂
+│   │   ├── ICloudStorageService.cs  # 与提供商无关的存储接口
+│   │   ├── S3Service.cs             # S3 兼容上传、列表、预签名 URL、健康检查
+│   │   ├── AzureBlobStorageService.cs # Azure Blob 容器 SAS 上传/列表/健康检查
+│   │   ├── CloudNotificationService.cs # 钉钉/企业微信/飞书/Slack/Teams/通用告警推送
+│   │   ├── CloudVisionInferenceClient.cs # KServe v2 / Triton + 通用 JSON 视觉推理
+│   │   ├── IoTService.cs            # AWS IoT Core X.509 mTLS 发布
+│   │   └── LambdaClient.cs          # AWS Lambda 客户端
 │   ├── Industrial/                  # 设备驱动 + 产线编排
 │   │   ├── ModbusTcpDriver.cs       # Modbus TCP
 │   │   ├── OpcUaDriver.cs           # OPC UA
@@ -492,12 +512,13 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（314 项断言，含 27 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（369 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   ├── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
 │   ├── IntegrationTests.cs          # REST/OpenAPI/SSE、Webhook、MQTT + Sparkplug、审计
-│   └── InteropTests.cs              # 流 URL、图片序列、录像编码、Modbus32、OPC UA、AI 清单、PLY/PCD/OBJ/STL、标定 YAML
+│   ├── InteropTests.cs              # 流 URL、图片序列、录像编码、Modbus32、OPC UA、AI 清单、PLY/PCD/OBJ/STL、标定 YAML
+│   └── CloudTests.cs                # 存储目录/Azure、告警签名与报文、KServe/通用推理
 ├── VirtualPathVision.Inspection/    # 无界面检测器、代理闭环、数据集与评测
 ├── VirtualPathVision.Vision3D/      # 无框架依赖的 3D 视觉算法库（纯 C#）
 │   ├── PointCloudIo.cs              # PLY（ASCII/二进制 LE/BE）+ PCD（ASCII/二进制）读写
@@ -505,6 +526,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info 导出
 ├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
 ├── docs/INTEGRATION.md              # REST/OpenAPI/SSE、Webhook、MQTT/Sparkplug B、审计接口契约
+├── docs/CLOUD.md                    # 多云存储、告警推送、云推理、AWS IoT/Lambda 说明
 ├── VirtualPathVision.Benchmark/   # 命令行：dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation 模板 + AWS 部署验证说明
 ├── docs/                              # 技术报告、架构图、3D/PLC 指南、品牌资源
@@ -533,6 +555,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 | `ModbusTcpDriver` | Modbus TCP 主站：批量读取、FC16 多寄存器写入，以及 ABCD/BADC/CDAB/DCBA 字序的 U32/F32 辅助方法 |
 | `OpcUaDriver` | OPC UA 客户端：可选用户名/密码身份、安全策略/模式、批量 `ReadNodesAsync` 与 `SubscribeAsync` 订阅 |
 | `IntegrationHub` | 把每件稳定判定的工件扇出到内存结果缓存 + SSE 订阅、可选 Webhook、可选 MQTT/Sparkplug B 与 JSONL 审计 |
+| `Cloud services` | 与提供商无关的对象存储（`S3Service` + `AzureBlobStorageService`）、告警推送（`CloudNotificationService`）与云视觉推理（`CloudVisionInferenceClient`），带健康检查、提供商预设与无界面测试；见 [docs/CLOUD.md](docs/CLOUD.md) |
 | `ThresholdParameterComponent` | 范围/大小关系校验并触发 `OnThresholdsChanged` |
 | `TranslationService` | `INotifyPropertyChanged` 单例，基于 `ResourceManager`，同时设置 `DefaultThreadCurrent*` 以覆盖后台线程 |
 | `StabilityFilter` | 连续 N 帧同结论才判定；结论跳变即清零，超时作废。**刻意不做多数投票**——见上文 |
@@ -582,6 +605,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 | `AI` | YOLO 模型路径、置信度 / NMS 阈值、输入尺寸、最大丢失帧数、DNN 后端/目标设备 |
 | `AWS` | 区域、S3 桶、IoT 端点与证书路径、Topic 前缀、Lambda 函数 |
 | `Integration` | 设备 ID、本地 API（启用/端口/Token）、Webhook（URL/Token）、MQTT/Sparkplug B Broker 与主题、审计日志路径 |
+| `Cloud` | 存储提供商/Endpoint/桶/区域/密钥/前缀、告警推送提供商/Webhook/加签密钥/Token、推理协议/Endpoint/模型/输入尺寸/标签/Token |
 
 ---
 
@@ -633,7 +657,7 @@ dotnet run --project VirtualPathVision/VirtualPathVision.csproj
 |-----------------|--------------------------------|
 | `WPF`           | Windows 桌面 UI 框架           |
 | `OpenCvSharp5`  | OpenCV 5 的 .NET 封装          |
-| `AWS SDK v4`    | S3 / IoT / Lambda 集成         |
+| `AWS SDK v4`    | S3 兼容存储 / Lambda / SNS / IoT 集成 |
 | `ZXing.Net`     | 二维码与条码解码               |
 | `C#`            | 主要编程语言                   |
 | `XAML`          | 界面设计与布局                 |

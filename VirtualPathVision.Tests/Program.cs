@@ -16,7 +16,7 @@ namespace VirtualPathVision.Tests
         {
             Console.WriteLine("=== production line pipeline tests ===");
             return ProductionLineTests.Run() | InspectionTests.Run() | PlcTests.Run() | Vision3DTests.Run()
-                | IntegrationTests.Run() | InteropTests.Run();
+                | IntegrationTests.Run() | InteropTests.Run() | CloudTests.Run();
         }
     }
 }

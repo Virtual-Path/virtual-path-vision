@@ -15,7 +15,7 @@ VirtualPath Vision is a working industrial vision console (WPF + OpenCvSharp 5).
 - **An agentic inspection loop** where the visual result changes the next action: re-acquire, re-inspect with different parameters, quarantine for human review, reject, or pass — every step is written to a JSONL trace.
 - **A reproducible benchmark**: 800 synthetic parts with exact labels and bounding boxes, 120.7 MB, generated from a fixed seed.
 - **An AWS path** (S3 + Lambda + CloudWatch + SNS) that stores evidence and aggregates batch metrics.
-- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (314 assertions total, no cloud or hardware required).
+- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (369 assertions total, no cloud credentials or hardware required).
 
 Headline results on the 800-part benchmark (sensitivity 0.60, single thread):
 
@@ -308,6 +308,27 @@ Deployment is one CloudFormation stack (`infra/template.yaml`), with the Lambda 
 
 **Verification status:** the AWS path compiles against `AWSSDK.S3` / `AWSSDK.Lambda` / `AWSSDK.SimpleNotificationService` and has a dry-run mode that produces `artifacts/aws-receipt.json`. No AWS credentials were available in the build environment, so the live upload/invoke/publish path is **not yet verified end to end**. `infra/README.md` lists the exact commands and acceptance checks; the receipt records the upload list, Lambda response and SNS message id once credentials are supplied.
 
+### 9.0 Multi-cloud extension
+
+The desktop **Cloud** panel now exposes provider-neutral services beyond the AWS-only benchmark path:
+
+- **Object storage** — S3-compatible providers via one S3 client (AWS S3, Alibaba Cloud OSS, Tencent
+  COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, GCS S3-HMAC, MinIO /
+  custom endpoints) plus Azure Blob container SAS through direct BlockBlob PUTs. Features: explicit
+  health checks during initialization, screenshot/recording/report uploads with extension-derived MIME
+  types, presigned/SAS URLs, paginated listing and optional key prefix.
+- **Alert push** — DingTalk, WeCom, Feishu/Lark, Slack, Microsoft Teams and generic Bearer webhooks,
+  including DingTalk/Feishu HMAC sign URL generation and business error-code handling.
+- **Cloud vision inference** — KServe v2 / Triton / OVMS HTTP protocol (OpenCV preprocessing to an NCHW
+  FP32 RGB tensor, top-1 label/confidence; optional bearer token) and a generic JSON image endpoint.
+- **AWS IoT Core** now requires a device certificate and private key (the broken unauthenticated
+  fallback was removed); Lambda keeps the function name captured during initialization.
+
+Headless `CloudTests` cover the provider catalog/factory, Azure PUT/list/health paths, alert payloads
+and signatures, KServe v2 tensor/request/response handling and generic JSON inference against fake HTTP
+handlers. No real third-party cloud accounts, inference gateways or chat webhooks were contacted in CI.
+Full guide: [`CLOUD.md`](CLOUD.md).
+
 ### 9.1 System integration interfaces
 
 The console exposes settled production-line results through four local/outbound surfaces (full
@@ -351,6 +372,7 @@ OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE 
 6. **No model training.** This is classical OpenCV, chosen for determinism, explainability and 128 FPS on CPU. A learned segmenter would likely improve stain recall, at the cost of a training set and a GPU.
 7. **Integration delivery is best-effort.** Webhook and MQTT deliveries are attempted once per event off the capture thread; there is no persistent outbox or retry queue. The loopback API is unauthenticated unless `Integration.Api.Token` is set and has no TLS.
 8. **Hardware and vendor-protocol gaps.** Real S7/Modbus RTU hardware, live MES, secure OPC UA servers and MQTT brokers are not commissioned in this repository; OPC UA Server, GenICam/GigE/USB3 Vision/ONVIF, EtherNet/IP, PROFINET, MC Protocol, FINS, ADS, SECS-GEM, glTF and TensorRT/Triton are not implemented.
+9. **Cloud provider matrix is validated locally only.** Multi-cloud storage, alert push and cloud inference are implemented against real HTTP/S3 SDKs and covered by fake-handler tests, but live accounts for Alibaba OSS, Tencent COS, Huawei OBS, R2, B2, Spaces, Wasabi, GCS, MinIO, Azure Blob, chat webhooks and KServe/Triton endpoints have not been verified in CI. Built-in cloud inference decodes top-1 classification outputs; detection/segmentation decoding is not included.
 
 ---
 
@@ -360,7 +382,7 @@ OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE 
 # 1) Build
 dotnet build VirtualPathVision.sln
 
-# 2) Tests (314 headless assertions across production-line, inspection, PLC, 3D, integration and interop suites; no cloud/hardware required)
+# 2) Tests (369 headless assertions across production-line, inspection, PLC, 3D, integration, interop and cloud suites; no cloud credentials/hardware required)
 dotnet run --project VirtualPathVision.Tests
 
 # 3) Dataset → evaluation → agent loop → dry-run AWS

@@ -308,14 +308,17 @@ covered by headless tests with a fake gateway.
 | OPC UA | Client username/password, security policy/mode, batch read, subscription | OPC UA **Server** (requires `OPCFoundation.NetStandard.Opc.Ua.Server`, not referenced) |
 | PLC / Modbus | Modbus TCP U16/U32/F32 + 4 byte orders + batch; Modbus RTU; S7 (CPU selectable) | EtherNet/IP, PROFINET, MC Protocol, FINS, ADS, SECS/GEM; live hardware validation |
 | Cameras | UVC/OpenCV index, RTSP/RTMP/HTTP URL, image-sequence replay | GenICam/GigE Vision/USB3 Vision, ONVIF, RealSense/OpenNI |
-| AI / 3D | ONNX YOLO with sidecar manifest + OpenCV backend/target; PLY/PCD/OBJ/STL import, PLY/PCD/OBJ/STL export, OpenCV/ROS camera_info YAML | TensorRT/Triton serving, glTF, ROS 2 native transport |
+| AI / 3D | ONNX YOLO with sidecar manifest + OpenCV backend/target; PLY/PCD/OBJ/STL import, PLY/PCD/OBJ/STL export, OpenCV/ROS camera_info YAML | TensorRT/Triton serving (local), glTF, ROS 2 native transport |
+| Cloud services | Multi-provider object storage (AWS S3 / Aliyun OSS / Tencent COS / Huawei OBS / R2 / B2 / Spaces / Wasabi / GCS S3 / MinIO / Azure Blob SAS), alert push (DingTalk/WeCom/Feishu/Slack/Teams/generic), KServe v2/Triton + generic JSON inference | Live provider verification in CI; built-in detection/segmentation output decoding (classification top-1 only) |
 
 ### Verification status
 
-- Covered by headless tests (`IntegrationTests`, `InteropTests`, `ProductionLineTests`): REST routes,
+- Covered by headless tests (`IntegrationTests`, `InteropTests`, `CloudTests`, `ProductionLineTests`): REST routes,
   auth, OpenAPI, SSE framing, webhook delivery, MQTT CONNECT/PUBLISH wire format, Sparkplug B
   decoding, audit JSONL, stream URL parsing, image sequence, recording codec order, Modbus 32-bit
   order round-trips, OPC UA security config validation, AI manifest parsing, PLY/PCD/OBJ/STL
-  round-trips and calibration YAML.
+  round-trips, calibration YAML, cloud storage catalog/Azure upload-list-health, alert push
+  payloads/signatures and KServe v2 / generic JSON inference parsing.
 - Not exercised against real deployments in CI: live MQTT brokers, secure OPC UA servers, real MES
-  stack, real cameras/PLC hardware.
+  stack, real cameras/PLC hardware, and live cloud storage / alert / inference providers (see
+  [`CLOUD.md`](CLOUD.md)).

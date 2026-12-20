@@ -18,6 +18,8 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- ═══════════════════════════════════════════════════════════
@@ -58,6 +60,33 @@
                                    VerticalAlignment="Center" />
                     </Grid>
 
+                    <!-- Provider (S3-compatible or Azure Blob SAS) -->
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock x:Name="StorageProviderLabel"
+                                   Text="Storage provider:"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,6" />
+                        <ComboBox x:Name="StorageProviderComboBox"
+                                  Style="{DynamicResource GlassComboBox}"
+                                  FontSize="13"
+                                  SelectionChanged="StorageProviderComboBox_SelectionChanged" />
+                    </StackPanel>
+
+                    <!-- Endpoint -->
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock x:Name="StorageEndpointLabel"
+                                   Text="Endpoint (optional for AWS S3):"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,6" />
+                        <TextBox x:Name="StorageEndpointTextBox"
+                                 Text=""
+                                 Style="{DynamicResource GlassTextBox}"
+                                 FontSize="13"
+                                 VerticalContentAlignment="Center" />
+                    </StackPanel>
+
                     <!-- Bucket -->
                     <StackPanel Margin="0,0,0,12">
                         <TextBlock x:Name="BucketLabel"
@@ -85,6 +114,43 @@
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
+
+                    <!-- Explicit keys (optional; otherwise SDK default chain) -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="StorageAccessKeyLabel"
+                                       Text="Access key (optional):"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <TextBox x:Name="StorageAccessKeyTextBox"
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="12"
+                                     VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="StorageSecretKeyLabel"
+                                       Text="Secret key (optional):"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <PasswordBox x:Name="StorageSecretKeyBox"
+                                         Style="{DynamicResource GlassPasswordBox}"
+                                         FontSize="12"
+                                         VerticalContentAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+
+                    <CheckBox x:Name="StoragePathStyleCheckBox"
+                              Content="Path-style requests"
+                              Style="{DynamicResource GlassCheckBox}"
+                              FontSize="12"
+                              Margin="0,0,0,10" />
 
                     <!-- Upload Button -->
                     <Button x:Name="CloudUploadScreenshotButton"
@@ -314,12 +380,182 @@
             </Border>
 
             <!-- ═══════════════════════════════════════════════════════════
+                 ROW 1 — Multi-provider alert push
+                 ═══════════════════════════════════════════════════════════ -->
+            <Border x:Name="NotifyCard"
+                    Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="1"
+                    Style="{DynamicResource GlassPanel}"
+                    Padding="20"
+                    Margin="0,12,0,0">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="SectionNotifyTitle"
+                                   Grid.Column="0"
+                                   Text="Cloud Alert Push"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="NotifyStatusText"
+                                   Grid.Column="1"
+                                   Text=""
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <WrapPanel>
+                        <StackPanel Width="200" Margin="0,0,12,8">
+                            <TextBlock x:Name="NotifyProviderLabel" Text="Provider" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="NotifyProviderComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      FontSize="13" />
+                        </StackPanel>
+                        <StackPanel Width="360" Margin="0,0,12,8">
+                            <TextBlock x:Name="NotifyWebhookLabel" Text="Webhook URL" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="NotifyWebhookTextBox"
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Width="170" Margin="0,0,12,8">
+                            <TextBlock x:Name="NotifySecretLabel" Text="Signing secret (optional)" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <PasswordBox x:Name="NotifySecretBox"
+                                         Style="{DynamicResource GlassPasswordBox}"
+                                         FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Width="170" Margin="0,0,12,8">
+                            <TextBlock x:Name="NotifyTokenLabel" Text="Bearer token (optional)" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <PasswordBox x:Name="NotifyTokenBox"
+                                         Style="{DynamicResource GlassPasswordBox}"
+                                         FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="NotifySendButton"
+                                Content="Send Alert"
+                                Style="{DynamicResource AccentButton}"
+                                Padding="16,8"
+                                FontSize="13"
+                                VerticalAlignment="Bottom"
+                                Margin="0,0,0,4" />
+                    </WrapPanel>
+                    <TextBlock x:Name="NotifyHintText"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- ═══════════════════════════════════════════════════════════
+                 ROW 2 — Cloud vision inference (KServe v2 / Triton / generic JSON)
+                 ═══════════════════════════════════════════════════════════ -->
+            <Border x:Name="InferenceCard"
+                    Grid.Column="0" Grid.ColumnSpan="5" Grid.Row="2"
+                    Style="{DynamicResource GlassPanel}"
+                    Padding="20"
+                    Margin="0,12,0,0">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="SectionInferenceTitle"
+                                   Grid.Column="0"
+                                   Text="Cloud Vision Inference"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="InferenceStatusText"
+                                   Grid.Column="1"
+                                   Text=""
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <WrapPanel>
+                        <StackPanel Width="190" Margin="0,0,12,8">
+                            <TextBlock x:Name="InferenceProtocolLabel" Text="Protocol" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="InferenceProtocolComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      FontSize="13"
+                                      SelectedIndex="0">
+                                <ComboBoxItem x:Name="InferenceProtocolKserveItem" Content="KServe v2 / Triton" />
+                                <ComboBoxItem x:Name="InferenceProtocolGenericItem" Content="Generic JSON (base64 image)" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Width="300" Margin="0,0,12,8">
+                            <TextBlock x:Name="InferenceEndpointLabel" Text="Endpoint URL" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="InferenceEndpointTextBox"
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Width="150" Margin="0,0,12,8">
+                            <TextBlock x:Name="InferenceModelLabel" Text="Model" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="InferenceModelTextBox"
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Width="80" Margin="0,0,12,8">
+                            <TextBlock x:Name="InferenceInputSizeLabel" Text="Input px" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="InferenceInputSizeTextBox"
+                                     Text="224"
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Width="190" Margin="0,0,12,8">
+                            <TextBlock x:Name="InferenceLabelsLabel" Text="Labels (comma-separated)" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="InferenceLabelsTextBox"
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Width="150" Margin="0,0,12,8">
+                            <TextBlock x:Name="InferenceTokenLabel" Text="API token (optional)" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                            <PasswordBox x:Name="InferenceTokenBox"
+                                         Style="{DynamicResource GlassPasswordBox}"
+                                         FontSize="13" VerticalContentAlignment="Center" />
+                        </StackPanel>
+                        <Button x:Name="InferenceRunButton"
+                                Content="Run Cloud Inference"
+                                Style="{DynamicResource AccentButton}"
+                                Padding="16,8"
+                                FontSize="13"
+                                VerticalAlignment="Bottom"
+                                Margin="0,0,0,4" />
+                    </WrapPanel>
+                    <TextBlock x:Name="InferenceHintText"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0" />
+                    <TextBlock x:Name="InferenceResultText"
+                               FontSize="13"
+                               Foreground="{DynamicResource AccentBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- ═══════════════════════════════════════════════════════════
                  BOTTOM ROW — Initialize (full width)
                  ═══════════════════════════════════════════════════════════ -->
             <Border x:Name="InitCard"
                     Grid.Column="0"
                     Grid.ColumnSpan="5"
-                    Grid.Row="1"
+                    Grid.Row="3"
                     Style="{DynamicResource GlassPanel}"
                     Padding="20"
                     Margin="0,12,0,0">

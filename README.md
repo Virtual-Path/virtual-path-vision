@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-314%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-369%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -72,7 +72,8 @@
 | **3D vision** | Depth capture from Virtual-Path-Core or local files; interactive point-cloud viewer, ROI/filters, clustering, RANSAC plane fitting, ICP registration, meshing and surface matching. |
 | **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus (selectable CPU type) and Modbus RTU adapters, plus Modbus TCP (U16/U32/F32, byte orders, batch), OPC UA (user auth, security policy/mode, batch reads, subscriptions) and MES reporting. |
 | **System integration** | Loopback REST + OpenAPI 3 + SSE result stream, generic webhook, dependency-free MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA) and JSONL audit trail — verified by headless tests against local fake endpoints. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 314 regression assertions. |
+| **Multi-cloud** | Object storage for AWS S3, Alibaba OSS, Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, GCS (S3 HMAC), MinIO / custom S3 and Azure Blob SAS; NG alert push to DingTalk, WeCom, Feishu/Lark, Slack, Teams or generic webhooks; cloud vision inference via KServe v2/Triton or generic JSON. Real HTTP checks with health validation and headless tests. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 369 regression assertions. |
 
 ### Full feature list
 
@@ -92,7 +93,7 @@
 - **i18n Support** – Built-in English and Chinese, switchable at runtime
 - **Light / Dark Themes** – Apple-style card UI with runtime theme switch (incl. *Follow system*) and a collapsible sidebar
 - **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled). Optional `<model>.onnx.json` / `<model>.manifest.json` manifest supplies custom class names, input size and thresholds; `AI.Backend` / `AI.Target` select OpenCV DNN backend (OPENCV/CUDA/INFERENCE_ENGINE/VKCOM) and target (CPU/OPENCL/CUDA variants)
-- **AWS Cloud** – S3 screenshot upload, IoT Core telemetry and Lambda invocation
+- **Multi-Cloud Services** – object storage for AWS S3, Alibaba OSS, Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, Google Cloud Storage (S3 HMAC), MinIO / custom S3-compatible gateways and Azure Blob container SAS (real `PUT` upload, listing, presigned/SAS URLs, connectivity health check, MP4/AVI recordings and normalized report keys); NG alert push to DingTalk, Enterprise WeChat (WeCom), Feishu/Lark, Slack, Microsoft Teams or generic Bearer webhook (DingTalk/Feishu request signing, provider business-code checks); cloud vision inference against KServe v2 / Triton / OVMS or generic JSON endpoints using the current preview frame (NCHW RGB preprocessing, top-1 label/confidence, optional API token). Legacy AWS IoT Core (requires device certificate + private key) and Lambda invocation remain available. See [cloud services guide](docs/CLOUD.md)
 - **Industrial Connectivity** – Modbus TCP (U16 / U32 / F32 with ABCD/BADC/CDAB/DCBA word order, batch ranges, multiple-register writes), OPC UA client (anonymous or username/password, security policy/mode, batch reads, subscriptions), serial / TCP barcode scanners and CSV/SQLite work-report export
 - **Integration layer** – Loopback REST + OpenAPI 3 + Server-Sent Events, generic HTTP webhook, MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA), unified camelCase result schema and JSON Lines audit log; see [System integration interfaces](#system-integration-interfaces-rest--openapi--sse--webhook--mqtt--audit)
 - **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus localized Industrial-page PLC card included; Snap7 local integration next; see [protocol notes](docs/PLC_PROTOCOL.md))
@@ -366,6 +367,29 @@ Triton inference serving, and Windows Event Log / Syslog / OpenTelemetry exporte
 brokers and secure OPC UA servers have not been exercised against real deployments in CI — the
 protocol code is covered by headless tests against local fake HTTP/TCP endpoints and unit tests.
 
+### Multi-cloud services
+
+The **Cloud** page now goes beyond the original AWS-only cards (full guide: [`docs/CLOUD.md`](docs/CLOUD.md)):
+
+- **Object storage** — AWS S3, Alibaba Cloud OSS (`aliyun-oss`), Tencent COS (`tencent-cos`), Huawei OBS
+  (`huawei-obs`), Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, Google Cloud Storage (S3
+  HMAC), MinIO / custom S3-compatible gateways and Azure Blob container SAS. Initialize All runs a real
+  health check before showing Connected. Uploads cover JPEG screenshots, recordings (extension/MIME
+  derived from the source file, e.g. `.mp4` → `video/mp4`) and normalized JSON reports.
+- **NG alert push** — DingTalk, WeCom, Feishu/Lark, Slack, Microsoft Teams and generic Bearer webhook.
+  DingTalk/Feishu append optional HMAC-SHA256 signatures; DingTalk/WeCom/Feishu business error codes are
+  checked even on HTTP 200. Send Alert posts the current mode and counters.
+- **Cloud vision inference** — KServe v2 / Triton / OVMS endpoints (OpenCV preprocessing to an NCHW
+  FP32 RGB tensor, top-1 label/confidence, optional bearer token) or a generic JSON endpoint
+  (`{model, image_base64, image_mime}`). Run Cloud Inference uses the current preview frame.
+- **Legacy AWS specifics** — IoT Core now requires the real device certificate and private key (the
+  unauthenticated fallback was removed); Lambda invocation and the benchmark/CloudFormation dry-run
+  path remain available.
+
+All cloud HTTP/SDK paths are covered by `CloudTests` against fake HTTP handlers; live provider
+accounts and inference services are not exercised in CI, so validate credentials/endpoints before
+production use.
+
 ### Pairing with the 3D engine as a virtual camera
 
 ```bash
@@ -489,12 +513,20 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   ├── AIPanel.xaml / .cs       # YOLO detection, tracking, digital twin
 │   │   ├── Vision3DPanel.xaml / .cs  # 3D depth → point cloud, filters, fitting, registration, matching
 │   │   ├── Controls/PointCloudView.cs # Software-rendered interactive 3D point cloud viewer
-│   │   ├── CloudPanel.xaml / .cs    # AWS S3 / IoT Core / Lambda
+│   │   ├── CloudPanel.xaml / .cs    # Multi-cloud storage / alert push / cloud inference + AWS IoT / Lambda
 │   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / scanners / work report
 │   │   ├── ProductionLineCard.xaml / .cs # Production-line card (counts / yield / MES)
 │   │   └── LogPanel.xaml / .cs      # Application log
 │   ├── AI/                          # Active perception, Kalman tracking, digital twin, defect rules
-│   ├── Cloud/                       # S3Service, IoTService, LambdaClient
+│   ├── Cloud/                       # Multi-cloud services (no extra packages)
+│   │   ├── CloudStorageOptions.cs   # Provider catalog (AWS/OSS/COS/OBS/R2/B2/DO/Wasabi/GCS/MinIO/Azure) + factory
+│   │   ├── ICloudStorageService.cs  # Provider-neutral storage contract
+│   │   ├── S3Service.cs             # S3-compatible uploads, listing, presigned URLs, health check
+│   │   ├── AzureBlobStorageService.cs # Azure Blob container SAS uploads/listing/health
+│   │   ├── CloudNotificationService.cs # DingTalk/WeCom/Feishu/Slack/Teams/generic alert push
+│   │   ├── CloudVisionInferenceClient.cs # KServe v2 / Triton + generic JSON vision inference
+│   │   ├── IoTService.cs            # AWS IoT Core X.509 mTLS publisher
+│   │   └── LambdaClient.cs          # AWS Lambda client
 │   ├── Industrial/                  # Device drivers + line orchestration
 │   │   ├── ModbusTcpDriver.cs       # Modbus TCP
 │   │   ├── OpcUaDriver.cs           # OPC UA
@@ -519,12 +551,13 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # Headless regression tests (314 assertions, including 27 PLC checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (369 assertions, including 27 PLC checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   ├── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
 │   ├── IntegrationTests.cs          # REST/OpenAPI/SSE, webhook, MQTT + Sparkplug, audit
-│   └── InteropTests.cs              # Stream URLs, replay, recording, Modbus32, OPC UA, AI manifest, PLY/PCD/OBJ/STL, calibration YAML
+│   ├── InteropTests.cs              # Stream URLs, replay, recording, Modbus32, OPC UA, AI manifest, PLY/PCD/OBJ/STL, calibration YAML
+│   └── CloudTests.cs                # Storage catalog/Azure, alert push signatures/payloads, KServe/Generic inference
 ├── VirtualPathVision.Inspection/    # Headless detector, agent loop, dataset and evaluation
 ├── VirtualPathVision.Vision3D/      # Framework-free 3D vision algorithms (pure C#)
 │   ├── PointCloudIo.cs              # PLY (ASCII/binary LE/BE) + PCD (ASCII/binary) read/write
@@ -532,6 +565,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info export
 ├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
 ├── docs/INTEGRATION.md              # REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B, audit contract
+├── docs/CLOUD.md                    # Multi-cloud storage, alert push, inference, AWS IoT/Lambda guide
 ├── VirtualPathVision.Benchmark/   # CLI: dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation stack + AWS deploy and verification notes
 ├── docs/                              # Technical report, architecture, 3D/PLC guides, brand kit
@@ -561,6 +595,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 | `ModbusTcpDriver` | Modbus TCP master with batch read, FC16 multiple write, and U32/F32 helpers for ABCD/BADC/CDAB/DCBA register orders |
 | `OpcUaDriver` | OPC UA client with optional username/password identity, security policy/mode selection, batch `ReadNodesAsync` and `SubscribeAsync` monitored items |
 | `IntegrationHub` | Fans each settled piece out to the in-memory store + SSE subscribers, optional webhook, optional MQTT/Sparkplug B publisher and JSONL audit log |
+| `Cloud services` | Provider-neutral object storage (`S3Service` + `AzureBlobStorageService`), alert push (`CloudNotificationService`) and vision inference (`CloudVisionInferenceClient`) with health checks, provider presets and headless tests; see [docs/CLOUD.md](docs/CLOUD.md) |
 | `ThresholdParameterComponent` | Validates input and fires `OnThresholdsChanged` |
 | `TranslationService` | `INotifyPropertyChanged` singleton, `ResourceManager`-backed, fires full refresh on culture switch |
 | `StabilityFilter` | Issues a verdict only after N consecutive frames agree; a flip resets the run, and a timeout invalidates it. **Deliberately not a majority vote** — see above |
@@ -613,6 +648,7 @@ executable) persists UI preferences such as language, theme and sidebar state.
 | `AI` | YOLO model path, confidence / NMS thresholds, input size, trail settings, DNN backend/target |
 | `AWS` | Region, S3 bucket, IoT endpoint + certificate paths, topic prefix, Lambda function |
 | `Integration` | Device id, loopback API (enabled/port/token), webhook (URL/token), MQTT/Sparkplug B broker and topics, audit log path |
+| `Cloud` | Storage provider/endpoint/bucket/region/keys/prefix, alert push provider/webhook/secret/token, inference protocol/endpoint/model/size/labels/token |
 
 ---
 
@@ -664,7 +700,7 @@ Open `TestImages/` from the Load Image dialog:
 |-----------------|---------------------------------|
 | `WPF`           | UI framework for Windows apps   |
 | `OpenCvSharp5`  | .NET wrapper for OpenCV 5       |
-| `AWS SDK v4`    | S3 / IoT / Lambda integration   |
+| `AWS SDK v4`    | S3-compatible storage / Lambda / SNS / IoT integration |
 | `ZXing.Net`     | QR code and barcode decoding    |
 | `C#`            | Primary programming language    |
 | `XAML`          | UI design and layout            |

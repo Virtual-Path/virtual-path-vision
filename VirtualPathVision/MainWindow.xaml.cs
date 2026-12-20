@@ -168,9 +168,10 @@ namespace VirtualPathVision
         private readonly object _aiLock = new();
 
         // ---- Cloud 模块 ----
-        private Cloud.S3Service? _s3Service;
+        private Cloud.ICloudStorageService? _s3Service;
         private Cloud.IoTService? _iotService;
         private Cloud.LambdaClient? _lambdaClient;
+        private string _cloudLambdaFunction = "";
         private int _detectionTotalCount;
         private int _detectionDefectCount;
         private int _aiFramesSinceIotPublish;
@@ -303,6 +304,8 @@ namespace VirtualPathVision
             CloudPanelCtrl.SendAlertRequested += CloudPanelCtrl_SendAlertRequested;
             CloudPanelCtrl.PublishStatsRequested += CloudPanelCtrl_PublishStatsRequested;
             CloudPanelCtrl.LambdaInvokeRequested += CloudPanelCtrl_LambdaInvokeRequested;
+            CloudPanelCtrl.SendNotifyRequested += CloudPanelCtrl_SendNotifyRequested;
+            CloudPanelCtrl.RunInferenceRequested += CloudPanelCtrl_RunInferenceRequested;
 
             IndustrialPanelCtrl.ModbusConnectRequested += IndustrialPanelCtrl_ModbusConnectRequested;
             IndustrialPanelCtrl.ModbusDisconnectRequested += IndustrialPanelCtrl_ModbusDisconnectRequested;
@@ -785,16 +788,54 @@ namespace VirtualPathVision
             // 此前 AWS/AI 段落虽写在 appsettings.json，却完全没有被读取，
             // 导致区域/桶等参数每次启动都要手工重填。
             var aws = _appConfig.AWS;
-            if (!string.IsNullOrWhiteSpace(aws.Region))
-                CloudPanelCtrl.AwsRegionTextBoxEl.Text = aws.Region;
-            if (!string.IsNullOrWhiteSpace(aws.S3Bucket))
+            var cloudCfg = _appConfig.Cloud;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.StorageProvider))
+                CloudPanelCtrl.SelectStorageProvider(cloudCfg.StorageProvider);
+            if (!string.IsNullOrWhiteSpace(cloudCfg.StorageEndpoint))
+                CloudPanelCtrl.StorageEndpointTextBoxEl.Text = cloudCfg.StorageEndpoint;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.StorageBucket))
+                CloudPanelCtrl.S3BucketTextBoxEl.Text = cloudCfg.StorageBucket;
+            else if (!string.IsNullOrWhiteSpace(aws.S3Bucket))
                 CloudPanelCtrl.S3BucketTextBoxEl.Text = aws.S3Bucket;
+            string storageRegion = !string.IsNullOrWhiteSpace(cloudCfg.StorageRegion)
+                ? cloudCfg.StorageRegion
+                : aws.Region;
+            if (!string.IsNullOrWhiteSpace(storageRegion))
+                CloudPanelCtrl.AwsRegionTextBoxEl.Text = storageRegion;
+            if (cloudCfg.StorageForcePathStyle)
+                CloudPanelCtrl.StoragePathStyleCheckBoxEl.IsChecked = true;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.StorageAccessKey))
+                CloudPanelCtrl.StorageAccessKeyTextBoxEl.Text = cloudCfg.StorageAccessKey;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.StorageSecretKey))
+                CloudPanelCtrl.StorageSecretKeyBoxEl.Password = cloudCfg.StorageSecretKey;
             if (!string.IsNullOrWhiteSpace(aws.IoTEndpoint))
                 CloudPanelCtrl.IoTEndpointTextBoxEl.Text = aws.IoTEndpoint;
             if (!string.IsNullOrWhiteSpace(aws.IoTTopicPrefix))
                 CloudPanelCtrl.IoTTopicTextBoxEl.Text = aws.IoTTopicPrefix;
             if (!string.IsNullOrWhiteSpace(aws.LambdaFunctionName))
                 CloudPanelCtrl.LambdaFuncTextBoxEl.Text = aws.LambdaFunctionName;
+
+            if (!string.IsNullOrWhiteSpace(cloudCfg.NotifyProvider))
+                CloudPanelCtrl.SelectNotifyProvider(cloudCfg.NotifyProvider);
+            if (!string.IsNullOrWhiteSpace(cloudCfg.NotifyWebhookUrl))
+                CloudPanelCtrl.NotifyWebhookTextBoxEl.Text = cloudCfg.NotifyWebhookUrl;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.NotifySecret))
+                CloudPanelCtrl.NotifySecretBoxEl.Password = cloudCfg.NotifySecret;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.NotifyToken))
+                CloudPanelCtrl.NotifyTokenBoxEl.Password = cloudCfg.NotifyToken;
+
+            if (!string.IsNullOrWhiteSpace(cloudCfg.InferenceProtocol))
+                CloudPanelCtrl.SelectInferenceProtocol(cloudCfg.InferenceProtocol);
+            if (!string.IsNullOrWhiteSpace(cloudCfg.InferenceEndpoint))
+                CloudPanelCtrl.InferenceEndpointTextBoxEl.Text = cloudCfg.InferenceEndpoint;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.InferenceModel))
+                CloudPanelCtrl.InferenceModelTextBoxEl.Text = cloudCfg.InferenceModel;
+            if (cloudCfg.InferenceInputSize > 0)
+                CloudPanelCtrl.InferenceInputSizeTextBoxEl.Text = cloudCfg.InferenceInputSize.ToString();
+            if (!string.IsNullOrWhiteSpace(cloudCfg.InferenceLabels))
+                CloudPanelCtrl.InferenceLabelsTextBoxEl.Text = cloudCfg.InferenceLabels;
+            if (!string.IsNullOrWhiteSpace(cloudCfg.InferenceApiToken))
+                CloudPanelCtrl.InferenceTokenBoxEl.Password = cloudCfg.InferenceApiToken;
 
             AIPanelCtrl.SetConfidence((float)Math.Clamp(_appConfig.AI.ConfidenceThreshold, 0.01, 1.0));
             AIPanelCtrl.SetMatchThreshold(_appConfig.AI.NmsThreshold <= 0 ? 0.6f : (float)_appConfig.AI.NmsThreshold);
@@ -1872,34 +1913,84 @@ namespace VirtualPathVision
 
         private async void CloudPanelCtrl_InitRequested(object? sender, EventArgs e)
         {
+            string storageProvider = CloudPanelCtrl.SelectedStorageProviderId;
+            bool isAzureSas = string.Equals(storageProvider, Cloud.CloudStorageCatalog.AzureBlobSas,
+                StringComparison.OrdinalIgnoreCase);
             string region = CloudPanelCtrl.AwsRegionTextBoxEl.Text.Trim();
             string bucket = CloudPanelCtrl.S3BucketTextBoxEl.Text.Trim();
+            string storageEndpoint = CloudPanelCtrl.StorageEndpointTextBoxEl.Text.Trim();
+            string accessKey = CloudPanelCtrl.StorageAccessKeyTextBoxEl.Text.Trim();
+            string secretKey = CloudPanelCtrl.StorageSecretKeyBoxEl.Password;
+            bool pathStyle = CloudPanelCtrl.StoragePathStyleCheckBoxEl.IsChecked == true;
             string iotEndpoint = CloudPanelCtrl.IoTEndpointTextBoxEl.Text.Trim();
             string lambdaFunc = CloudPanelCtrl.LambdaFuncTextBoxEl.Text.Trim();
 
-            if (string.IsNullOrEmpty(region))
+            // 先彻底释放旧实例，避免新构造失败后仍持有已 Dispose 的对象或残留旧状态
+            _s3Service?.Dispose();
+            _s3Service = null;
+            _iotService?.Dispose();
+            _iotService = null;
+            _lambdaClient?.Dispose();
+            _lambdaClient = null;
+            _cloudLambdaFunction = "";
+            CloudPanelCtrl.SetS3Status(false, TranslationService.Instance.StatusNotConfigured);
+            CloudPanelCtrl.SetIoTStatus(false, TranslationService.Instance.StatusNotConfigured);
+            CloudPanelCtrl.SetLambdaStatus(false, TranslationService.Instance.StatusNotConfigured);
+
+            var errors = new List<string>();
+            bool anyInitialized = false;
+
+            // 1) 对象存储（各服务独立初始化；失败不影响其它服务）
+            bool storageRequested = isAzureSas
+                ? !string.IsNullOrWhiteSpace(storageEndpoint)
+                : !string.IsNullOrWhiteSpace(bucket);
+            if (storageRequested)
             {
-                ShowError(TranslationService.Instance.PromptRegion);
-                return;
+                CloudPanelCtrl.SetS3Status(false, "Checking...");
+                try
+                {
+                    var options = new Cloud.CloudStorageOptions
+                    {
+                        Provider = storageProvider,
+                        Bucket = bucket,
+                        Region = region,
+                        Endpoint = storageEndpoint,
+                        ForcePathStyle = pathStyle,
+                        AccessKey = accessKey,
+                        SecretKey = secretKey,
+                        KeyPrefix = _appConfig.Cloud.StorageKeyPrefix
+                    };
+                    var service = Cloud.CloudStorageFactory.Create(options);
+                    if (!await service.HealthCheckAsync())
+                    {
+                        service.Dispose();
+                        throw new InvalidOperationException(
+                            "健康检查失败，请检查 Endpoint、Region、凭据、Bucket / 容器 SAS 以及网络");
+                    }
+                    service.OnUploadSuccess += key =>
+                        Dispatcher.Invoke(() => AppLogger.Instance.Info($"云存储上传成功: {key}"));
+                    service.OnUploadError += (key, ex) =>
+                        Dispatcher.Invoke(() => AppLogger.Instance.Error($"云存储上传失败: {key} - {ex.Message}"));
+                    _s3Service = service;
+                    anyInitialized = true;
+                    CloudPanelCtrl.SetS3Status(true, TranslationService.Instance.StatusConnected);
+                    AppLogger.Instance.Info(
+                        $"云存储已初始化: {service.ProviderName} bucket={service.BucketName} region={region} " +
+                        $"endpoint={(storageEndpoint.Length == 0 ? "(default)" : storageEndpoint)}");
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"对象存储: {ex.Message}");
+                    CloudPanelCtrl.SetS3Status(false, TranslationService.Instance.StatusInitFailed);
+                    AppLogger.Instance.Error($"云存储初始化失败: {ex.Message}");
+                }
             }
 
-            try
+            // 2) AWS IoT Core（必须设备证书 + 私钥；不再提供无法通过认证的无认证回退）
+            if (!string.IsNullOrEmpty(iotEndpoint))
             {
-                if (!string.IsNullOrEmpty(bucket))
+                try
                 {
-                    _s3Service?.Dispose();
-                    _s3Service = new S3Service(region, bucket);
-                    _s3Service.OnUploadSuccess += key =>
-                        Dispatcher.Invoke(() => AppLogger.Instance.Info($"S3 上传成功: {key}"));
-                    _s3Service.OnUploadError += (key, ex) =>
-                        Dispatcher.Invoke(() => AppLogger.Instance.Error($"S3 上传失败: {key} - {ex.Message}"));
-                    CloudPanelCtrl.SetS3Status(true, TranslationService.Instance.StatusConnected);
-                    AppLogger.Instance.Info($"S3 服务已初始化: {bucket} ({region})");
-                }
-
-                if (!string.IsNullOrEmpty(iotEndpoint))
-                {
-                    // 证书路径优先取 appsettings.json 的 AWS 段，未配置则回落到 BaseDirectory/certs
                     var awsCfg = _appConfig.AWS;
                     string certPath = !string.IsNullOrWhiteSpace(awsCfg.IoTCertificatePath)
                         ? awsCfg.IoTCertificatePath
@@ -1907,55 +1998,78 @@ namespace VirtualPathVision
                     string keyPath = !string.IsNullOrWhiteSpace(awsCfg.IoTPrivateKeyPath)
                         ? awsCfg.IoTPrivateKeyPath
                         : Path.Combine(AppContext.BaseDirectory, "certs", "private.pem.key");
+                    if (!File.Exists(certPath) || !File.Exists(keyPath))
+                    {
+                        throw new FileNotFoundException(
+                            $"设备证书或私钥不存在（证书: {certPath}，私钥: {keyPath}）；" +
+                            "请配置 AWS.IoTCertificatePath / AWS.IoTPrivateKeyPath，或改用云告警推送");
+                    }
 
-                    // Topic 前缀：UI 输入框优先，其次配置，最后默认值
                     string topicPrefix = CloudPanelCtrl.IoTTopicTextBoxEl.Text.Trim();
                     if (string.IsNullOrEmpty(topicPrefix))
                         topicPrefix = string.IsNullOrWhiteSpace(awsCfg.IoTTopicPrefix)
                             ? "factory/vision"
                             : awsCfg.IoTTopicPrefix;
 
-                    _iotService?.Dispose();
-                    if (File.Exists(certPath) && File.Exists(keyPath))
-                    {
-                        _iotService = new IoTService(iotEndpoint, certPath, keyPath, topicPrefix);
-                    }
-                    else
-                    {
-                        var handler = new System.Net.Http.HttpClientHandler();
-                        _iotService = new IoTService(
-                            new System.Net.Http.HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) },
-                            iotEndpoint, topicPrefix);
-                        AppLogger.Instance.Warn("IoT: 未找到设备证书，使用无认证模式（仅限测试）");
-                    }
-                    _iotService.OnPublishSuccess += topic =>
+                    var iot = new Cloud.IoTService(iotEndpoint, certPath, keyPath, topicPrefix);
+                    iot.OnPublishSuccess += topic =>
                         Dispatcher.Invoke(() => AppLogger.Instance.Info($"IoT 发布成功: {topic}"));
-                    _iotService.OnPublishError += (topic, ex) =>
+                    iot.OnPublishError += (topic, ex) =>
                         Dispatcher.Invoke(() => AppLogger.Instance.Error($"IoT 发布失败: {topic} - {ex.Message}"));
+                    _iotService = iot;
+                    anyInitialized = true;
                     CloudPanelCtrl.SetIoTStatus(true, TranslationService.Instance.StatusConnected);
                     AppLogger.Instance.Info($"IoT 服务已初始化: {iotEndpoint}");
                 }
-
-                if (!string.IsNullOrEmpty(lambdaFunc))
+                catch (Exception ex)
                 {
-                    _lambdaClient?.Dispose();
-                    _lambdaClient = new LambdaClient(region);
-                    _lambdaClient.OnInvocationSuccess += fn =>
-                        Dispatcher.Invoke(() => AppLogger.Instance.Info($"Lambda 调用成功: {fn}"));
-                    _lambdaClient.OnInvocationError += (fn, ex) =>
-                        Dispatcher.Invoke(() => AppLogger.Instance.Error($"Lambda 调用失败: {fn} - {ex.Message}"));
-                    CloudPanelCtrl.SetLambdaStatus(true, TranslationService.Instance.StatusReady);
-                    AppLogger.Instance.Info($"Lambda 客户端已初始化: {lambdaFunc}");
+                    errors.Add($"AWS IoT Core: {ex.Message}");
+                    CloudPanelCtrl.SetIoTStatus(false, TranslationService.Instance.StatusInitFailed);
+                    AppLogger.Instance.Error($"IoT 初始化失败: {ex.Message}");
                 }
+            }
 
+            // 3) AWS Lambda
+            if (!string.IsNullOrEmpty(lambdaFunc))
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(region))
+                        throw new ArgumentException("Lambda 初始化需要填写 AWS Region");
+                    var lambda = new Cloud.LambdaClient(region);
+                    lambda.OnInvocationSuccess += fn =>
+                        Dispatcher.Invoke(() => AppLogger.Instance.Info($"Lambda 调用成功: {fn}"));
+                    lambda.OnInvocationError += (fn, ex) =>
+                        Dispatcher.Invoke(() => AppLogger.Instance.Error($"Lambda 调用失败: {fn} - {ex.Message}"));
+                    _lambdaClient = lambda;
+                    _cloudLambdaFunction = lambdaFunc;
+                    anyInitialized = true;
+                    CloudPanelCtrl.SetLambdaStatus(true, TranslationService.Instance.StatusReady);
+                    AppLogger.Instance.Info($"Lambda 客户端已初始化: {lambdaFunc} ({region})");
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"AWS Lambda: {ex.Message}");
+                    CloudPanelCtrl.SetLambdaStatus(false, TranslationService.Instance.StatusInitFailed);
+                    AppLogger.Instance.Error($"Lambda 初始化失败: {ex.Message}");
+                }
+            }
+
+            if (errors.Count == 0 && anyInitialized)
+            {
                 CloudPanelCtrl.SetCloudOverallStatus(TranslationService.Instance.StatusConnected);
                 HideError();
+                AppLogger.Instance.Info("Cloud 初始化完成");
             }
-            catch (Exception ex)
+            else if (errors.Count > 0)
             {
                 CloudPanelCtrl.SetCloudOverallStatus(TranslationService.Instance.StatusInitFailed);
-                ShowError($"Cloud 初始化失败: {ex.Message}");
-                AppLogger.Instance.Error($"Cloud 初始化失败: {ex.Message}");
+                ShowError("Cloud 初始化失败: " + string.Join("; ", errors));
+            }
+            else
+            {
+                CloudPanelCtrl.SetCloudOverallStatus(TranslationService.Instance.StatusServicesNotInit);
+                ShowError("Cloud: 未填写任何对象存储 / IoT / Lambda 配置");
             }
 
             await Task.CompletedTask;
@@ -2054,7 +2168,14 @@ namespace VirtualPathVision
 
             try
             {
-                string funcName = CloudPanelCtrl.LambdaFuncTextBoxEl.Text.Trim();
+                string funcName = string.IsNullOrWhiteSpace(_cloudLambdaFunction)
+                    ? CloudPanelCtrl.LambdaFuncTextBoxEl.Text.Trim()
+                    : _cloudLambdaFunction;
+                if (string.IsNullOrWhiteSpace(funcName))
+                {
+                    ShowError("Lambda function name is empty");
+                    return;
+                }
                 var payload = new { mode = _currentMode.ToString(), detections = _detectionTotalCount };
                 await _lambdaClient.InvokeAsync(funcName, payload);
                 CloudPanelCtrl.LambdaResultTextEl.Text = "Invoked successfully";
@@ -2064,6 +2185,119 @@ namespace VirtualPathVision
             {
                 ShowError($"Lambda 调用失败: {ex.Message}");
                 AppLogger.Instance.Error($"Lambda 调用失败: {ex.Message}");
+            }
+        }
+
+        private async void CloudPanelCtrl_SendNotifyRequested(object? sender, EventArgs e)
+        {
+            bool zh = TranslationService.Instance.CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+            try
+            {
+                var options = new Cloud.CloudNotifyOptions
+                {
+                    Provider = CloudPanelCtrl.SelectedNotifyProviderId,
+                    WebhookUrl = CloudPanelCtrl.NotifyWebhookTextBoxEl.Text.Trim(),
+                    Secret = CloudPanelCtrl.NotifySecretBoxEl.Password,
+                    Token = CloudPanelCtrl.NotifyTokenBoxEl.Password
+                };
+                using var notifier = new Cloud.CloudNotificationService(options);
+                string title = $"VirtualPath Vision · {_currentMode}";
+                string message = zh
+                    ? $"站点: {Environment.MachineName}\n模式: {_currentMode}\n检测计数: {_detectionTotalCount}\n缺陷计数: {_detectionDefectCount}\n时间: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}"
+                    : $"Station: {Environment.MachineName}\nMode: {_currentMode}\nDetections: {_detectionTotalCount}\nDefects: {_detectionDefectCount}\nTime: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}";
+
+                CloudPanelCtrl.SetNotifyStatus(zh ? "发送中..." : "Sending...");
+                var result = await notifier.SendAlertAsync(title, message, severity: 3);
+                if (result.Success)
+                {
+                    string ok = zh ? $"已推送 ({result.Provider}, HTTP {result.StatusCode})" : $"Sent ({result.Provider}, HTTP {result.StatusCode})";
+                    CloudPanelCtrl.SetNotifyStatus(ok);
+                    AppLogger.Instance.Info($"云告警已发送: {result.Provider} HTTP {result.StatusCode}");
+                }
+                else
+                {
+                    string fail = zh ? $"失败 ({result.Provider}): {result.Error}" : $"Failed ({result.Provider}): {result.Error}";
+                    CloudPanelCtrl.SetNotifyStatus(zh ? "发送失败" : "Send failed", isError: true);
+                    ShowError(fail);
+                    AppLogger.Instance.Error($"云告警发送失败: {result.Provider} - {result.Error}");
+                }
+            }
+            catch (Exception ex)
+            {
+                CloudPanelCtrl.SetNotifyStatus(zh ? "配置错误" : "Configuration error", isError: true);
+                ShowError((zh ? "云告警配置错误: " : "Cloud notify error: ") + ex.Message);
+                AppLogger.Instance.Error($"云告警发送异常: {ex.Message}");
+            }
+        }
+
+        private async void CloudPanelCtrl_RunInferenceRequested(object? sender, EventArgs e)
+        {
+            bool zh = TranslationService.Instance.CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+            try
+            {
+                var source = CameraPanelCtrl.OriginalImageEl.Source as System.Windows.Media.Imaging.BitmapSource;
+                if (source == null)
+                {
+                    ShowError(zh ? "没有可推理的画面，请先连接相机或加载图片" : "No frame to infer; connect a camera or load an image first");
+                    return;
+                }
+
+                byte[] imageBytes;
+                int w = source.PixelWidth;
+                int h = source.PixelHeight;
+                int stride = w * 4;
+                byte[] pixels = new byte[stride * h];
+                source.CopyPixels(pixels, stride, 0);
+                using (var mat = new Mat(h, w, MatType.CV_8UC4))
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(pixels, 0, mat.Data, pixels.Length);
+                    using var bgr = new Mat();
+                    Cv2.CvtColor(mat, bgr, ColorConversionCodes.BGRA2BGR);
+                    if (!Cv2.ImEncode(".png", bgr, out imageBytes) || imageBytes.Length == 0)
+                    {
+                        ShowError(zh ? "当前画面编码失败" : "Failed to encode current frame");
+                        return;
+                    }
+                }
+
+                int inputSize = int.TryParse(CloudPanelCtrl.InferenceInputSizeTextBoxEl.Text.Trim(), out int parsedSize) && parsedSize > 0
+                    ? parsedSize
+                    : (_appConfig.Cloud.InferenceInputSize > 0 ? _appConfig.Cloud.InferenceInputSize : 224);
+                var options = new Cloud.CloudInferenceOptions
+                {
+                    Protocol = CloudPanelCtrl.SelectedInferenceProtocol,
+                    Endpoint = CloudPanelCtrl.InferenceEndpointTextBoxEl.Text.Trim(),
+                    Model = CloudPanelCtrl.InferenceModelTextBoxEl.Text.Trim(),
+                    InputWidth = inputSize,
+                    InputHeight = inputSize,
+                    Labels = CloudPanelCtrl.InferenceLabelsTextBoxEl.Text.Trim(),
+                    ApiToken = CloudPanelCtrl.InferenceTokenBoxEl.Password,
+                    NormalizeImageNet = _appConfig.Cloud.InferenceNormalizeImageNet,
+                    TimeoutMilliseconds = 15000
+                };
+                using var client = new Cloud.CloudVisionInferenceClient(options);
+                CloudPanelCtrl.SetInferenceStatus(zh ? "推理中..." : "Running inference...");
+                var result = await client.InferAsync(imageBytes);
+                if (result.Success)
+                {
+                    string text = zh
+                        ? $"结果: {result.Label}（置信度 {result.Confidence:P1}，{result.ElapsedMilliseconds} ms，{result.Protocol}）"
+                        : $"Result: {result.Label} (confidence {result.Confidence:P1}, {result.ElapsedMilliseconds} ms, {result.Protocol})";
+                    CloudPanelCtrl.SetInferenceStatus(text);
+                    AppLogger.Instance.Info($"云视觉推理完成: {result.Protocol} model={result.Model} label={result.Label} confidence={result.Confidence:F3} elapsed={result.ElapsedMilliseconds}ms");
+                }
+                else
+                {
+                    CloudPanelCtrl.SetInferenceStatus(zh ? "推理失败" : "Inference failed", isError: true);
+                    ShowError((zh ? "云视觉推理失败: " : "Cloud inference failed: ") + result.Error);
+                    AppLogger.Instance.Error($"云视觉推理失败: HTTP {result.StatusCode} {result.Error}");
+                }
+            }
+            catch (Exception ex)
+            {
+                CloudPanelCtrl.SetInferenceStatus(zh ? "配置/调用错误" : "Configuration/call error", isError: true);
+                ShowError((zh ? "云视觉推理失败: " : "Cloud inference failed: ") + ex.Message);
+                AppLogger.Instance.Error($"云视觉推理异常: {ex.Message}");
             }
         }
 

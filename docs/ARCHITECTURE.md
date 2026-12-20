@@ -121,6 +121,23 @@ config details.
 - MES credentials/JWT and MQTT passwords are held in memory / read from config; they are not
   written to logs. The local API is loopback-only with an optional bearer token and no TLS.
 
+### Cloud services architecture
+
+The Cloud page composes three independent services (no extra NuGet packages; full reference in
+[`CLOUD.md`](CLOUD.md)):
+
+| Component | Input | Output | Contract |
+|---|---|---|---|
+| `CloudStorageFactory` → `S3Service` / `AzureBlobStorageService` | provider preset, endpoint, bucket/container SAS, optional keys | object key / URL / object list / health bool | `ICloudStorageService`; uploads screenshots, MP4/AVI recordings and JSON reports |
+| `CloudNotificationService` | provider, webhook URL, optional secret/token | `CloudNotifyResult` | DingTalk/WeCom/Feishu/Slack/Teams/generic; provider signing and business-code checks |
+| `CloudVisionInferenceClient` | KServe v2 or generic JSON endpoint + encoded frame | `CloudInferenceResult` (top-1 label/confidence + raw outputs) | OpenCV NCHW preprocessing; optional Bearer token |
+| `S3Service` / `IoTService` / `LambdaClient` | AWS legacy config (CLI + Cloud page) | uploads, IoT mTLS publish, Lambda invoke | IoT requires client certificate + private key |
+
+- Cloud initialization runs health checks and keeps each service's failure isolated; failed services
+  are disposed and disabled instead of showing a false Connected state.
+- Cloud HTTP/S3 calls are covered by fake-handler unit tests (`CloudTests`); live third-party accounts
+  and inference gateways are not contacted in CI.
+
 ## Determinism
 
 - Dataset: `seed = 20261026 + index × 7919`, per-sample `Random(seed)`; no wall-clock, no unordered iteration.

@@ -26,8 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI/3D interop.** Optional YOLO sidecar manifest for class names/input size/thresholds plus
   OpenCV DNN backend/target config; PLY (ASCII/binary LE/BE) and PCD (ASCII/binary) point-cloud
   read/write, OBJ/STL mesh import, and OpenCV YAML / ROS `camera_info` calibration export.
-- Headless coverage grew from 218 to **314 assertions** (`IntegrationTests`, `InteropTests`), all
-  local with no cloud or hardware requirements.
+- **Multi-cloud services (`Cloud/`).** Provider-neutral object storage for AWS S3, Alibaba Cloud OSS,
+  Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, Google Cloud
+  Storage (S3 HMAC), MinIO / custom S3-compatible endpoints and Azure Blob container SAS (real
+  health checks, uploads, listing, presigned/SAS URLs, MP4/AVI recordings and normalized report names);
+  NG alert push for DingTalk, WeCom, Feishu/Lark, Slack, Microsoft Teams and generic Bearer webhooks
+  (DingTalk/Feishu request signing, business error-code checks); cloud vision inference via KServe v2 /
+  Triton / OVMS or generic JSON (OpenCV NCHW preprocessing, top-1 label/confidence, optional bearer
+  token). Cloud panel adds provider presets, path-style toggle, alert and inference cards; AWS IoT Core
+  now requires device certificates (unauthenticated fallback removed) and Lambda keeps the initialized
+  function name. See `docs/CLOUD.md`.
+- Headless coverage grew to **369 assertions** (`IntegrationTests`, `InteropTests`, `CloudTests`), all
+  local with no cloud accounts or hardware required.
 
 ### Changed
 - CI now uses `actions/checkout@v7` and `actions/setup-dotnet@v6` (Node 24) with NuGet package
@@ -39,9 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explicitly list still-unimplemented vendor-SDK/hardware areas (OPC UA Server, GenICam/GigE/USB3
   Vision/ONVIF, EtherNet/IP/PROFINET/MC Protocol/FINS/ADS/SECS-GEM, glTF, TensorRT/Triton).
 - Documentation refresh: added `docs/INTEGRATION.md` (REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B,
-  audit log, MES contract, compatibility matrix) and updated `docs/3D_VISION.md`,
-  `docs/PLC_PROTOCOL.md`, `docs/ARCHITECTURE.md`, `docs/TECHNICAL_REPORT.md`, `SECURITY.md` and
-  `artifacts/README.md` to match the current implementation, dependencies and 314-test count.
+  audit log, MES contract, compatibility matrix) and `docs/CLOUD.md` (multi-cloud storage, alert push,
+  cloud inference, AWS IoT/Lambda), and updated `docs/3D_VISION.md`, `docs/PLC_PROTOCOL.md`,
+  `docs/ARCHITECTURE.md`, `docs/TECHNICAL_REPORT.md`, `SECURITY.md` and `artifacts/README.md` to match
+  the current implementation, dependencies and 369-test count.
 
 ## [3.3.0] - 2026-12-18
 
