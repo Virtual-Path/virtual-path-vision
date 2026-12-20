@@ -6,45 +6,16 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-    groups:
-      nuget-minor-patch:
-        patterns:
-          - "*"
+    # Only allow version updates at semver-minor / semver-patch level.
+    # Security updates are not restricted by update-types.
+    allow:
+      - dependency-name: "*"
         update-types:
-          - "minor"
-          - "patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     ignore:
       # The project targets net8.0-windows; keep major upgrades deliberate.
       - dependency-name: "*"
-        update-types:
-          - "version-update:semver-major"
-      # Explicit per-family guards: Dependabot still opened PR #20 as a grouped
-      # semver-major bump despite the wildcard rule above.
-      - dependency-name: "Microsoft.Extensions.*"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "OPCFoundation.NetStandard.Opc.Ua.*"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "System.Text.Json"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "Microsoft.Data.Sqlite"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "OpenCvSharp*"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "NModbus"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "S7netplus"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "ZXing.Net"
-        update-types:
-          - "version-update:semver-major"
-      - dependency-name: "System.IO.Ports"
         update-types:
           - "version-update:semver-major"
       # AWS SDK 4.1 pulls System.IO.Hashing 11, which declares no net8.0 support.
