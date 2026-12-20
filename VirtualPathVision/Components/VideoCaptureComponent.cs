@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Diagnostics;
 using System.Threading;
@@ -65,6 +66,7 @@ namespace VirtualPathVision.Components
         private VideoSourceType _sourceType = VideoSourceType.LocalCamera;
         private string _networkUrl = "";
         private string _replayPath = "";
+        private int _cameraIndex;
 
         // 回放专用状态。回放需要在帧率上做节流，否则 VideoCapture 会以最快速度
         // 读完整段录像，产线节拍与录像真实帧率脱节。
@@ -72,6 +74,9 @@ namespace VirtualPathVision.Components
         private bool _replayLoop;
         private long _replayTotalFrames;
         private long _replayPosition;
+        private IReadOnlyList<string>? _replayImages;
+        private int _replayImageIndex;
+        private bool _isImageSequenceReplay;
 
         // 缓存的采集参数，供 UI 线程安全读取（不触碰原生句柄）
         private double _cachedFps;
@@ -114,6 +119,13 @@ namespace VirtualPathVision.Components
         {
             get => _replayLoop;
             set => _replayLoop = value;
+        }
+
+        /// <summary>本地摄像头设备序号（0 = 第一个设备；0..16）。</summary>
+        public int CameraIndex
+        {
+            get => _cameraIndex;
+            set => _cameraIndex = Math.Clamp(value, 0, 16);
         }
 
         /// <summary>回放已读帧数（仅 FileReplay 源有效，供 UI 显示进度）</summary>
@@ -169,6 +181,9 @@ namespace VirtualPathVision.Components
                 try
                 {
                     SetState(ConnectionState.Connecting);
+                    _replayImages = null;
+                    _replayImageIndex = 0;
+                    _isImageSequenceReplay = false;
 
                     // 根据信号源类型选择打开方式
                     _capture = _sourceType switch
@@ -178,11 +193,16 @@ namespace VirtualPathVision.Components
                         _ => OpenNetworkStream()
                     };
 
-                    // 检查摄像头是否成功打开
-                    if (_capture == null || !_capture.IsOpened())
+                    // 检查摄像头/视频文件是否成功打开；图片序列目录没有 VideoCapture 对象
+                    bool opened = _isImageSequenceReplay
+                        ? _replayImages is { Count: > 0 }
+                        : _capture != null && _capture.IsOpened();
+                    if (!opened)
                     {
                         _capture?.Release();
                         _capture = null;
+                        _replayImages = null;
+                        _isImageSequenceReplay = false;
                         SetState(ConnectionState.Failed);
                         OnCaptureError?.Invoke(TranslationService.GetStringStatic("CameraOpenError"));
                         return false;
@@ -190,9 +210,34 @@ namespace VirtualPathVision.Components
 
                     _frame = new Mat();
                     _grayFrame = new Mat();
-                    _cachedFps = _capture.Get(VideoCaptureProperties.Fps);
-                    _cachedWidth = (int)_capture.Get(VideoCaptureProperties.FrameWidth);
-                    _cachedHeight = (int)_capture.Get(VideoCaptureProperties.FrameHeight);
+                    if (_isImageSequenceReplay)
+                    {
+                        using var probe = Cv2.ImRead(_replayImages![0], ImreadModes.Color);
+                        if (probe.Empty())
+                        {
+                            string firstImage = _replayImages[0];
+                            _capture?.Release();
+                            _capture = null;
+                            _replayImages = null;
+                            _isImageSequenceReplay = false;
+                            SetState(ConnectionState.Failed);
+                            OnCaptureError?.Invoke(
+                                TranslationService.GetStringStatic("CameraOpenError") +
+                                $": failed to read image sequence frame: {firstImage}");
+                            return false;
+                        }
+                        _cachedFps = _replayTargetFps > 0 ? _replayTargetFps : 25.0;
+                        _cachedWidth = probe.Width;
+                        _cachedHeight = probe.Height;
+                        Interlocked.Exchange(ref _replayTotalFrames, _replayImages.Count);
+                        Interlocked.Exchange(ref _replayPosition, 0);
+                    }
+                    else
+                    {
+                        _cachedFps = _capture!.Get(VideoCaptureProperties.Fps);
+                        _cachedWidth = (int)_capture.Get(VideoCaptureProperties.FrameWidth);
+                        _cachedHeight = (int)_capture.Get(VideoCaptureProperties.FrameHeight);
+                    }
 
                     Interlocked.Exchange(ref _cleanupDone, 0);
                     _loopFinished = new ManualResetEventSlim(false);
@@ -217,14 +262,21 @@ namespace VirtualPathVision.Components
 
         /// <summary>
         /// 尝试打开本地摄像头。
-        /// 依次尝试摄像头索引 0 和 1，每种索引尝试 DSHOW → MSMF → ANY API。
+        /// 优先使用用户选择的设备序号，再回退到索引 0 和 1；每种索引尝试
+        /// DSHOW → MSMF → ANY。
         /// </summary>
-        private static VideoCapture? OpenLocalCamera()
+        private VideoCapture? OpenLocalCamera()
         {
-            int[] cameraIndices = { 0, 1 };
+            var indices = new List<int>();
+            int preferred = CameraIndex;
+            indices.Add(preferred);
+            foreach (int fallback in new[] { 0, 1 })
+            {
+                if (!indices.Contains(fallback)) indices.Add(fallback);
+            }
             VideoCaptureAPIs[] apis = { VideoCaptureAPIs.DSHOW, VideoCaptureAPIs.MSMF, VideoCaptureAPIs.ANY };
 
-            foreach (int index in cameraIndices)
+            foreach (int index in indices)
             {
                 foreach (VideoCaptureAPIs api in apis)
                 {
@@ -294,6 +346,27 @@ namespace VirtualPathVision.Components
         {
             if (string.IsNullOrWhiteSpace(_replayPath))
                 return null;
+
+            // 图片序列目录：不走 VideoCapture，由采集循环按排序后的文件列表逐帧读取。
+            if (Directory.Exists(_replayPath))
+            {
+                var images = ImageSequenceReplay.Enumerate(_replayPath);
+                if (images.Count == 0)
+                {
+                    OnCaptureError?.Invoke(
+                        TranslationService.GetStringStatic("CameraOpenError") +
+                        $": no supported images in folder: {_replayPath}");
+                    return null;
+                }
+
+                _replayImages = images;
+                _replayImageIndex = 0;
+                _isImageSequenceReplay = true;
+                if (_replayTargetFps <= 0) _replayTargetFps = 25.0;
+                Interlocked.Exchange(ref _replayTotalFrames, images.Count);
+                Interlocked.Exchange(ref _replayPosition, 0);
+                return null;
+            }
 
             if (!File.Exists(_replayPath))
             {
@@ -494,7 +567,7 @@ namespace VirtualPathVision.Components
                     var capture = _capture;
                     var frame = _frame;
                     var gray = _grayFrame;
-                    if (capture == null || frame == null || gray == null)
+                    if ((!_isImageSequenceReplay && capture == null) || frame == null || gray == null)
                     {
                         Task.Delay(50).GetAwaiter().GetResult();
                         continue;
@@ -502,9 +575,46 @@ namespace VirtualPathVision.Components
 
                     try
                     {
+                        if (_isImageSequenceReplay)
+                        {
+                            var images = _replayImages;
+                            if (images == null || images.Count == 0)
+                            {
+                                _isRunning = false;
+                                break;
+                            }
+
+                            if (_replayImageIndex >= images.Count)
+                            {
+                                if (!_replayLoop)
+                                {
+                                    _isRunning = false;
+                                    break;
+                                }
+                                _replayImageIndex = 0;
+                                Interlocked.Exchange(ref _replayPosition, 0);
+                            }
+
+                            string imagePath = images[_replayImageIndex];
+                            using var decoded = Cv2.ImRead(imagePath, ImreadModes.Color);
+                            if (decoded.Empty())
+                            {
+                                error = TranslationService.GetStringStatic("CameraError") +
+                                        $": failed to read image sequence frame: {imagePath}";
+                                break;
+                            }
+
+                            decoded.CopyTo(frame);
+                            _replayImageIndex++;
+                            Interlocked.Increment(ref _replayPosition);
+                            Cv2.CvtColor(frame, gray, ColorConversionCodes.BGR2GRAY);
+                            OnFrameCaptured?.Invoke(frame, gray);
+                        }
+                        else
+                        {
                         // 读取一帧。文件源读到末尾时 Read() 返回 false 且帧为空，
                         // 此时按 ReplayLoop 决定是停下还是回绕，不能当作异常重试。
-                        bool readSuccess = capture.Read(frame);
+                        bool readSuccess = capture!.Read(frame);
 
                         if (!readSuccess || frame.Empty())
                         {
@@ -543,6 +653,7 @@ namespace VirtualPathVision.Components
                         // 转灰度后触发回调（同步执行，调用返回前结果已被消费）
                         Cv2.CvtColor(frame, gray, ColorConversionCodes.BGR2GRAY);
                         OnFrameCaptured?.Invoke(frame, gray);
+                        }
                     }
                     catch (Exception ex)
                     {

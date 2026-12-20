@@ -32,6 +32,12 @@ public partial class CameraPanel : UserControl
     public TextBlock ConnectionStatusTextEl => ConnectionStatusText;
     public ComboBox SourceTypeComboBoxEl => SourceTypeComboBox;
     public Border NetworkConfigPanelEl => NetworkConfigPanel;
+    public ComboBox NetworkSchemeComboBoxEl => NetworkSchemeComboBox;
+    public StackPanel LocalCameraPanelEl => LocalCameraPanel;
+    public ComboBox CameraIndexComboBoxEl => CameraIndexComboBox;
+
+    /// <summary>Selected local camera index (0-based).</summary>
+    public int CameraIndex => CameraIndexComboBox.SelectedIndex < 0 ? 0 : CameraIndexComboBox.SelectedIndex;
     public TextBox IPTextBoxEl => IPTextBox;
     public TextBox PortTextBoxEl => PortTextBox;
     public TextBox PathTextBoxEl => PathTextBox;
@@ -103,10 +109,20 @@ public partial class CameraPanel : UserControl
         SectionTitleText.Text = t.SectionCamera;
         SourceLabel.Text = t.FieldSource;
         CameraIpLabel.Text = t.FieldIP;
+        PathTextBox.ToolTip = TranslationService.Instance.CurrentLanguage
+            .StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+            ? "流路径（如 /cam1），或完整 URL（rtsp://...、http://...）"
+            : "Stream path (/cam1) or a complete URL (rtsp://..., http://...)";
+        bool isZh = TranslationService.Instance.CurrentLanguage
+            .StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        CameraDeviceLabel.Text = isZh ? "摄像头序号：" : "Camera index:";
+        CameraIndexComboBox.ToolTip = isZh
+            ? "选择本地 UVC/USB 摄像头设备序号（0 为第一个设备）"
+            : "Select the local UVC/USB camera device index (0 = first device)";
 
         // 回放面板的字段名目前只有中英文两种语言，先按当前 UI 语言固定字面量，
         // 避免在 resx 里再堆一批只服务单一控件的键。
-        bool zh = TranslationService.Instance.CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        bool zh = isZh;
         if (zh)
         {
             ReplayFileLabel.Text = "视频：";
@@ -168,6 +184,8 @@ public partial class CameraPanel : UserControl
         bool replay = SourceTypeComboBox.SelectedIndex == 2;
 
         NetworkConfigPanel.Visibility = network ? Visibility.Visible : Visibility.Collapsed;
+        if (LocalCameraPanel != null)
+            LocalCameraPanel.Visibility = (!network && !replay) ? Visibility.Visible : Visibility.Collapsed;
         if (ReplayConfigPanel != null)
             ReplayConfigPanel.Visibility = replay ? Visibility.Visible : Visibility.Collapsed;
     }

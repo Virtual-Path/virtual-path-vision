@@ -119,6 +119,29 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- Local camera device selection (shown for Local Camera source) -->
+                <StackPanel x:Name="LocalCameraPanel"
+                            Orientation="Horizontal"
+                            Margin="0,0,0,14">
+                    <TextBlock x:Name="CameraDeviceLabel"
+                               Text="Camera index:"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0" />
+                    <ComboBox x:Name="CameraIndexComboBox"
+                              Style="{DynamicResource GlassComboBox}"
+                              Width="110"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="0" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                        <ComboBoxItem Content="1" Style="{DynamicResource GlassComboBoxItem}" />
+                        <ComboBoxItem Content="2" Style="{DynamicResource GlassComboBoxItem}" />
+                        <ComboBoxItem Content="3" Style="{DynamicResource GlassComboBoxItem}" />
+                        <ComboBoxItem Content="4" Style="{DynamicResource GlassComboBoxItem}" />
+                        <ComboBoxItem Content="5" Style="{DynamicResource GlassComboBoxItem}" />
+                    </ComboBox>
+                </StackPanel>
+
                 <!-- Replay config (collapsible) -->
                 <Border x:Name="ReplayConfigPanel"
                         Visibility="Collapsed"
@@ -221,6 +244,17 @@
                         BorderThickness="1"
                         Margin="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox x:Name="NetworkSchemeComboBox"
+                                  Style="{DynamicResource GlassComboBox}"
+                                  Width="86"
+                                  SelectedIndex="0"
+                                  Margin="0,0,8,0"
+                                  ToolTip="Stream protocol (http / https / rtsp / rtmp)">
+                            <ComboBoxItem Content="http" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                            <ComboBoxItem Content="https" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="rtsp" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="rtmp" Style="{DynamicResource GlassComboBoxItem}" />
+                        </ComboBox>
                         <TextBlock x:Name="CameraIpLabel" Text="IP:"
                                    FontSize="13"
                                    Foreground="{DynamicResource TextMutedBrush}"
@@ -254,9 +288,9 @@
                         <TextBox x:Name="PathTextBox"
                                  Text="/cam1"
                                  Style="{DynamicResource GlassTextBox}"
-                                 Width="120"
+                                 Width="150"
                                  VerticalContentAlignment="Center"
-                                 ToolTip="Stream path on the server, e.g. /cam1" />
+                                 ToolTip="Stream path (/cam1) or a complete URL (rtsp://..., http://...)" />
                     </StackPanel>
                 </Border>
             </StackPanel>

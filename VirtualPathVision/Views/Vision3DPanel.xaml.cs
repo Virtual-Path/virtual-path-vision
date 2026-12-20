@@ -175,6 +175,13 @@ public partial class Vision3DPanel : UserControl
         FillHolesButton.Content = zh ? "填补网格边界孔洞" : "Fill mesh boundary holes";
         ExportMeshButton.Content = zh ? "导出网格（OBJ / STL）..." : "Export mesh (OBJ / STL)...";
         ExportCloudButton.Content = zh ? "导出点云（PLY）..." : "Export point cloud (PLY)...";
+        ExportPcdButton.Content = zh ? "导出点云（PCD）..." : "Export point cloud (PCD)...";
+        ImportCloudButton.Content = zh
+            ? "导入点云 / 网格（PLY / PCD / OBJ / STL）..."
+            : "Import point cloud / mesh (PLY / PCD / OBJ / STL)...";
+        ExportCameraInfoButton.Content = zh
+            ? "导出相机标定（OpenCV / ROS YAML）..."
+            : "Export camera info (OpenCV / ROS YAML)...";
 
         SampleDistLabel.Text = zh ? "采样体素" : "sample dist";
         FeatureRadiusLabel.Text = zh ? "特征半径" : "feature radius";
@@ -1274,6 +1281,91 @@ public partial class Vision3DPanel : UserControl
         catch (Exception ex)
         {
             AppendInfo((IsChinese ? "导出点云失败：" : "Export point cloud failed: ") + ex.Message);
+        }
+    }
+
+    private void ExportPcdButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureCloud()) return;
+        var dialog = new SaveFileDialog
+        {
+            Title = IsChinese ? "导出 PCD 点云" : "Export PCD point cloud",
+            Filter = "PCD point cloud (*.pcd)|*.pcd"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            PointCloudIo.SavePcd(_cloud!, dialog.FileName);
+            AppendInfo((IsChinese ? "已导出 PCD：" : "Exported PCD: ") + dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "导出 PCD 失败：" : "Export PCD failed: ") + ex.Message);
+        }
+    }
+
+    private void ImportCloudButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = IsChinese ? "导入点云或网格" : "Import point cloud or mesh",
+            Filter = "Point clouds & meshes (*.ply;*.pcd;*.obj;*.stl)|*.ply;*.pcd;*.obj;*.stl|" +
+                     "PLY (*.ply)|*.ply|PCD (*.pcd)|*.pcd|OBJ (*.obj)|*.obj|STL (*.stl)|*.stl"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            string ext = Path.GetExtension(dialog.FileName).ToLowerInvariant();
+            TriangleMesh? mesh = null;
+            PointCloud3D cloud;
+            if (ext == ".obj" || ext == ".stl")
+            {
+                mesh = MeshIo.Load(dialog.FileName);
+                cloud = MeshIo.ToPointCloud(mesh);
+                SetCloud(cloud, resetView: true);
+                PointCloudViewCtrl.Mesh = mesh;
+                PointCloudViewCtrl.ShowMesh = true;
+            }
+            else
+            {
+                cloud = PointCloudIo.Load(dialog.FileName);
+                SetCloud(cloud, resetView: true);
+            }
+            FillRoiFromBounds();
+            AppendInfo(IsChinese
+                ? $"已导入 {Path.GetFileName(dialog.FileName)}：{cloud.Count:N0} 点" +
+                  (mesh != null ? $"，{mesh.TriangleCount:N0} 三角面" : "")
+                : $"Imported {Path.GetFileName(dialog.FileName)}: {cloud.Count:N0} points" +
+                  (mesh != null ? $", {mesh.TriangleCount:N0} triangles" : ""));
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "导入失败：" : "Import failed: ") + ex.Message);
+        }
+    }
+
+    private void ExportCameraInfoButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = IsChinese ? "导出相机标定" : "Export camera calibration",
+            Filter = "OpenCV YAML (*.yaml)|*.yaml|ROS camera_info YAML (*.yaml)|*.yaml"
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var camera = ReadCamera();
+            int width = _depthFrame?.Width ?? 1280;
+            int height = _depthFrame?.Height ?? 720;
+            if (dialog.FilterIndex == 2)
+                CameraCalibrationIo.SaveRosCameraInfoYaml(dialog.FileName, camera, width, height);
+            else
+                CameraCalibrationIo.SaveOpenCvYaml(dialog.FileName, camera, width, height);
+            AppendInfo((IsChinese ? "已导出相机标定：" : "Exported camera calibration: ") + dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            AppendInfo((IsChinese ? "导出相机标定失败：" : "Export camera calibration failed: ") + ex.Message);
         }
     }
 

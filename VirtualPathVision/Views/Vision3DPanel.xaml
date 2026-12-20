@@ -302,6 +302,9 @@
                         <Button x:Name="FillHolesButton" Style="{DynamicResource ActionButton}" Content="Fill mesh boundary holes" Click="FillHolesButton_Click" />
                         <Button x:Name="ExportMeshButton" Style="{DynamicResource ActionButton}" Content="Export mesh (OBJ / STL)..." Click="ExportMeshButton_Click" />
                         <Button x:Name="ExportCloudButton" Style="{DynamicResource ActionButton}" Content="Export point cloud (PLY)..." Click="ExportCloudButton_Click" />
+                        <Button x:Name="ExportPcdButton" Style="{DynamicResource ActionButton}" Content="Export point cloud (PCD)..." Click="ExportPcdButton_Click" />
+                        <Button x:Name="ImportCloudButton" Style="{DynamicResource ActionButton}" Content="Import point cloud / mesh (PLY / PCD / OBJ / STL)..." Click="ImportCloudButton_Click" />
+                        <Button x:Name="ExportCameraInfoButton" Style="{DynamicResource ActionButton}" Content="Export camera info (OpenCV / ROS YAML)..." Click="ExportCameraInfoButton_Click" />
                     </StackPanel>
                 </Border>
 

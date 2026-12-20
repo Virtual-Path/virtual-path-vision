@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Threading;
@@ -246,6 +247,67 @@ namespace VirtualPathVision.Industrial
                 master.WriteSingleCoil(unitId, address, value);
             }
         }
+
+        /// <summary>批量写入连续保持寄存器（功能码 16）。</summary>
+        public void WriteMultipleRegisters(ushort startAddress, IReadOnlyList<ushort> values)
+        {
+            if (values == null) throw new ArgumentNullException(nameof(values));
+            if (values.Count == 0) return;
+            if (values.Count > 123)
+                throw new ArgumentOutOfRangeException(nameof(values), "Modbus FC16 supports at most 123 registers per request");
+            lock (_sync)
+            {
+                IModbusMaster master = RequireMaster();
+                byte unitId = _unitId;
+                master.WriteMultipleRegisters(unitId, startAddress, System.Linq.Enumerable.ToArray(values));
+            }
+        }
+
+        /// <summary>
+        /// 批量读取多个保持寄存器区段（共用一次加锁，适合点表轮询）。
+        /// 每项为 (起始地址, 寄存器数量)。
+        /// </summary>
+        public ushort[][] ReadHoldingRegistersBatch(IReadOnlyList<(ushort Address, ushort Count)> requests)
+        {
+            if (requests == null) throw new ArgumentNullException(nameof(requests));
+            lock (_sync)
+            {
+                IModbusMaster master = RequireMaster();
+                byte unitId = _unitId;
+                var results = new ushort[requests.Count][];
+                for (int i = 0; i < requests.Count; i++)
+                {
+                    var request = requests[i];
+                    results[i] = master.ReadHoldingRegisters(unitId, request.Address, request.Count);
+                }
+                return results;
+            }
+        }
+
+        /// <summary>按指定寄存器字序读取 32 位无符号值（占用两个保持寄存器）。</summary>
+        public uint ReadHoldingRegisters32(ushort startAddress,
+            ModbusRegisterOrder order = ModbusRegisterOrder.BigEndian)
+        {
+            ushort[] words = ReadHoldingRegisters(startAddress, 2);
+            return ModbusRegisterCodec.Combine(words[0], words[1], order);
+        }
+
+        /// <summary>按指定寄存器字序写入 32 位无符号值（功能码 16，两个保持寄存器）。</summary>
+        public void WriteSingleRegister32(ushort startAddress, uint value,
+            ModbusRegisterOrder order = ModbusRegisterOrder.BigEndian)
+        {
+            WriteMultipleRegisters(startAddress, ModbusRegisterCodec.Split(value, order));
+        }
+
+        /// <summary>按指定寄存器字序读取 32 位浮点值。</summary>
+        public float ReadFloat32(ushort startAddress,
+            ModbusRegisterOrder order = ModbusRegisterOrder.BigEndian)
+            => BitConverter.UInt32BitsToSingle(ReadHoldingRegisters32(startAddress, order));
+
+        /// <summary>按指定寄存器字序写入 32 位浮点值。</summary>
+        public void WriteFloat32(ushort startAddress, float value,
+            ModbusRegisterOrder order = ModbusRegisterOrder.BigEndian)
+            => WriteSingleRegister32(startAddress, BitConverter.SingleToUInt32Bits(value), order);
 
         private IModbusMaster RequireMaster()
         {

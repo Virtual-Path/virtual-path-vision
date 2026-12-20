@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Opc.Ua;
@@ -31,6 +33,11 @@ namespace VirtualPathVision.Industrial
 
         private string _endpointUrl;
         private Session? _session;
+        private Subscription? _subscription;
+        private string? _username;
+        private string? _password;
+        private string _securityPolicy = "None";
+        private string _securityMode = "None";
         private Task? _pendingClose;
         private DeviceDriverState _state = DeviceDriverState.Disconnected;
         private bool _disposed;
@@ -62,6 +69,90 @@ namespace VirtualPathVision.Industrial
         /// 安全提示：开启后不再校验服务器身份，链路被劫持时无法察觉，仅建议在隔离产线或调试期使用。
         /// </summary>
         public bool AutoAcceptUntrustedCertificates { get; set; } = true;
+
+        /// <summary>是否配置了用户名/密码身份（UserIdentity）。</summary>
+        public bool HasCredentials
+        {
+            get { lock (_sync) return _username != null && _password != null; }
+        }
+
+        /// <summary>当前配置的 OPC-UA 安全策略名（None / Basic256Sha256 / Aes128_Sha256_RsaOaep / ...）。</summary>
+        public string SecurityPolicy
+        {
+            get { lock (_sync) return _securityPolicy; }
+        }
+
+        /// <summary>当前配置的安全模式（None / Sign / SignAndEncrypt）。</summary>
+        public string SecurityMode
+        {
+            get { lock (_sync) return _securityMode; }
+        }
+
+        private static readonly Dictionary<string, string> SecurityPolicyUris = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["None"] = "http://opcfoundation.org/UA/SecurityPolicy#None",
+            ["Basic128Rsa15"] = "http://opcfoundation.org/UA/SecurityPolicy#Basic128Rsa15",
+            ["Basic256"] = "http://opcfoundation.org/UA/SecurityPolicy#Basic256",
+            ["Basic256Sha256"] = "http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256",
+            ["Aes128_Sha256_RsaOaep"] = "http://opcfoundation.org/UA/SecurityPolicy#Aes128_Sha256_RsaOaep",
+            ["Aes256_Sha256_RsaPss"] = "http://opcfoundation.org/UA/SecurityPolicy#Aes256_Sha256_RsaPss"
+        };
+
+        /// <summary>
+        /// 配置会话安全与用户身份（先断开再应用）。用户名和密码必须同时提供或同时为空；
+        /// 密码仅保存在内存中，不写入日志或磁盘。安全策略/模式传空时分别保持 None。
+        /// </summary>
+        public void ConfigureSecurity(string? username, string? password,
+            string? securityPolicy = null, string? securityMode = null)
+        {
+            bool hasUser = !string.IsNullOrWhiteSpace(username);
+            bool hasPassword = !string.IsNullOrEmpty(password);
+            if (hasUser != hasPassword)
+                throw new ArgumentException("OPC-UA 用户名与密码必须同时提供");
+
+            string policy = NormalizeSecurityPolicy(securityPolicy);
+            string mode = NormalizeSecurityMode(securityMode);
+
+            Disconnect();
+            lock (_sync)
+            {
+                _username = hasUser ? username!.Trim() : null;
+                _password = hasPassword ? password : null;
+                _securityPolicy = policy;
+                _securityMode = mode;
+            }
+        }
+
+        private static string NormalizeSecurityPolicy(string? policy)
+        {
+            if (string.IsNullOrWhiteSpace(policy)) return "None";
+            string trimmed = policy.Trim();
+            foreach (string known in SecurityPolicyUris.Keys)
+            {
+                if (known.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+                    return known;
+            }
+            throw new ArgumentException($"不支持的 OPC-UA 安全策略: {policy}");
+        }
+
+        private static string NormalizeSecurityMode(string? mode)
+        {
+            if (string.IsNullOrWhiteSpace(mode)) return "None";
+            return mode.Trim().ToUpperInvariant() switch
+            {
+                "NONE" => "None",
+                "SIGN" => "Sign",
+                "SIGNANDENCRYPT" or "SIGN_AND_ENCRYPT" or "SIGN&ENCRYPT" => "SignAndEncrypt",
+                _ => throw new ArgumentException($"不支持的 OPC-UA 安全模式: {mode}")
+            };
+        }
+
+        private static MessageSecurityMode ToSecurityMode(string mode) => mode switch
+        {
+            "Sign" => MessageSecurityMode.Sign,
+            "SignAndEncrypt" => MessageSecurityMode.SignAndEncrypt,
+            _ => MessageSecurityMode.None
+        };
 
         /// <summary>更新端点地址（先断开再应用）</summary>
         public void UpdateSettings(string endpointUrl)
@@ -99,6 +190,21 @@ namespace VirtualPathVision.Industrial
                 }
 
                 SetState(DeviceDriverState.Connecting);
+
+                string? username;
+                string? password;
+                string securityPolicy;
+                string securityMode;
+                lock (_sync)
+                {
+                    username = _username;
+                    password = _password;
+                    securityPolicy = _securityPolicy;
+                    securityMode = _securityMode;
+                }
+                bool useSecurity = !securityPolicy.Equals("None", StringComparison.OrdinalIgnoreCase)
+                                   || !securityMode.Equals("None", StringComparison.OrdinalIgnoreCase);
+                string securityPolicyUri = SecurityPolicyUris[securityPolicy];
 
                 ApplicationConfiguration? config = null;
                 Session? session = null;
@@ -168,15 +274,21 @@ namespace VirtualPathVision.Industrial
                         };
                     }
 
-                    // 选择无安全策略端点（None），用户名密码/证书策略可按需扩展
+                    // 按配置选择端点：无安全策略时取 None；配置策略/模式时选择安全端点并覆盖安全参数
                     EndpointDescription endpoint = await CoreClientUtils.SelectEndpointAsync(
-                        config, EndpointUrl, false, 15000, CancellationToken.None).ConfigureAwait(false);
+                        config, EndpointUrl, useSecurity, 15000, CancellationToken.None).ConfigureAwait(false);
+                    endpoint.SecurityMode = ToSecurityMode(securityMode);
+                    endpoint.SecurityPolicyUri = securityPolicyUri;
                     var configuredEndpoint = new ConfiguredEndpoint(
                         null, endpoint, EndpointConfiguration.Create(config));
 
+                    IUserIdentity? identity = username != null && password != null
+                        ? new UserIdentity(username, Encoding.UTF8.GetBytes(password))
+                        : null;
+
                     session = (Session)await new DefaultSessionFactory().CreateAsync(
                         config, configuredEndpoint, false,
-                        "VirtualPathVision Session", 60000, null, null, CancellationToken.None).ConfigureAwait(false);
+                        "VirtualPathVision Session", 60000, identity, null, CancellationToken.None).ConfigureAwait(false);
 #pragma warning restore CS0618
 
                     // 原 _session 若非空（极端竞态）也要走同一关闭队列，避免会话泄漏
@@ -224,10 +336,17 @@ namespace VirtualPathVision.Industrial
         public void Disconnect()
         {
             Session? session;
+            Subscription? subscription;
             lock (_sync)
             {
                 session = _session;
                 _session = null;
+                subscription = _subscription;
+                _subscription = null;
+            }
+            if (subscription != null)
+            {
+                try { subscription.Dispose(); } catch { }
             }
             QueueClose(session);
             SetState(DeviceDriverState.Disconnected);
@@ -320,6 +439,117 @@ namespace VirtualPathVision.Industrial
             DataValue value = await session.ReadValueAsync(
                 parsed, CancellationToken.None).ConfigureAwait(false);
             return value?.Value?.ToString() ?? "null";
+        }
+
+        /// <summary>
+        /// 批量读取多个节点（一次 OPC-UA Read 服务请求）。返回 nodeId 字符串到值字符串的映射；
+        /// 无法读取的节点值为 "null"，确保调用方不会漏掉键。
+        /// </summary>
+        public async Task<IReadOnlyDictionary<string, string?>> ReadNodesAsync(IEnumerable<string> nodeIds)
+        {
+            if (nodeIds == null) throw new ArgumentNullException(nameof(nodeIds));
+            var ids = new List<string>();
+            var parsed = new List<NodeId>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string? raw in nodeIds)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                string id = raw.Trim();
+                if (!seen.Add(id)) continue;
+                ids.Add(id);
+                parsed.Add(NodeId.Parse(id));
+            }
+
+            var result = new Dictionary<string, string?>(StringComparer.Ordinal);
+            if (ids.Count == 0) return result;
+
+            Session session = GetSessionSnapshot();
+            var read = await session.ReadValuesAsync(parsed, CancellationToken.None).ConfigureAwait(false);
+            DataValueCollection values = read.Item1;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                DataValue? value = i < values.Count ? values[i] : null;
+                result[ids[i]] = value?.Value?.ToString() ?? "null";
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 创建 OPC-UA Subscription 并监视多个节点；数据变化时回调 (nodeId, DataValue)。
+        /// 同一连接只保留一个订阅，重复调用会替换旧订阅。
+        /// </summary>
+        public async Task SubscribeAsync(IEnumerable<string> nodeIds, int publishingIntervalMs,
+            Action<string, DataValue> onChanged)
+        {
+            if (nodeIds == null) throw new ArgumentNullException(nameof(nodeIds));
+            if (onChanged == null) throw new ArgumentNullException(nameof(onChanged));
+            var ids = nodeIds.Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id.Trim()).Distinct(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) throw new ArgumentException("至少需要一个 OPC-UA 节点", nameof(nodeIds));
+
+            Session session = GetSessionSnapshot();
+            int interval = Math.Clamp(publishingIntervalMs, 50, 3_600_000);
+
+            Subscription? oldSubscription;
+            lock (_sync) { oldSubscription = _subscription; _subscription = null; }
+            if (oldSubscription != null)
+            {
+                try { oldSubscription.Dispose(); } catch { }
+            }
+
+            var subscription = new Subscription(session.DefaultSubscription)
+            {
+                DisplayName = "VirtualPathVision",
+                PublishingInterval = interval,
+                KeepAliveCount = (uint)Math.Max(10, (int)Math.Ceiling(30000.0 / interval)),
+                LifetimeCount = (uint)Math.Max(100, (int)Math.Ceiling(300000.0 / interval)),
+                PublishingEnabled = true,
+                Priority = 100,
+                TimestampsToReturn = TimestampsToReturn.Both
+            };
+            session.AddSubscription(subscription);
+            try
+            {
+                await subscription.CreateAsync(CancellationToken.None).ConfigureAwait(false);
+                foreach (string id in ids)
+                {
+                    var item = new MonitoredItem(subscription.DefaultItem)
+                    {
+                        DisplayName = id,
+                        StartNodeId = NodeId.Parse(id),
+                        AttributeId = Attributes.Value,
+                        SamplingInterval = interval,
+                        QueueSize = 10,
+                        DiscardOldest = true
+                    };
+                    item.Notification += (monitoredItem, args) =>
+                    {
+                        if (args.NotificationValue is MonitoredItemNotification notification)
+                            onChanged(monitoredItem.StartNodeId?.ToString() ?? id, notification.Value);
+                    };
+                    subscription.AddItem(item);
+                }
+                await subscription.ApplyChangesAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+            catch
+            {
+                try { await session.RemoveSubscriptionAsync(subscription, CancellationToken.None).ConfigureAwait(false); } catch { }
+                try { subscription.Dispose(); } catch { }
+                throw;
+            }
+
+            bool stale = false;
+            lock (_sync)
+            {
+                if (_session == session) _subscription = subscription;
+                else stale = true;
+            }
+            if (stale)
+            {
+                try { await session.RemoveSubscriptionAsync(subscription, CancellationToken.None).ConfigureAwait(false); } catch { }
+                try { subscription.Dispose(); } catch { }
+                throw new InvalidOperationException("OPC-UA 连接已断开，订阅未生效");
+            }
         }
 
         /// <summary>异步写入节点值</summary>

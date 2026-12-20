@@ -34,6 +34,8 @@ public partial class IndustrialPanel : UserControl
     public Button ModbusReadButtonEl => ModbusReadButton;
     public Button ModbusWriteButtonEl => ModbusWriteButton;
     public TextBlock ModbusResultTextEl => ModbusResultText;
+    public ComboBox ModbusFormatComboBoxEl => ModbusFormatComboBox;
+    public ComboBox ModbusOrderComboBoxEl => ModbusOrderComboBox;
 
     // OPC-UA
     public Ellipse OpcUaStatusDotEl => OpcUaStatusDot;
@@ -46,6 +48,10 @@ public partial class IndustrialPanel : UserControl
     public Button OpcUaReadButtonEl => OpcUaReadButton;
     public Button OpcUaWriteButtonEl => OpcUaWriteButton;
     public TextBlock OpcUaResultTextEl => OpcUaResultText;
+    public TextBox OpcUaUsernameTextBoxEl => OpcUaUsernameTextBox;
+    public PasswordBox OpcUaPasswordBoxEl => OpcUaPasswordBox;
+    public ComboBox OpcUaSecurityPolicyComboBoxEl => OpcUaSecurityPolicyComboBox;
+    public ComboBox OpcUaSecurityModeComboBoxEl => OpcUaSecurityModeComboBox;
 
     // Barcode Scanner
     public ComboBox ScanSourceComboBoxEl => ScanSourceComboBox;
@@ -65,6 +71,7 @@ public partial class IndustrialPanel : UserControl
     public TextBox PlcPortTextBoxEl => PlcPortTextBox;
     public TextBox PlcRackTextBoxEl => PlcRackTextBox;
     public TextBox PlcSlotTextBoxEl => PlcSlotTextBox;
+    public ComboBox PlcCpuComboBoxEl => PlcCpuComboBox;
     public TextBox PlcRecipeIdTextBoxEl => PlcRecipeIdTextBox;
     public TextBox PlcRecipeVersionTextBoxEl => PlcRecipeVersionTextBox;
     public TextBox PlcParamsTextBoxEl => PlcParamsTextBox;
@@ -185,6 +192,11 @@ public partial class IndustrialPanel : UserControl
         PlcPortLabel.Text = rtu ? t.PlcBaud : t.PlcPort;
         PlcRackLabel.Text = rtu ? t.PlcUnitId : t.PlcRack;
         PlcSlotLabel.Text = rtu ? t.PlcParity : t.PlcSlot;
+        bool zh = TranslationService.Instance.CurrentLanguage
+            .StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        PlcCpuLabel.Text = zh ? "CPU 型号" : "CPU type";
+        PlcCpuPanel.Visibility = PlcProtocolComboBox.SelectedIndex == 1
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void IndustrialPanel_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -269,6 +281,15 @@ public partial class IndustrialPanel : UserControl
         OpcUaEndpointLabel.Text = t.EndpointUrl;
         OpcUaNodeLabel.Text = t.FieldNodeID;
         OpcUaValueLabel.Text = t.Value;
+
+        bool zh = TranslationService.Instance.CurrentLanguage
+            .StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        ModbusFormatLabel.Text = zh ? "寄存器格式" : "Register format";
+        ModbusOrderLabel.Text = zh ? "32 位字节序" : "32-bit byte order";
+        OpcUaUsernameLabel.Text = zh ? "用户名" : "Username";
+        OpcUaPasswordLabel.Text = zh ? "密码" : "Password";
+        OpcUaSecurityPolicyLabel.Text = zh ? "安全策略" : "Security policy";
+        OpcUaSecurityModeLabel.Text = zh ? "安全模式" : "Security mode";
         ScanSourceLabel.Text = t.FieldScanSource;
         SerialConfigLabel.Text = t.SerialConfig;
         SerialPortLabel.Text = t.FieldPort;

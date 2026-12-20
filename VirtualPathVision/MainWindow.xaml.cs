@@ -35,7 +35,7 @@ namespace VirtualPathVision
         // 编排层默认不启用：它会引入计数与 MES 上报这类有外部副作用的行为，
         // 必须由用户在界面上显式打开。
         private Industrial.ProductionLineService? _productionLine;
-        private readonly List<Components.ColorDetectionComponent.Detection> _detectionBuffer = new();
+        private readonly System.Collections.Generic.List<Components.ColorDetectionComponent.Detection> _detectionBuffer = new();
         private readonly List<Industrial.ProductionLineService.Detection> _lineDetectionBuffer = new();
         private string _colorNameForTracking = "Red";
 
@@ -157,6 +157,7 @@ namespace VirtualPathVision
         private PlcRecipeController? _plcController;
         private DispatcherTimer? _plcHeartbeatTimer;
         private AppConfig _appConfig = new();
+        private Integration.IntegrationHub? _integrationHub;
 
         // ---- AI 模块 ----
         private AI.YoloDetectionComponent? _yoloComponent;
@@ -232,6 +233,15 @@ namespace VirtualPathVision
             _workReportService = App.Services.GetRequiredService<Industrial.WorkReportService>();
             _industrialConfig = App.Services.GetRequiredService<Industrial.IndustrialConfig>();
             _appConfig = App.Services.GetRequiredService<AppConfig>();
+
+            // 通用集成层：本地 REST/OpenAPI/SSE、Webhook、MQTT/Sparkplug B 与 JSONL 审计日志
+            _integrationHub = new Integration.IntegrationHub(_appConfig.Integration, AppLogger.Instance);
+            if (!string.IsNullOrEmpty(_integrationHub.ApiBaseUrl))
+            {
+                AppLogger.Instance.Info(
+                    $"集成接口已启动: {_integrationHub.ApiBaseUrl}/api/v1 " +
+                    $"(OpenAPI: {_integrationHub.ApiBaseUrl}/openapi.json)");
+            }
 
             // 设备驱动状态/错误事件（后台线程 → Dispatcher 封送）
             _modbusDriver.OnStateChanged += s => Dispatcher.Invoke(() => UpdateModbusState(s));
@@ -834,6 +844,8 @@ namespace VirtualPathVision
             _videoCaptureComponent.Dispose();
             _productionLine?.Dispose();
             _productionLine = null;
+            _integrationHub?.Dispose();
+            _integrationHub = null;
             _thresholdParameterComponent.Dispose();
             _templateMatchComponent.Clear();
             _featureMatchComponent.Dispose();
@@ -871,17 +883,27 @@ namespace VirtualPathVision
             string port = CameraPanelCtrl.PortTextBoxEl.Text.Trim();
             string path = CameraPanelCtrl.PathTextBoxEl.Text.Trim();
 
+            string scheme = CameraPanelCtrl.NetworkSchemeComboBoxEl.SelectedItem is ComboBoxItem item
+                ? item.Content?.ToString() ?? "http"
+                : "http";
+
             // 路径必须补前导斜杠：用户填 "cam1" 与 "/cam1" 语义相同，
             // 不补会拼出 "http://ip:portcam1" 这种连不上的地址。
-            if (path.Length > 0 && !path.StartsWith('/')) path = "/" + path;
+            // 完整 URL（rtsp://、http:// 等）则原样使用，避免被二次拼接。
+            if (path.Length > 0 && !path.StartsWith('/') && !Components.VideoStreamUrl.TryGetFullUrl(path, out _))
+                path = "/" + path;
 
             // 路径为空时退回 /cam1（VirtualPath-Core 的虚拟相机约定），
             // 而不是退回 /video —— 引擎只服务 /cam1。
             if (path.Length == 0) path = "/cam1";
 
-            _videoCaptureComponent.NetworkUrl = $"http://{ip}:{port}{path}";
+            string url = Components.VideoStreamUrl.Build(scheme, ip, port, path);
+            _videoCaptureComponent.NetworkUrl = url;
             _videoCaptureComponent.SourceType = Components.VideoSourceType.NetworkStream;
-            _networkConfigured = !string.IsNullOrWhiteSpace(ip) && !string.IsNullOrWhiteSpace(port);
+            _networkConfigured =
+                Components.VideoStreamUrl.TryGetFullUrl(ip, out _) ||
+                Components.VideoStreamUrl.TryGetFullUrl(path, out _) ||
+                (!string.IsNullOrWhiteSpace(ip) && !string.IsNullOrWhiteSpace(port));
         }
 
         /// <summary>
@@ -1031,17 +1053,44 @@ namespace VirtualPathVision
         _productionLine = new Industrial.ProductionLineService(
             stability, mes, mesWorkOrderId: mesWorkOrderId);
 
-        _productionLine.OnPieceSettled += piece => Dispatcher.Invoke(() =>
+        long? eventWorkOrderId = mesWorkOrderId;
+        _productionLine.OnPieceSettled += piece =>
         {
-            IndustrialPanelCtrl.LineCard.UpdateCounters(
-                _productionLine?.PassedCount ?? 0,
-                _productionLine?.FailedCount ?? 0,
-                _productionLine?.YieldRate ?? 0);
+            // 统一结果事件（schemaVersion 1.0）：本地 REST/SSE 缓存、Webhook 与 MQTT 共用。
+            var line = _productionLine;
+            var resultEvent = new Integration.InspectionResultEvent(
+                EventId: Guid.NewGuid().ToString("N"),
+                TimestampUtc: DateTimeOffset.UtcNow,
+                SchemaVersion: Integration.InspectionResultSchema.Version,
+                DeviceId: _integrationHub?.DeviceId ?? Environment.MachineName,
+                Source: "production-line",
+                Sn: piece.WorkpieceId,
+                Passed: piece.Passed,
+                Verdict: piece.Passed ? "PASS" : "FAIL",
+                StableFrames: piece.StableFrames,
+                Confidence: piece.Confidence,
+                DefectType: piece.Passed ? null : "visual-nc",
+                DefectDesc: piece.Passed
+                    ? null
+                    : $"vision verdict ng (confidence {piece.Confidence:F3})",
+                PassedCount: line?.PassedCount ?? 0,
+                FailedCount: line?.FailedCount ?? 0,
+                YieldRate: line?.YieldRate ?? 0,
+                WorkOrderId: eventWorkOrderId);
+            _integrationHub?.Publish(resultEvent);
 
-            string tag = piece.Passed ? "PASS" : "FAIL";
-            IndustrialPanelCtrl.LineCard.ShowEvent(
-                $"{DateTime.Now:HH:mm:ss}  {tag}  {piece.WorkpieceId}  ({piece.StableFrames} frames)");
-        });
+            Dispatcher.Invoke(() =>
+            {
+                IndustrialPanelCtrl.LineCard.UpdateCounters(
+                    _productionLine?.PassedCount ?? 0,
+                    _productionLine?.FailedCount ?? 0,
+                    _productionLine?.YieldRate ?? 0);
+
+                string tag = piece.Passed ? "PASS" : "FAIL";
+                IndustrialPanelCtrl.LineCard.ShowEvent(
+                    $"{DateTime.Now:HH:mm:ss}  {tag}  {piece.WorkpieceId}  ({piece.StableFrames} frames)");
+            });
+        };
 
         _productionLine.OnMesReportFailed += (id, result) => Dispatcher.Invoke(() =>
         {
@@ -1260,6 +1309,7 @@ namespace VirtualPathVision
             }
 
             HideError();
+            _videoCaptureComponent.CameraIndex = CameraPanelCtrl.CameraIndex;
             _videoCaptureComponent.StopCapture();
             bool success = _videoCaptureComponent.StartCapture();
             if (success)
@@ -1352,7 +1402,7 @@ namespace VirtualPathVision
                     Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "VirtualPathVision");
                 System.IO.Directory.CreateDirectory(dir);
                 string path = System.IO.Path.Combine(dir,
-                    $"Recording_{DateTime.Now:yyyyMMdd_HHmmss}.avi");
+                    $"Recording_{DateTime.Now:yyyyMMdd_HHmmss}.mp4");
 
                 var size = _videoCaptureComponent.GetResolution();
                 int width = (int)size.Width;
@@ -1374,7 +1424,8 @@ namespace VirtualPathVision
                 {
                     CameraPanelCtrl.RecordButtonEl.Content = TranslationService.Instance.StopRecording;
                     CameraPanelCtrl.RecordButtonEl.Background = new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x3A));
-                    AppLogger.Instance.Info($"{TranslationService.Instance.RecordingStarted} {path}");
+                    AppLogger.Instance.Info(
+                        $"{TranslationService.Instance.RecordingStarted} {_recordingComponent.OutputPath ?? path}");
                 }
                 else
                 {
@@ -1629,8 +1680,7 @@ namespace VirtualPathVision
                 lock (_aiLock)
                 {
                     _yoloComponent?.Dispose();
-                    _yoloComponent = new AI.YoloDetectionComponent(
-                        dlg.FileName, confidenceThreshold: conf);
+                    _yoloComponent = CreateYoloComponent(dlg.FileName, conf);
 
                     // 轨迹长度上限来自 AI 面板的设置
                     int maxTrail = ReadIntSetting(AIPanelCtrl.MaxTrailTextBoxEl.Text, DefaultMaxTrail);
@@ -1731,7 +1781,7 @@ namespace VirtualPathVision
                     int maxTrail = ReadIntSetting(AIPanelCtrl.MaxTrailTextBoxEl.Text, DefaultMaxTrail);
 
                     _yoloComponent.Dispose();
-                    _yoloComponent = new AI.YoloDetectionComponent(_yoloModelPath, confidenceThreshold: conf);
+                    _yoloComponent = CreateYoloComponent(_yoloModelPath, conf);
 
                     _kalmanTracker?.Dispose();
                     _kalmanTracker = new AI.KalmanTrackerComponent(maxLostFrames: maxTrail);
@@ -1748,6 +1798,46 @@ namespace VirtualPathVision
 
         /// <summary>当前加载的模型路径（用于按新阈值重建检测器）</summary>
         private string _yoloModelPath = "";
+
+        /// <summary>
+        /// 创建 YOLO 检测器：读取可选的模型旁车清单（类别表、输入尺寸、
+        /// 阈值）以及 appsettings.json 的 AI 后端/设备配置。
+        /// </summary>
+        private AI.YoloDetectionComponent CreateYoloComponent(string modelPath, float confidence)
+        {
+            var manifest = AI.YoloModelManifest.TryLoad(modelPath, out string? manifestError);
+            if (manifestError != null)
+                AppLogger.Instance.Warn(manifestError);
+
+            int configuredSize = _appConfig.AI.InputSize;
+            if (configuredSize <= 0) configuredSize = 640;
+            OpenCvSharp.Size? inputSize = manifest?.ResolveInputSize()
+                ?? new OpenCvSharp.Size(configuredSize, configuredSize);
+            string[]? classNames = manifest?.ResolveClassNames();
+            float nms = manifest?.NmsThreshold is float mn && mn > 0f && mn < 1f
+                ? mn
+                : (float)Math.Clamp(_appConfig.AI.NmsThreshold, 0.01, 1.0);
+
+            var backend = AI.YoloDetectionComponent.ParseBackend(_appConfig.AI.Backend);
+            var target = AI.YoloDetectionComponent.ParseTarget(_appConfig.AI.Target);
+
+            var component = new AI.YoloDetectionComponent(
+                modelPath,
+                classNames: classNames,
+                inputSize: inputSize,
+                confidenceThreshold: confidence,
+                nmsThreshold: nms,
+                backend: backend,
+                target: target);
+
+            if (manifest != null)
+            {
+                AppLogger.Instance.Info(
+                    $"YOLO 清单元数据: 类别={component.ClassNames.Count} 输入={component.InputSize.Width}x{component.InputSize.Height} " +
+                    $"后端={backend}/{target} NMS={nms:F2}");
+            }
+            return component;
+        }
 
         private void AIPanelCtrl_EnableChanged(object? sender, EventArgs e)
         {
@@ -2032,9 +2122,17 @@ namespace VirtualPathVision
                         return;
                     }
 
+                    S7.Net.CpuType cpuType = IndustrialPanelCtrl.PlcCpuComboBoxEl.SelectedIndex switch
+                    {
+                        1 => S7.Net.CpuType.S71500,
+                        2 => S7.Net.CpuType.S7300,
+                        3 => S7.Net.CpuType.S7400,
+                        4 => S7.Net.CpuType.S7200,
+                        _ => S7.Net.CpuType.S71200
+                    };
                     client = new S7PlcClient(
                         IndustrialPanelCtrl.PlcIpTextBoxEl.Text.Trim(),
-                        S7.Net.CpuType.S71200,
+                        cpuType,
                         rack,
                         slot,
                         port);
@@ -2325,15 +2423,40 @@ namespace VirtualPathVision
             AppLogger.Instance.Info("Modbus 已断开");
         }
 
+        private static ModbusRegisterOrder ReadModbusOrder(Views.IndustrialPanel panel)
+            => panel.ModbusOrderComboBoxEl.SelectedIndex switch
+            {
+                1 => ModbusRegisterOrder.BigEndianByteSwap,
+                2 => ModbusRegisterOrder.LittleEndianByteSwap,
+                3 => ModbusRegisterOrder.LittleEndian,
+                _ => ModbusRegisterOrder.BigEndian
+            };
+
         private void IndustrialPanelCtrl_ModbusReadRequested(object? sender, EventArgs e)
         {
             try
             {
                 if (!ushort.TryParse(IndustrialPanelCtrl.ModbusAddrTextBoxEl.Text, out ushort address))
                     return;
-                ushort[] values = _modbusDriver.ReadHoldingRegisters(address, 1);
-                IndustrialPanelCtrl.UpdateModbusResult($"= {values[0]}");
-                AppLogger.Instance.Info($"Modbus 读取: [{address}] = {values[0]}");
+                int format = IndustrialPanelCtrl.ModbusFormatComboBoxEl.SelectedIndex;
+                if (format == 1)
+                {
+                    uint u32 = _modbusDriver.ReadHoldingRegisters32(address, ReadModbusOrder(IndustrialPanelCtrl));
+                    IndustrialPanelCtrl.UpdateModbusResult($"= {u32} (0x{u32:X8})");
+                    AppLogger.Instance.Info($"Modbus U32 读取: [{address}] = {u32}");
+                }
+                else if (format == 2)
+                {
+                    float f32 = _modbusDriver.ReadFloat32(address, ReadModbusOrder(IndustrialPanelCtrl));
+                    IndustrialPanelCtrl.UpdateModbusResult($"= {f32.ToString("G9", System.Globalization.CultureInfo.InvariantCulture)}");
+                    AppLogger.Instance.Info($"Modbus F32 读取: [{address}] = {f32}");
+                }
+                else
+                {
+                    ushort[] values = _modbusDriver.ReadHoldingRegisters(address, 1);
+                    IndustrialPanelCtrl.UpdateModbusResult($"= {values[0]}");
+                    AppLogger.Instance.Info($"Modbus 读取: [{address}] = {values[0]}");
+                }
             }
             catch (Exception ex)
             {
@@ -2346,12 +2469,33 @@ namespace VirtualPathVision
         {
             try
             {
-                if (!ushort.TryParse(IndustrialPanelCtrl.ModbusAddrTextBoxEl.Text, out ushort address) ||
-                    !ushort.TryParse(IndustrialPanelCtrl.ModbusValueTextBoxEl.Text, out ushort value))
+                if (!ushort.TryParse(IndustrialPanelCtrl.ModbusAddrTextBoxEl.Text, out ushort address))
                     return;
-                _modbusDriver.WriteSingleRegister(address, value);
-                IndustrialPanelCtrl.UpdateModbusResult("OK");
-                AppLogger.Instance.Info($"Modbus 写入: [{address}] = {value}");
+                int format = IndustrialPanelCtrl.ModbusFormatComboBoxEl.SelectedIndex;
+                string raw = IndustrialPanelCtrl.ModbusValueTextBoxEl.Text.Trim();
+                if (format == 1)
+                {
+                    if (!uint.TryParse(raw, out uint u32)) return;
+                    _modbusDriver.WriteSingleRegister32(address, u32, ReadModbusOrder(IndustrialPanelCtrl));
+                    IndustrialPanelCtrl.UpdateModbusResult("OK");
+                    AppLogger.Instance.Info($"Modbus U32 写入: [{address}] = {u32}");
+                }
+                else if (format == 2)
+                {
+                    if (!float.TryParse(raw, System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out float f32))
+                        return;
+                    _modbusDriver.WriteFloat32(address, f32, ReadModbusOrder(IndustrialPanelCtrl));
+                    IndustrialPanelCtrl.UpdateModbusResult("OK");
+                    AppLogger.Instance.Info($"Modbus F32 写入: [{address}] = {f32}");
+                }
+                else
+                {
+                    if (!ushort.TryParse(raw, out ushort value)) return;
+                    _modbusDriver.WriteSingleRegister(address, value);
+                    IndustrialPanelCtrl.UpdateModbusResult("OK");
+                    AppLogger.Instance.Info($"Modbus 写入: [{address}] = {value}");
+                }
             }
             catch (Exception ex)
             {
@@ -2360,17 +2504,38 @@ namespace VirtualPathVision
             }
         }
 
+        private static string? SelectedComboContent(ComboBox box)
+            => (box.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? box.SelectedItem?.ToString();
+
         private async void IndustrialPanelCtrl_OpcUaConnectRequested(object? sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(IndustrialPanelCtrl.OpcUaEndpointTextBoxEl.Text)) return;
 
             HideError();
-            _opcUaDriver.UpdateSettings(IndustrialPanelCtrl.OpcUaEndpointTextBoxEl.Text.Trim());
+            try
+            {
+                _opcUaDriver.UpdateSettings(IndustrialPanelCtrl.OpcUaEndpointTextBoxEl.Text.Trim());
+                _opcUaDriver.ConfigureSecurity(
+                    IndustrialPanelCtrl.OpcUaUsernameTextBoxEl.Text.Trim(),
+                    IndustrialPanelCtrl.OpcUaPasswordBoxEl.Password,
+                    SelectedComboContent(IndustrialPanelCtrl.OpcUaSecurityPolicyComboBoxEl),
+                    SelectedComboContent(IndustrialPanelCtrl.OpcUaSecurityModeComboBoxEl));
+            }
+            catch (Exception ex)
+            {
+                ShowError(ex.Message);
+                AppLogger.Instance.Error($"OPC-UA 安全配置无效: {ex.Message}");
+                return;
+            }
+
             IndustrialPanelCtrl.OpcUaConnectButtonEl.IsEnabled = false;
             bool ok = await _opcUaDriver.ConnectAsync();
             if (ok)
             {
-                AppLogger.Instance.Info($"OPC-UA 已连接: {_opcUaDriver.EndpointUrl}");
+                string identity = _opcUaDriver.HasCredentials ? "user" : "anonymous";
+                AppLogger.Instance.Info(
+                    $"OPC-UA 已连接: {_opcUaDriver.EndpointUrl} " +
+                    $"(policy={_opcUaDriver.SecurityPolicy}, mode={_opcUaDriver.SecurityMode}, {identity})");
             }
         }
 

@@ -176,6 +176,48 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- Register format / 32-bit byte order -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="ModbusFormatLabel" Text="Register format"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <ComboBox x:Name="ModbusFormatComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      FontSize="13"
+                                      SelectedIndex="0"
+                                      ToolTip="U16 / U32 / F32">
+                                <ComboBoxItem Content="U16" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                                <ComboBoxItem Content="U32" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="F32" Style="{DynamicResource GlassComboBoxItem}" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="ModbusOrderLabel" Text="32-bit byte order"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <ComboBox x:Name="ModbusOrderComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      FontSize="13"
+                                      SelectedIndex="0"
+                                      ToolTip="ABCD (big-endian) / BADC / CDAB / DCBA (little-endian)">
+                                <ComboBoxItem Content="ABCD" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                                <ComboBoxItem Content="BADC" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="CDAB" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="DCBA" Style="{DynamicResource GlassComboBoxItem}" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
                     <!-- Read / Write -->
                     <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>
@@ -262,6 +304,79 @@
                                  FontSize="13"
                                  VerticalContentAlignment="Center" />
                     </StackPanel>
+
+                    <!-- Security / identity (optional; password stays in memory) -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="OpcUaUsernameLabel" Text="Username"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <TextBox x:Name="OpcUaUsernameTextBox"
+                                     Text=""
+                                     Style="{DynamicResource GlassTextBox}"
+                                     FontSize="13"
+                                     VerticalContentAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="OpcUaPasswordLabel" Text="Password"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <PasswordBox x:Name="OpcUaPasswordBox"
+                                         Style="{DynamicResource GlassPasswordBox}"
+                                         FontSize="13"
+                                         VerticalContentAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="OpcUaSecurityPolicyLabel" Text="Security policy"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <ComboBox x:Name="OpcUaSecurityPolicyComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      FontSize="13"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="None" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                                <ComboBoxItem Content="Basic256Sha256" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="Aes128_Sha256_RsaOaep" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="Aes256_Sha256_RsaPss" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="Basic256" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="Basic128Rsa15" Style="{DynamicResource GlassComboBoxItem}" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="OpcUaSecurityModeLabel" Text="Security mode"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       Margin="0,0,0,4" />
+                            <ComboBox x:Name="OpcUaSecurityModeComboBox"
+                                      Style="{DynamicResource GlassComboBox}"
+                                      FontSize="13"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="None" Style="{DynamicResource GlassComboBoxItem}" IsSelected="True" />
+                                <ComboBoxItem Content="Sign" Style="{DynamicResource GlassComboBoxItem}" />
+                                <ComboBoxItem Content="SignAndEncrypt" Style="{DynamicResource GlassComboBoxItem}" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
 
                     <!-- Connect / Disconnect -->
                     <Grid Margin="0,0,0,14">
@@ -729,6 +844,22 @@
                         <TextBox x:Name="PlcSlotTextBox" Text="0" Style="{DynamicResource GlassTextBox}" FontSize="13" VerticalContentAlignment="Center" />
                     </StackPanel>
                 </Grid>
+
+                <StackPanel x:Name="PlcCpuPanel" Margin="0,0,0,12">
+                    <TextBlock x:Name="PlcCpuLabel" Text="CPU type" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="PlcCpuComboBox"
+                              Style="{DynamicResource GlassComboBox}"
+                              FontSize="13"
+                              SelectedIndex="0"
+                              Width="190"
+                              HorizontalAlignment="Left">
+                        <ComboBoxItem Content="S7-1200" IsSelected="True" />
+                        <ComboBoxItem Content="S7-1500" />
+                        <ComboBoxItem Content="S7-300" />
+                        <ComboBoxItem Content="S7-400" />
+                        <ComboBoxItem Content="S7-200" />
+                    </ComboBox>
+                </StackPanel>
 
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>

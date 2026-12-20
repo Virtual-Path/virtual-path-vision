@@ -1,11 +1,49 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using OpenCvSharp;
 
 namespace VirtualPathVision.Components
 {
     /// <summary>
-    /// 视频录制组件，将处理后的帧写入 AVI 文件。
-    /// 使用 OpenCV VideoWriter，编码格式为 MJPG。
+    /// Codec/container selection helper for <see cref="RecordingComponent"/>.
+    /// Prefers standard MP4/H.264 for .mp4, falls back to mp4v and MJPG, and
+    /// falls back to AVI (MJPG) when the requested container/codec is unavailable.
+    /// </summary>
+    public static class RecordingFormat
+    {
+        public static int FourCC(string code)
+        {
+            if (string.IsNullOrEmpty(code) || code.Length != 4)
+                throw new ArgumentException("FourCC must be 4 characters", nameof(code));
+            return VideoWriter.FourCC(code[0], code[1], code[2], code[3]);
+        }
+
+        /// <summary>Ordered FourCC candidates for the target file extension.</summary>
+        public static IReadOnlyList<string> CodecCandidates(string filePath)
+        {
+            string ext = Path.GetExtension(filePath ?? "").ToLowerInvariant();
+            return ext switch
+            {
+                ".mp4" or ".mov" or ".mkv" or ".m4v" => new[] { "avc1", "mp4v", "MJPG" },
+                ".avi" => new[] { "MJPG", "XVID" },
+                _ => new[] { "MJPG" }
+            };
+        }
+
+        /// <summary>AVI path used only if every codec candidate fails on the requested path.</summary>
+        public static string? FallbackAviPath(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath)) return null;
+            string ext = Path.GetExtension(filePath);
+            if (string.Equals(ext, ".avi", StringComparison.OrdinalIgnoreCase)) return null;
+            return Path.ChangeExtension(filePath, ".avi");
+        }
+    }
+
+    /// <summary>
+    /// 视频录制组件，将处理后的帧写入视频文件。
+    /// .mp4 优先 H.264（avc1），其次 mp4v / MJPG；目标容器不可用时回退 AVI(MJPG)。
     /// </summary>
     public class RecordingComponent : IDisposable
     {
@@ -49,17 +87,54 @@ namespace VirtualPathVision.Components
 
                 try
                 {
-                    int fourCC = VideoWriter.FourCC('M', 'J', 'P', 'G');
-                    _writer = new VideoWriter(filePath, fourCC, fps, new OpenCvSharp.Size(width, height));
+                    VideoWriter? writer = null;
+                    string actualPath = filePath;
+                    var size = new OpenCvSharp.Size(width, height);
 
-                    if (!_writer.IsOpened())
+                    foreach (string codec in RecordingFormat.CodecCandidates(filePath))
                     {
-                        _writer.Dispose();
-                        _writer = null;
-                        return false;
+                        writer?.Dispose();
+                        writer = null;
+                        try
+                        {
+                            var candidate = new VideoWriter(
+                                actualPath, RecordingFormat.FourCC(codec), fps, size);
+                            if (candidate.IsOpened())
+                            {
+                                writer = candidate;
+                                break;
+                            }
+                            candidate.Dispose();
+                        }
+                        catch
+                        {
+                            // 尝试下一个编码器
+                        }
                     }
 
-                    _outputPath = filePath;
+                    if (writer == null)
+                    {
+                        string? fallback = RecordingFormat.FallbackAviPath(filePath);
+                        if (fallback == null) return false;
+                        actualPath = fallback;
+                        try
+                        {
+                            var candidate = new VideoWriter(
+                                actualPath, RecordingFormat.FourCC("MJPG"), fps, size);
+                            if (candidate.IsOpened()) writer = candidate;
+                            else candidate.Dispose();
+                        }
+                        catch
+                        {
+                            writer = null;
+                        }
+                    }
+
+                    if (writer == null)
+                        return false;
+
+                    _writer = writer;
+                    _outputPath = actualPath;
                     _frameWidth = width;
                     _frameHeight = height;
                     DroppedFrames = 0;

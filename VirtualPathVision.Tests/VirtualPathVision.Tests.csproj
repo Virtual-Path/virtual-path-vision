@@ -20,6 +20,8 @@
     <Compile Include="InspectionTests.cs" />
     <Compile Include="PlcTests.cs" />
     <Compile Include="Vision3DTests.cs" />
+    <Compile Include="IntegrationTests.cs" />
+    <Compile Include="InteropTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

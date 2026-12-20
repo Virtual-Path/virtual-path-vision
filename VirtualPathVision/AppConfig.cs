@@ -21,6 +21,12 @@ namespace VirtualPathVision
 
         /// <summary>目标连续丢失多少帧后从跟踪列表中移除</summary>
         public int MaxLostFrames { get; set; } = 10;
+
+        /// <summary>OpenCV DNN 后端：OPENCV / CUDA / OPENCL / OPENVINO（取决于本机 OpenCV 构建）</summary>
+        public string Backend { get; set; } = "OPENCV";
+
+        /// <summary>OpenCV DNN 目标设备：CPU / CUDA / OPENCL</summary>
+        public string Target { get; set; } = "CPU";
     }
 
     /// <summary>
@@ -50,5 +56,6 @@ namespace VirtualPathVision
     {
         public AiConfig AI { get; set; } = new();
         public AwsConfig AWS { get; set; } = new();
+        public Integration.IntegrationConfig Integration { get; set; } = new();
     }
 }

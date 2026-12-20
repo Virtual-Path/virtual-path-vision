@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-218%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-314%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -70,12 +70,13 @@
 | **表面检测** | 双尺度 OpenCV 5 划痕/点状/低对比污渍检测；产线 ROI、NG 证据 PNG 与稳定判定。 |
 | **Agentic 复检** | 对不确定工件调整灵敏度/对比度重新检测；每一步工具调用写入 JSONL，最终给出 pass / reject / quarantine / escalate。 |
 | **3D 视觉** | 从 Virtual-Path-Core 或本地文件读取深度；交互式点云查看、ROI/滤波、聚类、RANSAC 平面、ICP 配准、网格化与表面匹配。 |
-| **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus 与 Modbus RTU 适配器；同时支持 Modbus TCP、OPC UA 和 MES 上报。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 218 项回归断言。 |
+| **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus（可选 CPU 型号）与 Modbus RTU 适配器；同时支持 Modbus TCP（U16/U32/F32、字节序、批量点表）、OPC UA（用户名认证、安全策略/模式、批量读取、订阅）和 MES 上报。 |
+| **系统集成** | 本地回环 REST + OpenAPI 3 + SSE 结果流、通用 Webhook、无第三方依赖的 MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）及 JSONL 审计日志，均有无界面测试覆盖。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、AWS 证据链路与 314 项回归断言。 |
 
 ### 完整功能列表
 
-- **双信号源** – 本地 USB 摄像头或网络 IP 摄像头（RTSP / MJPEG over HTTP）
+- **双信号源** – 本地 USB 摄像头（可选设备序号）、网络 IP 摄像头（RTSP / RTMP / HTTP MJPEG，支持协议下拉或直接粘贴完整 URL）或录像/图片序列回放（目录内 PNG/JPG/TIFF/WEBP 按文件名排序）
 - **人脸检测** – OpenCV 5 DNN 检测器（YuNet ONNX），绘制检测框、5 个面部关键点与置信度
 - **12 种处理模式** – Canny、Sobel、Laplacian、二值化、轮廓、QR/条码、颜色检测、模板匹配、形状识别、特征点匹配、图像增强、表面缺陷
 - **表面检测** – 在产线 ROI 内运行双尺度 OpenCV 5 划痕/点状/污渍检测，输出 NG 证据图与经过稳定判定的产线结论
@@ -85,16 +86,17 @@
 - **形状识别** – 自动分类圆形、矩形、三角形、五边形、多边形，并输出分类统计
 - **特征点匹配** – ORB 特征点 + RANSAC 单应矩阵，抗旋转、缩放变化
 - **图像增强** – CLAHE 直方图均衡 + 非锐化掩模，改善低对比度画面
-- **视频录像** – 一键将处理后的视频录制为 AVI 文件
+- **视频录像** – 优先 MP4/H.264（`avc1`），回退 `mp4v`/MJPG，仍不可用时自动回退 AVI/MJPG；帧率取实时信号源
 - **截图** – 将当前帧保存为 PNG 图片
 - **网络摄像头** – 通过 IP Webcam 类应用连接手机摄像头
 - **双语支持** – 内置中文与英文，运行时一键切换
 - **明暗双主题** – Apple 风格卡片界面，运行时切换主题（含"跟随系统"）与可折叠侧边栏
-- **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）
+- **AI 主动感知** – YOLO 目标检测、卡尔曼多目标跟踪与数字孪生叠加（需自行提供 `.onnx` 模型，仓库不含模型）。可选 `<模型>.onnx.json` / `<模型>.manifest.json` 清单提供自定义类别表、输入尺寸与阈值；`AI.Backend` / `AI.Target` 选择 OpenCV DNN 后端（OPENCV/CUDA/INFERENCE_ENGINE/VKCOM）与目标设备（CPU/OPENCL/CUDA 各变体）
 - **AWS 云服务** – S3 截图上传、IoT Core 遥测、Lambda 调用
-- **工业互联** – Modbus TCP、OPC UA、串口 / TCP 条码枪与报工导出
+- **工业互联** – Modbus TCP（U16 / U32 / F32 及 ABCD/BADC/CDAB/DCBA 字序、批量区段、多寄存器写入）、OPC UA 客户端（匿名或用户名/密码、安全策略/模式、批量读取、订阅）、串口 / TCP 条码枪，以及 CSV/SQLite 报工导出
+- **系统集成层** – 本地回环 REST + OpenAPI 3 + Server-Sent Events、通用 HTTP Webhook、MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）、统一 camelCase 结果 Schema 与 JSON Lines 审计日志；详见[系统集成接口](#系统集成接口rest--openapi--sse--webhook--mqtt--审计日志)
 - **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 与 Modbus RTU 适配器、Industrial 页 PLC 卡片已包含并本地化；Snap7 本地联调待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
-- **3D 视觉** — 从 Virtual-Path-Core（`/cam1/depth`、`/cam1/rgb`、`/cam1/intrinsics`）或本地文件获取彩色/深度数据；可拾取点的交互式 3D 点云视图；带畸变校正的深度图转点云；包围盒/球体/位姿 ROI；中值/双边深度滤波、体素降采样、统计/半径离群点滤波；欧氏连通域聚类与单簇选择；RANSAC/多平面拟合、点到平面距离统计与平面坐标系；主成分/特征粗配准 + 点到点/点到面 ICP、多视角配准与融合；Delaunay/深度网格/Surface Nets 隐式重建、网格平滑、补洞与 OBJ/STL 导出；PLY 导出；多模板 3D 表面匹配、模型存取（`.sm3d`）与 ICP 精化。见 [3D 视觉说明](docs/3D_VISION.md)
+- **3D 视觉** — 从 Virtual-Path-Core（`/cam1/depth`、`/cam1/rgb`、`/cam1/intrinsics`）、本地文件、图片序列、PLY/PCD 点云和 OBJ/STL 网格获取数据；可拾取点的交互式 3D 点云视图；带畸变校正的深度图转点云；包围盒/球体/位姿 ROI；中值/双边深度滤波、体素降采样、统计/半径离群点滤波；欧氏连通域聚类与单簇选择；RANSAC/多平面拟合、点到平面距离统计与平面坐标系；主成分/特征粗配准 + 点到点/点到面 ICP、多视角配准与融合；Delaunay/深度网格/Surface Nets 隐式重建、网格平滑、补洞与 PLY/PCD/OBJ/STL 导出；OpenCV 与 ROS `camera_info` YAML 标定导出；多模板 3D 表面匹配、模型存取（`.sm3d`）与 ICP 精化。见 [3D 视觉说明](docs/3D_VISION.md)
 - **自适应布局** – 窄窗口自动堆叠；2K/4K 屏清晰（PerMonitorV2 DPI）
 - **图片分析** – 加载静态图片并应用完整处理流水线
 - **实时统计** – FPS、处理耗时、人脸/轮廓计数
@@ -278,6 +280,68 @@ ROI 的几何基准是引擎场景的 `DemoScene.InspectionX` / `InspectionHalfW
 > （`admin/admin123`、`wangwu/admin123`）在正式环境必须修改密码；账号需具备
 > `quality:create` 权限。密码与 JWT 明文仅驻留内存，不落盘、不进日志。
 
+### 系统集成接口：REST / OpenAPI / SSE / Webhook / MQTT / 审计日志
+
+产线每稳定判定一件工件就生成一条带 Schema 版本的结果事件，并扇出到已启用的接口，全程不阻塞采集线程。相关配置位于 `appsettings.json` 的 `Integration` 段（启动时读取一次）。
+
+统一事件（`schemaVersion: "1.0"`、camelCase JSON、UTC ISO-8601 时间戳）：
+
+```json
+{
+  "eventId": "b5cdfdbf0a1b4bdeaefbf6ec1b26924b",
+  "timestampUtc": "2026-12-20T08:30:15+00:00",
+  "schemaVersion": "1.0",
+  "deviceId": "LINE-VISION-01",
+  "source": "production-line",
+  "sn": "SN-2026-001",
+  "passed": true,
+  "verdict": "PASS",
+  "stableFrames": 3,
+  "confidence": 0.97,
+  "defectType": null,
+  "defectDesc": null,
+  "passedCount": 10,
+  "failedCount": 2,
+  "yieldRate": 0.8333333333333334,
+  "workOrderId": 42
+}
+```
+
+**本地回环 REST + OpenAPI 3 + SSE** — 默认开启，监听 `http://127.0.0.1:8099`（`Integration.Api.Port`），仅回环访问，无需管理员 URL ACL。若 `Integration.Api.Token` 非空，除健康检查与 OpenAPI 外均需 `Authorization: Bearer <token>`。
+
+| 路由 | 鉴权 | 用途 |
+|---|---|---|
+| `GET /api/v1/health` | 公开 | 存活检查、服务版本、Schema 版本 |
+| `GET /openapi.json`（及 `/api/v1/openapi.json`） | 公开 | OpenAPI 3.0.3 文档，含 `InspectionResultEvent` Schema |
+| `GET /api/v1/status` | 配置 Token 时需 Bearer | 版本、结果总数、最新事件 ID |
+| `GET /api/v1/results/latest` | 配置 Token 时需 Bearer | 最新一条（尚无结果返回 404） |
+| `GET /api/v1/results?limit=N` | 配置 Token 时需 Bearer | 最近结果，最新在前（`1..200`，默认 20） |
+| `GET /api/v1/events` | 配置 Token 时需 Bearer | SSE 流：`event: result`，含 `id:` 与 `data:` JSON；每 15 秒 `: ping` 心跳 |
+
+```bash
+curl http://127.0.0.1:8099/api/v1/results/latest
+curl -N -H "Authorization: Bearer <token>" http://127.0.0.1:8099/api/v1/events
+```
+
+**通用 HTTP Webhook** — 设置 `Integration.Webhook.Url`（http/https）和可选 `Integration.Webhook.Token`。每件工件 POST 事件 JSON（`Content-Type: application/json`，可选 `Authorization: Bearer <token>`），超时 5 秒。
+
+**MQTT 3.1.1 发布器**（`Integration.Mqtt`）— 无第三方依赖、QoS 0、每次事件一条连接、可选 TLS（系统证书校验）；用户名/密码只放在 MQTT CONNECT 报文中，不写日志。
+
+| 配置项 | 含义 |
+|---|---|
+| `Enabled`、`Host`、`Port`、`UseTls` | Broker 连接（端口默认 1883） |
+| `Username`、`Password`、`ClientId` | MQTT 凭据/身份（在 `appsettings.json` 中配置时保存在该文件） |
+| `Protocol` | `json`（默认）或 `sparkplug_b` |
+| `TopicPrefix` | JSON 主题：`{TopicPrefix}/{event.deviceId}/result`（`event.deviceId` 取自 `Integration.DeviceId`，为空时回退机器名） |
+| `GroupId`、`EdgeNodeId`、`DeviceId` | Sparkplug B 主题：`spBv1.0/{GroupId}/DDATA/{EdgeNodeId}/{DeviceId}`（使用 `Mqtt.DeviceId`） |
+
+- **JSON 模式**：发布完整事件 JSON。
+- **Sparkplug B 模式**：发布 protobuf `Payload`（`timestamp`、`seq`、`metrics`），指标含类型：`eventId`、`deviceId`、`source`、`sn`、`passed`、`verdict`、`stableFrames`、`confidence`、可选 `defectType`/`defectDesc`、`passedCount`、`failedCount`、`yieldRate`、可选 `workOrderId`。目前只实现 DDATA 数据报文，**未实现** NBIRTH/DBIRTH 出生证书、STATE 与指令订阅。
+
+**审计日志**（`Integration.Audit`）— 默认开启，后台线程把应用日志写成 JSON Lines（`{"timestampUtc":"…","level":"INFO","message":"…"}`），默认路径 `%LOCALAPPDATA%/VirtualPathVision/audit.jsonl`（`Path` 支持 `%环境变量%`；设 `Enabled: false` 可关闭）。
+
+**尚未实现（需要厂商 SDK / 硬件 / 更大范围）：** OPC UA Server、GenICam / GigE Vision / USB3 Vision / ONVIF / RealSense / OpenNI 相机栈、EtherNet/IP / PROFINET / 三菱 MC Protocol / 欧姆龙 FINS / 倍福 ADS / SECS-GEM、glTF/ROS 2 数据交换、TensorRT / Triton 推理服务，以及 Windows 事件日志 / Syslog / OpenTelemetry 导出。真实 MQTT Broker 与安全 OPC UA 服务器尚未在 CI 中实测——协议代码目前由本地假 HTTP/TCP 端点与单元测试覆盖。
+
 ### 配合 3D 引擎当虚拟相机
 
 ```bash
@@ -382,10 +446,10 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   ├── ThemeService.cs              # 明/暗/跟随系统 主题切换
 │   ├── TranslationService.cs        # i18n 单例服务（INotifyPropertyChanged）
 │   ├── UserSettings.cs              # user_settings.json 的加锁 + 原子读写
-│   ├── AppConfig.cs                 # AI / AWS 配置段的强类型绑定
+│   ├── AppConfig.cs                 # AI / AWS / Integration 配置段强类型绑定
 │   ├── AppLogger.cs                 # 日志服务（单例，封送到 UI 线程）
 │   ├── app.manifest                 # PerMonitorV2 DPI 感知
-│   ├── appsettings.json             # 工业互联 / AI / AWS 参数（启动时读取一次）
+│   ├── appsettings.json             # 工业互联 / AI / AWS / Integration 参数（启动时读取一次）
 │   ├── Resources/
 │   │   ├── Strings.resx             # 中文资源（回退语言）
 │   │   └── Strings.en.resx          # 英文资源
@@ -411,17 +475,34 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 │   │   ├── TcpScanDriver.cs         # TCP 条码枪
 │   │   ├── StabilityFilter.cs       # 连续 N 帧稳定判定（刻意不做多数投票）
 │   │   ├── ProductionLineService.cs # 检出 → 稳定 → 计数 → 上报 的编排层
+│   │   ├── ModbusRegisterOrder.cs   # 16/32 位寄存器布局（ABCD/BADC/CDAB/DCBA）
 │   │   └── MesClient.cs             # MES 网关客户端（见上文协议）
+│   ├── Integration/                 # 对外/对内系统集成（不引入额外 NuGet 包）
+│   │   ├── IntegrationHub.cs        # 扇出：结果缓存 + REST/OpenAPI/SSE + Webhook + MQTT + 审计
+│   │   ├── LocalApiServer.cs        # 基于 TcpListener 的回环 REST/OpenAPI/SSE
+│   │   ├── WebhookPublisher.cs      # 通用 JSON Webhook（可选 Bearer）
+│   │   ├── MqttPublisher.cs         # 原生 MQTT 3.1.1 + Sparkplug B protobuf DDATA
+│   │   ├── AuditLogWriter.cs        # 后台 JSON Lines 审计写入
+│   │   ├── InspectionResultEvent.cs # 统一 Schema v1.0 事件
+│   │   └── InspectionResultStore.cs # 结果环形缓冲 + SSE 实时订阅
 │   ├── Components/                  # 采集 + 图像处理组件
+│   │   ├── VideoStreamUrl.cs        # 视频流协议/URL 校验与拼接
+│   │   ├── ImageSequenceReplay.cs   # 图片序列目录排序枚举
+│   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI 回退录制
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # 无界面回归测试（218 项断言，含 27 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（314 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
-│   └── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
+│   ├── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
+│   ├── IntegrationTests.cs          # REST/OpenAPI/SSE、Webhook、MQTT + Sparkplug、审计
+│   └── InteropTests.cs              # 流 URL、图片序列、录像编码、Modbus32、OPC UA、AI 清单、PLY/PCD/OBJ/STL、标定 YAML
 ├── VirtualPathVision.Inspection/    # 无界面检测器、代理闭环、数据集与评测
 ├── VirtualPathVision.Vision3D/      # 无框架依赖的 3D 视觉算法库（纯 C#）
+│   ├── PointCloudIo.cs              # PLY（ASCII/二进制 LE/BE）+ PCD（ASCII/二进制）读写
+│   ├── MeshIo.cs                    # OBJ/STL 读写
+│   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info 导出
 ├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
 ├── VirtualPathVision.Benchmark/   # 命令行：dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation 模板 + AWS 部署验证说明
@@ -437,7 +518,7 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 
 | 组件 | 职责 |
 |------|------|
-| `VideoCaptureComponent` | `LocalCamera` / `NetworkStream` / `FileReplay` 三种信号源；网络流自动降级尝试 API（ANY → DSHOW → MSMF）；录像回放支持节流与循环。原生句柄的释放被推迟到采集循环真正退出之后 |
+| `VideoCaptureComponent` | `LocalCamera`（可选设备序号）/ `NetworkStream`（完整 rtsp/http URL 或协议+主机+端口+路径）/ `FileReplay`（视频文件或排序图片目录）三种信号源；网络流自动降级尝试 API（ANY → DSHOW → MSMF）；录像回放支持节流与循环。原生句柄的释放被推迟到采集循环真正退出之后 |
 | `ImageDisplayComponent` | 批量 `Dispatcher.Invoke` 双图更新 |
 | `ImageProcessingComponent` | 5 种经典模式：Canny、Sobel、Laplacian、二值化、轮廓检测 |
 | `FaceDetectionComponent` | OpenCV 5 `FaceDetectorYN`（YuNet ONNX）——检测框 + 5 个关键点 + 置信度；模型缺失时优雅降级为"不可用" |
@@ -447,7 +528,10 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 | `ShapeDetectionComponent` | Canny + 多边形逼近 + 圆形度分析，分类圆形/矩形/三角形/五边形/多边形；共用主界面的 Canny 阈值滑块 |
 | `FeatureMatchComponent` | ORB 特征点 + BFMatcher 比率测试 + RANSAC 单应矩阵，绘制透视定位框 |
 | `EnhancementComponent` | CLAHE 直方图均衡 + 非锐化掩模 |
-| `RecordingComponent` | `VideoWriter` AVI 录制（MJPG 编码，帧率取自信号源实际值） |
+| `RecordingComponent` | `VideoWriter` 录制：`.mp4` 依次尝试 `avc1` → `mp4v` → `MJPG`，容器/编码不可用时回退 AVI/MJPG |
+| `ModbusTcpDriver` | Modbus TCP 主站：批量读取、FC16 多寄存器写入，以及 ABCD/BADC/CDAB/DCBA 字序的 U32/F32 辅助方法 |
+| `OpcUaDriver` | OPC UA 客户端：可选用户名/密码身份、安全策略/模式、批量 `ReadNodesAsync` 与 `SubscribeAsync` 订阅 |
+| `IntegrationHub` | 把每件稳定判定的工件扇出到内存结果缓存 + SSE 订阅、可选 Webhook、可选 MQTT/Sparkplug B 与 JSONL 审计 |
 | `ThresholdParameterComponent` | 范围/大小关系校验并触发 `OnThresholdsChanged` |
 | `TranslationService` | `INotifyPropertyChanged` 单例，基于 `ResourceManager`，同时设置 `DefaultThreadCurrent*` 以覆盖后台线程 |
 | `StabilityFilter` | 连续 N 帧同结论才判定；结论跳变即清零，超时作废。**刻意不做多数投票**——见上文 |
@@ -494,8 +578,9 @@ F1 90.41 %、p95 8.79 ms（128 FPS）**；**26.4 %** 的工件在最终动作前
 | 配置段 | 内容 |
 |--------|------|
 | `Industrial` | Modbus TCP、OPC UA、串口条码枪、TCP 条码枪、报工数据库 |
-| `AI` | YOLO 模型路径、置信度 / NMS 阈值、输入尺寸、最大丢失帧数 |
+| `AI` | YOLO 模型路径、置信度 / NMS 阈值、输入尺寸、最大丢失帧数、DNN 后端/目标设备 |
 | `AWS` | 区域、S3 桶、IoT 端点与证书路径、Topic 前缀、Lambda 函数 |
+| `Integration` | 设备 ID、本地 API（启用/端口/Token）、Webhook（URL/Token）、MQTT/Sparkplug B Broker 与主题、审计日志路径 |
 
 ---
 

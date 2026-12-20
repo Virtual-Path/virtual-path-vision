@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -7,8 +8,31 @@ using System.Text;
 
 namespace VirtualPathVision.Vision3D;
 
+/// <summary>
+/// Standard point-cloud exchange formats: PLY (ASCII + binary LE/BE) and
+/// PCD (ASCII + binary little-endian). Save defaults to PLY ASCII for PLY and
+/// PCD ASCII for PCD.
+/// </summary>
 public static class PointCloudIo
 {
+    public static PointCloud3D Load(string path)
+    {
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        return ext switch
+        {
+            ".ply" => LoadPly(path),
+            ".pcd" => LoadPcd(path),
+            _ => throw new NotSupportedException($"Unsupported point cloud format: {ext}")
+        };
+    }
+
+    public static void Save(PointCloud3D cloud, string path)
+    {
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".pcd") SavePcd(cloud, path);
+        else SavePly(cloud, path);
+    }
+
     public static void SavePly(PointCloud3D cloud, string path)
     {
         if (cloud == null) throw new ArgumentNullException(nameof(cloud));
@@ -47,54 +71,446 @@ public static class PointCloudIo
         }
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
     }
-}
 
-public static class MeshIo
-{
-    public static void SaveObj(TriangleMesh mesh, string path)
+    private sealed record PlyProperty(string Name, string Type, bool IsList);
+
+    public static PointCloud3D LoadPly(string path)
     {
-        if (mesh == null) throw new ArgumentNullException(nameof(mesh));
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        var inv = CultureInfo.InvariantCulture;
-        using var writer = new StreamWriter(path, false, new UTF8Encoding(false));
-        writer.WriteLine("# VirtualPathVision mesh");
-        foreach (var v in mesh.Vertices)
-            writer.WriteLine("v " + v.X.ToString("0.######", inv) + " " + v.Y.ToString("0.######", inv) + " " + v.Z.ToString("0.######", inv));
-        for (int i = 0; i + 2 < mesh.Indices.Count; i += 3)
-            writer.WriteLine("f " + (mesh.Indices[i] + 1) + " " + (mesh.Indices[i + 1] + 1) + " " + (mesh.Indices[i + 2] + 1));
+        if (!File.Exists(path)) throw new FileNotFoundException("PLY file not found", path);
+        byte[] all = File.ReadAllBytes(path);
+        int cursor = 0;
+        string? format = null;
+        var properties = new List<PlyProperty>();
+        long vertexCount = 0;
+        bool inVertex = false;
+        bool sawEndHeader = false;
+
+        while (cursor < all.Length)
+        {
+            string line = ReadLine(all, ref cursor);
+            string trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith("comment", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("obj_info", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (trimmed.StartsWith("format ", StringComparison.OrdinalIgnoreCase))
+            {
+                format = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1].ToLowerInvariant();
+            }
+            else if (trimmed.StartsWith("element ", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 3 && parts[1].Equals("vertex", StringComparison.OrdinalIgnoreCase))
+                {
+                    inVertex = true;
+                    long.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out vertexCount);
+                }
+                else
+                {
+                    inVertex = false;
+                }
+            }
+            else if (trimmed.StartsWith("property ", StringComparison.OrdinalIgnoreCase) && inVertex)
+            {
+                var parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 5 && parts[1].Equals("list", StringComparison.OrdinalIgnoreCase))
+                    properties.Add(new PlyProperty(parts[4], parts[2], true));
+                else if (parts.Length >= 3)
+                    properties.Add(new PlyProperty(parts[2], parts[1], false));
+            }
+            else if (trimmed.Equals("end_header", StringComparison.OrdinalIgnoreCase))
+            {
+                sawEndHeader = true;
+                break;
+            }
+        }
+
+        if (!sawEndHeader) throw new InvalidDataException("PLY header missing end_header");
+        if (format == null) throw new InvalidDataException("PLY format missing");
+        if (vertexCount < 0 || vertexCount > 50_000_000) throw new InvalidDataException("PLY vertex count invalid");
+
+        int xIdx = properties.FindIndex(p => p.Name == "x");
+        int yIdx = properties.FindIndex(p => p.Name == "y");
+        int zIdx = properties.FindIndex(p => p.Name == "z");
+        if (xIdx < 0 || yIdx < 0 || zIdx < 0)
+            throw new InvalidDataException("PLY vertex properties x/y/z are required");
+
+        int rIdx = properties.FindIndex(p => p.Name is "red" or "r");
+        int gIdx = properties.FindIndex(p => p.Name is "green" or "g");
+        int bIdx = properties.FindIndex(p => p.Name is "blue" or "b");
+        bool hasColors = rIdx >= 0 && gIdx >= 0 && bIdx >= 0;
+        int nxIdx = properties.FindIndex(p => p.Name is "nx");
+        int nyIdx = properties.FindIndex(p => p.Name is "ny");
+        int nzIdx = properties.FindIndex(p => p.Name is "nz");
+        bool hasNormals = nxIdx >= 0 && nyIdx >= 0 && nzIdx >= 0;
+
+        var points = new List<Vector3>((int)vertexCount);
+        var colors = hasColors ? new List<Vector3>((int)vertexCount) : null;
+        var normals = hasNormals ? new List<Vector3>((int)vertexCount) : null;
+
+        bool binary = format != "ascii";
+        bool littleEndian = format != "binary_big_endian";
+        if (!binary && format != "ascii") throw new InvalidDataException($"Unsupported PLY format: {format}");
+
+        if (!binary)
+        {
+            using var reader = new StringReader(Encoding.UTF8.GetString(all, cursor, all.Length - cursor));
+            for (long i = 0; i < vertexCount; i++)
+            {
+                string? line = reader.ReadLine();
+                if (line == null) throw new EndOfStreamException("PLY ended before all vertices were read");
+                var tokens = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (tokens.Length < properties.Count)
+                    throw new InvalidDataException("PLY vertex line has too few values");
+                float x = ParseFloat(tokens[xIdx]);
+                float y = ParseFloat(tokens[yIdx]);
+                float z = ParseFloat(tokens[zIdx]);
+                points.Add(new Vector3(x, y, z));
+                if (colors != null)
+                {
+                    float max = Math.Max(PlyColorScale(properties[rIdx].Type),
+                        Math.Max(PlyColorScale(properties[gIdx].Type), PlyColorScale(properties[bIdx].Type)));
+                    colors.Add(new Vector3(
+                        Math.Clamp(ParseFloat(tokens[rIdx]) * max, 0f, 1f),
+                        Math.Clamp(ParseFloat(tokens[gIdx]) * max, 0f, 1f),
+                        Math.Clamp(ParseFloat(tokens[bIdx]) * max, 0f, 1f)));
+                }
+                if (normals != null)
+                {
+                    var n = new Vector3(ParseFloat(tokens[nxIdx]), ParseFloat(tokens[nyIdx]), ParseFloat(tokens[nzIdx]));
+                    if (n.LengthSquared() > 1e-12f) n = Vector3.Normalize(n);
+                    normals.Add(n);
+                }
+            }
+        }
+        else
+        {
+            using var ms = new MemoryStream(all, cursor, all.Length - cursor, writable: false);
+            using var br = new BinaryReader(ms);
+            for (long i = 0; i < vertexCount; i++)
+            {
+                double x = 0, y = 0, z = 0, r = 0, g = 0, b = 0, nx = 0, ny = 0, nz = 0;
+                for (int p = 0; p < properties.Count; p++)
+                {
+                    var prop = properties[p];
+                    if (prop.IsList)
+                    {
+                        // Skip unsupported list properties in the vertex element.
+                        int count = checked((int)ReadScalar(br, prop.Type, littleEndian));
+                        long skip = (long)count * ScalarSize(prop.Type);
+                        if (ms.Position + skip > ms.Length) throw new EndOfStreamException("PLY list property truncated");
+                        ms.Position += skip;
+                        continue;
+                    }
+                    double v = ReadScalar(br, prop.Type, littleEndian);
+                    if (p == xIdx) x = v;
+                    else if (p == yIdx) y = v;
+                    else if (p == zIdx) z = v;
+                    else if (p == rIdx) r = v;
+                    else if (p == gIdx) g = v;
+                    else if (p == bIdx) b = v;
+                    else if (p == nxIdx) nx = v;
+                    else if (p == nyIdx) ny = v;
+                    else if (p == nzIdx) nz = v;
+                }
+                points.Add(new Vector3((float)x, (float)y, (float)z));
+                if (colors != null)
+                {
+                    colors.Add(new Vector3(
+                        Math.Clamp((float)r * PlyColorScale(properties[rIdx].Type), 0f, 1f),
+                        Math.Clamp((float)g * PlyColorScale(properties[gIdx].Type), 0f, 1f),
+                        Math.Clamp((float)b * PlyColorScale(properties[bIdx].Type), 0f, 1f)));
+                }
+                if (normals != null)
+                {
+                    var n = new Vector3((float)nx, (float)ny, (float)nz);
+                    if (n.LengthSquared() > 1e-12f) n = Vector3.Normalize(n);
+                    normals.Add(n);
+                }
+            }
+        }
+
+        return new PointCloud3D(points, colors, normals);
     }
 
-    public static void SaveStlBinary(TriangleMesh mesh, string path)
+    private static float PlyColorScale(string type) => type.ToLowerInvariant() switch
     {
-        if (mesh == null) throw new ArgumentNullException(nameof(mesh));
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        using var fs = File.Create(path);
-        using var bw = new BinaryWriter(fs, Encoding.ASCII, leaveOpen: false);
-        var header = new byte[80];
-        var tag = Encoding.ASCII.GetBytes("VirtualPathVision binary STL");
-        Array.Copy(tag, header, Math.Min(tag.Length, header.Length));
-        bw.Write(header);
-        int count = mesh.TriangleCount;
-        bw.Write((uint)count);
-        for (int i = 0; i + 2 < mesh.Indices.Count; i += 3)
+        "float" or "float32" or "double" or "float64" => 1f,
+        "ushort" or "uint16" => 1f / 65535f,
+        "uint" or "uint32" => 1f / 4294967295f,
+        _ => 1f / 255f
+    };
+
+    private static float ParseFloat(string token)
+        => float.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    private static string ReadLine(byte[] data, ref int cursor)
+    {
+        int start = cursor;
+        while (cursor < data.Length && data[cursor] != (byte)'\n') cursor++;
+        int end = cursor;
+        if (cursor < data.Length) cursor++;
+        if (end > start && data[end - 1] == (byte)'\r') end--;
+        return Encoding.UTF8.GetString(data, start, end - start);
+    }
+
+    private static int ScalarSize(string type) => type.ToLowerInvariant() switch
+    {
+        "char" or "int8" or "uchar" or "uint8" => 1,
+        "short" or "int16" or "ushort" or "uint16" => 2,
+        "int" or "int32" or "uint" or "uint32" or "float" or "float32" => 4,
+        "double" or "float64" => 8,
+        _ => throw new InvalidDataException($"Unsupported PLY scalar type: {type}")
+    };
+
+    private static double ReadScalar(BinaryReader br, string type, bool littleEndian)
+    {
+        string t = type.ToLowerInvariant();
+        byte[] buffer = br.ReadBytes(ScalarSize(t));
+        if (buffer.Length != ScalarSize(t)) throw new EndOfStreamException("PLY binary data truncated");
+        if (!littleEndian) Array.Reverse(buffer);
+        return t switch
         {
-            int a = mesh.Indices[i], b = mesh.Indices[i + 1], c = mesh.Indices[i + 2];
-            if ((uint)a >= (uint)mesh.Vertices.Count || (uint)b >= (uint)mesh.Vertices.Count || (uint)c >= (uint)mesh.Vertices.Count)
+            "char" or "int8" => (sbyte)buffer[0],
+            "uchar" or "uint8" => buffer[0],
+            "short" or "int16" => BinaryPrimitives.ReadInt16LittleEndian(buffer),
+            "ushort" or "uint16" => BinaryPrimitives.ReadUInt16LittleEndian(buffer),
+            "int" or "int32" => BinaryPrimitives.ReadInt32LittleEndian(buffer),
+            "uint" or "uint32" => BinaryPrimitives.ReadUInt32LittleEndian(buffer),
+            "float" or "float32" => BinaryPrimitives.ReadSingleLittleEndian(buffer),
+            "double" or "float64" => BinaryPrimitives.ReadDoubleLittleEndian(buffer),
+            _ => throw new InvalidDataException($"Unsupported PLY scalar type: {type}")
+        };
+    }
+
+    // ---- PCD (Point Cloud Data, PCL standard) --------------------------
+
+    public static void SavePcd(PointCloud3D cloud, string path)
+    {
+        if (cloud == null) throw new ArgumentNullException(nameof(cloud));
+        if (path == null) throw new ArgumentNullException(nameof(path));
+        bool hasColors = cloud.Colors != null && cloud.Colors.Count == cloud.Count;
+        var inv = CultureInfo.InvariantCulture;
+        using var writer = new StreamWriter(path, false, new UTF8Encoding(false));
+        writer.WriteLine("# .PCD v0.7 - Point Cloud Data file format");
+        writer.WriteLine("VERSION 0.7");
+        writer.WriteLine(hasColors ? "FIELDS x y z rgb" : "FIELDS x y z");
+        writer.WriteLine(hasColors ? "SIZE 4 4 4 4" : "SIZE 4 4 4");
+        writer.WriteLine(hasColors ? "TYPE F F F F" : "TYPE F F F");
+        writer.WriteLine(hasColors ? "COUNT 1 1 1 1" : "COUNT 1 1 1");
+        writer.WriteLine($"WIDTH {cloud.Count}");
+        writer.WriteLine("HEIGHT 1");
+        writer.WriteLine("VIEWPOINT 0 0 0 1 0 0 0");
+        writer.WriteLine($"POINTS {cloud.Count}");
+        writer.WriteLine("DATA ascii");
+        for (int i = 0; i < cloud.Count; i++)
+        {
+            var p = cloud.Points[i];
+            writer.Write(p.X.ToString("R", inv));
+            writer.Write(' ');
+            writer.Write(p.Y.ToString("R", inv));
+            writer.Write(' ');
+            writer.Write(p.Z.ToString("R", inv));
+            if (hasColors)
             {
-                for (int k = 0; k < 12; k++) bw.Write(0f);
-                bw.Write((ushort)0);
-                continue;
+                var c = cloud.Colors![i];
+                int r = (int)Math.Clamp(c.X * 255f, 0f, 255f);
+                int g = (int)Math.Clamp(c.Y * 255f, 0f, 255f);
+                int b = (int)Math.Clamp(c.Z * 255f, 0f, 255f);
+                int packed = (r << 16) | (g << 8) | b;
+                float rgbBits = BitConverter.Int32BitsToSingle(packed);
+                writer.Write(' ');
+                writer.Write(rgbBits.ToString("R", inv));
             }
-            var va = mesh.Vertices[a];
-            var vb = mesh.Vertices[b];
-            var vc = mesh.Vertices[c];
-            var n = Vector3.Cross(vb - va, vc - va);
-            if (n.LengthSquared() > 1e-12f) n = Vector3.Normalize(n);
-            bw.Write(n.X); bw.Write(n.Y); bw.Write(n.Z);
-            bw.Write(va.X); bw.Write(va.Y); bw.Write(va.Z);
-            bw.Write(vb.X); bw.Write(vb.Y); bw.Write(vb.Z);
-            bw.Write(vc.X); bw.Write(vc.Y); bw.Write(vc.Z);
-            bw.Write((ushort)0);
+            writer.WriteLine();
         }
+    }
+
+    private sealed class PcdField
+    {
+        public string Name = "";
+        public int Size;
+        public char Type;
+        public int Count = 1;
+    }
+
+    public static PointCloud3D LoadPcd(string path)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException("PCD file not found", path);
+        byte[] all = File.ReadAllBytes(path);
+        int cursor = 0;
+        var fields = new List<PcdField>();
+        long points = -1, width = -1, height = 1;
+        string dataMode = "";
+        bool headerDone = false;
+
+        while (cursor < all.Length && !headerDone)
+        {
+            string line = ReadLine(all, ref cursor).Trim();
+            if (line.Length == 0 || line.StartsWith("#")) continue;
+            var parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) continue;
+            string key = parts[0].ToUpperInvariant();
+            if (key == "FIELDS")
+            {
+                fields.Clear();
+                for (int i = 1; i < parts.Length; i++) fields.Add(new PcdField { Name = parts[i].ToLowerInvariant() });
+            }
+            else if (key == "SIZE" && parts.Length > 1)
+            {
+                for (int i = 1; i < parts.Length && i - 1 < fields.Count; i++)
+                    int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out fields[i - 1].Size);
+            }
+            else if (key == "TYPE" && parts.Length > 1)
+            {
+                for (int i = 1; i < parts.Length && i - 1 < fields.Count; i++)
+                    fields[i - 1].Type = char.ToUpperInvariant(parts[i][0]);
+            }
+            else if (key == "COUNT" && parts.Length > 1)
+            {
+                for (int i = 1; i < parts.Length && i - 1 < fields.Count; i++)
+                    int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out fields[i - 1].Count);
+                foreach (var f in fields) if (f.Count <= 0) f.Count = 1;
+            }
+            else if (key == "WIDTH" && parts.Length > 1)
+                long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out width);
+            else if (key == "HEIGHT" && parts.Length > 1)
+                long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out height);
+            else if (key == "POINTS" && parts.Length > 1)
+                long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out points);
+            else if (key == "DATA" && parts.Length > 1)
+            {
+                dataMode = parts[1].ToLowerInvariant();
+                headerDone = true;
+            }
+            else if (key == "VIEWPOINT" || key == "VERSION" || key == "ORIGIN")
+            {
+                // ignored metadata
+            }
+        }
+
+        if (!headerDone) throw new InvalidDataException("PCD header missing DATA line");
+        if (points < 0) points = width >= 0 && height > 0 ? width * height : 0;
+        if (points <= 0) return new PointCloud3D();
+        if (fields.Count == 0) throw new InvalidDataException("PCD FIELDS missing");
+
+        int xIdx = fields.FindIndex(f => f.Name == "x");
+        int yIdx = fields.FindIndex(f => f.Name == "y");
+        int zIdx = fields.FindIndex(f => f.Name == "z");
+        if (xIdx < 0 || yIdx < 0 || zIdx < 0)
+            throw new InvalidDataException("PCD FIELDS must contain x y z");
+
+        int rgbIdx = fields.FindIndex(f => f.Name == "rgb" || f.Name == "rgba");
+        int rIdx = fields.FindIndex(f => f.Name == "r");
+        int gIdx = fields.FindIndex(f => f.Name == "g");
+        int bIdx = fields.FindIndex(f => f.Name == "b");
+        bool hasSeparateColor = rIdx >= 0 && gIdx >= 0 && bIdx >= 0;
+        bool hasColors = rgbIdx >= 0 || hasSeparateColor;
+
+        var pts = new List<Vector3>((int)Math.Min(points, int.MaxValue));
+        var cols = hasColors ? new List<Vector3>((int)Math.Min(points, int.MaxValue)) : null;
+
+        if (dataMode == "ascii")
+        {
+            using var reader = new StringReader(Encoding.UTF8.GetString(all, cursor, all.Length - cursor));
+            for (long i = 0; i < points; i++)
+            {
+                string? line = reader.ReadLine();
+                while (line != null && (line.Trim().Length == 0 || line.TrimStart().StartsWith("#")))
+                    line = reader.ReadLine();
+                if (line == null) break;
+                var tokens = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (tokens.Length < fields.Count) continue;
+                pts.Add(new Vector3(ParseFloat(tokens[xIdx]), ParseFloat(tokens[yIdx]), ParseFloat(tokens[zIdx])));
+                if (cols != null)
+                {
+                    if (rgbIdx >= 0)
+                        cols.Add(UnpackRgbBits(BitConverter.SingleToInt32Bits(ParseFloat(tokens[rgbIdx]))));
+                    else
+                        cols.Add(new Vector3(
+                            Math.Clamp(ParseFloat(tokens[rIdx]) / 255f, 0f, 1f),
+                            Math.Clamp(ParseFloat(tokens[gIdx]) / 255f, 0f, 1f),
+                            Math.Clamp(ParseFloat(tokens[bIdx]) / 255f, 0f, 1f)));
+                }
+            }
+        }
+        else if (dataMode == "binary")
+        {
+            using var ms = new MemoryStream(all, cursor, all.Length - cursor, writable: false);
+            using var br = new BinaryReader(ms);
+            for (long i = 0; i < points; i++)
+            {
+                double x = 0, y = 0, z = 0, r = 0, g = 0, b = 0;
+                int packedRgb = 0;
+                for (int f = 0; f < fields.Count; f++)
+                {
+                    var field = fields[f];
+                    int count = Math.Max(1, field.Count);
+                    for (int c = 0; c < count; c++)
+                    {
+                        double v = ReadPcdScalar(br, field);
+                        if (c != 0) continue;
+                        if (f == xIdx) x = v;
+                        else if (f == yIdx) y = v;
+                        else if (f == zIdx) z = v;
+                        else if (f == rgbIdx) packedRgb = field.Type == 'F'
+                            ? BitConverter.SingleToInt32Bits((float)v)
+                            : unchecked((int)(long)v);
+                        else if (f == rIdx) r = v;
+                        else if (f == gIdx) g = v;
+                        else if (f == bIdx) b = v;
+                    }
+                }
+                pts.Add(new Vector3((float)x, (float)y, (float)z));
+                if (cols != null)
+                {
+                    if (rgbIdx >= 0)
+                        cols.Add(UnpackRgbBits(packedRgb));
+                    else
+                        cols.Add(new Vector3(
+                            Math.Clamp((float)r / 255f, 0f, 1f),
+                            Math.Clamp((float)g / 255f, 0f, 1f),
+                            Math.Clamp((float)b / 255f, 0f, 1f)));
+                }
+            }
+        }
+        else
+        {
+            throw new NotSupportedException($"Unsupported PCD DATA mode: {dataMode}");
+        }
+
+        return new PointCloud3D(pts, cols, null);
+    }
+
+    private static double ReadPcdScalar(BinaryReader br, PcdField field)
+    {
+        int size = field.Size > 0 ? field.Size : 4;
+        byte[] buffer = br.ReadBytes(size);
+        if (buffer.Length != size) throw new EndOfStreamException("PCD binary data truncated");
+        if (field.Type == 'F')
+        {
+            return size switch
+            {
+                4 => BinaryPrimitives.ReadSingleLittleEndian(buffer),
+                8 => BinaryPrimitives.ReadDoubleLittleEndian(buffer),
+                _ => throw new InvalidDataException("PCD float field size must be 4 or 8")
+            };
+        }
+        // Integer types (I/U): little-endian
+        long value = 0;
+        for (int i = 0; i < size; i++) value |= (long)buffer[i] << (8 * i);
+        if (field.Type == 'I' && size > 0)
+        {
+            long signBit = 1L << (size * 8 - 1);
+            if ((value & signBit) != 0) value -= 1L << (size * 8);
+        }
+        return value;
+    }
+
+    private static Vector3 UnpackRgbBits(int packed)
+    {
+        int r = (packed >> 16) & 0xFF;
+        int g = (packed >> 8) & 0xFF;
+        int b = packed & 0xFF;
+        return new Vector3(r / 255f, g / 255f, b / 255f);
     }
 }

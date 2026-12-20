@@ -11,15 +11,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MES gateway login and work-order binding.** The Production Line card now takes a numeric MES
   work order ID plus username/password; `MesClient` calls `POST /api/auth/login`, caches the JWT in
   memory, re-authenticates once on 401, and includes the required `workOrderId` in
-  `CreateQualityRecordDTO` payloads. Passwords/tokens are never persisted or logged. Headless
-  tests now cover login, refresh, failed-login cooldown and work-order propagation (218 assertions).
+  `CreateQualityRecordDTO` payloads. Passwords/tokens are never persisted or logged.
+- **System integration layer (`Integration/`).** Loopback REST + OpenAPI 3 + SSE result stream
+  (default `127.0.0.1:8099`, optional bearer token), generic HTTP webhook, dependency-free MQTT
+  3.1.1 publisher with JSON or Sparkplug B protobuf DDATA payloads, unified camelCase result schema
+  (`schemaVersion 1.0`, UTC ISO-8601) and JSON Lines audit log. The production-line settled-piece
+  event now fans out to these interfaces off the capture thread.
+- **Camera/input standards.** Stream scheme selector plus full RTSP/RTMP/HTTP URL pasting,
+  local-camera device index selection, sorted image-sequence folder replay, and MP4/H.264 recording
+  with mp4v/MJPG and AVI fallback.
+- **Industrial protocol improvements.** Modbus TCP U16/U32/F32 with ABCD/BADC/CDAB/DCBA word order,
+  batched reads and FC16 multi-register writes; OPC UA username/password identity, security
+  policy/mode selection, batch `ReadNodesAsync` and `SubscribeAsync`; S7 CPU type selector.
+- **AI/3D interop.** Optional YOLO sidecar manifest for class names/input size/thresholds plus
+  OpenCV DNN backend/target config; PLY (ASCII/binary LE/BE) and PCD (ASCII/binary) point-cloud
+  read/write, OBJ/STL mesh import, and OpenCV YAML / ROS `camera_info` calibration export.
+- Headless coverage grew from 218 to **314 assertions** (`IntegrationTests`, `InteropTests`), all
+  local with no cloud or hardware requirements.
 
 ### Changed
 - CI now uses `actions/checkout@v7` and `actions/setup-dotnet@v6` (Node 24) with NuGet package
   caching; Dependabot tracks net8-compatible NuGet and GitHub Actions updates.
 - Refreshed net8-compatible dependencies: OpenCvSharp 5.1.0, NModbus 3.0.83, OPC UA 1.5.378.210,
   Microsoft.Data.Sqlite 8.0.34, Microsoft.Extensions 10.0.16 and AWS SDK 4.0.x patches; removed
-  remaining competition wording from source comments.
+  remaining event-specific wording from source comments.
+- README EN/ZH document the integration contract, new capture/recording/3D/protocol options and
+  explicitly list still-unimplemented vendor-SDK/hardware areas (OPC UA Server, GenICam/GigE/USB3
+  Vision/ONVIF, EtherNet/IP/PROFINET/MC Protocol/FINS/ADS/SECS-GEM, glTF, TensorRT/Triton).
 
 ## [3.3.0] - 2026-12-18
 

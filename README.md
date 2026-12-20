@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-218%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-314%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -70,12 +70,13 @@
 | **Surface inspection** | OpenCV 5 two-scale detector for scratches, spots and low-contrast stains; ROI-aware inspection, NG evidence PNGs and a stabilised line verdict. |
 | **Agentic loop** | The agent re-inspects uncertain parts with different sensitivity/contrast, records every tool call in JSONL, and chooses pass / reject / quarantine / escalate. |
 | **3D vision** | Depth capture from Virtual-Path-Core or local files; interactive point-cloud viewer, ROI/filters, clustering, RANSAC plane fitting, ICP registration, meshing and surface matching. |
-| **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus and Modbus RTU adapters, plus Modbus TCP, OPC UA and MES reporting. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 218 regression assertions. |
+| **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus (selectable CPU type) and Modbus RTU adapters, plus Modbus TCP (U16/U32/F32, byte orders, batch), OPC UA (user auth, security policy/mode, batch reads, subscriptions) and MES reporting. |
+| **System integration** | Loopback REST + OpenAPI 3 + SSE result stream, generic webhook, dependency-free MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA) and JSONL audit trail — verified by headless tests against local fake endpoints. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, AWS evidence path and 314 regression assertions. |
 
 ### Full feature list
 
-- **Dual Source** – Local USB camera or network IP camera (RTSP / MJPEG over HTTP)
+- **Dual Source** – Local USB camera (selectable device index), network IP camera (RTSP / RTMP / HTTP MJPEG, scheme selector or complete URL pasted in host/path) or video/image-sequence replay (folder of PNG/JPG/TIFF/WEBP)
 - **Face Detection** – OpenCV 5 DNN detector (YuNet ONNX) drawing bounding boxes plus 5 facial landmarks and a confidence score
 - **12 Processing Modes** – Canny, Sobel, Laplacian, Binary, Contour, QR/Barcode, Color Detection, Template Matching, Shape Detection, Feature Matching, Enhancement, Surface Defect
 - **Surface Inspection** – two-scale OpenCV 5 scratch / spot / stain detection inside the production-line ROI, with an NG evidence image and a stabilised line verdict
@@ -85,16 +86,17 @@
 - **Shape Detection** – Classify objects into circles, rectangles, triangles, pentagons and polygons with per-type statistics
 - **Feature Matching** – ORB keypoint matching with RANSAC homography, robust to rotation and scale changes
 - **Enhancement** – CLAHE histogram equalization and unsharp masking for low-contrast scenes
-- **Video Recording** – Record processed video to AVI files with one click
+- **Video Recording** – MP4/H.264 (`avc1`) preferred with `mp4v`/MJPG fallback and automatic AVI/MJPG fallback; frame rate follows the live source
 - **Screenshot** – Save the current frame as a PNG image
 - **Network Camera** – Connect to phone cameras via IP Webcam apps
 - **i18n Support** – Built-in English and Chinese, switchable at runtime
 - **Light / Dark Themes** – Apple-style card UI with runtime theme switch (incl. *Follow system*) and a collapsible sidebar
-- **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled)
+- **AI Active Perception** – YOLO object detection, Kalman multi-object tracking and a digital-twin overlay (you supply the `.onnx` model; none is bundled). Optional `<model>.onnx.json` / `<model>.manifest.json` manifest supplies custom class names, input size and thresholds; `AI.Backend` / `AI.Target` select OpenCV DNN backend (OPENCV/CUDA/INFERENCE_ENGINE/VKCOM) and target (CPU/OPENCL/CUDA variants)
 - **AWS Cloud** – S3 screenshot upload, IoT Core telemetry and Lambda invocation
-- **Industrial Connectivity** – Modbus TCP, OPC UA, serial / TCP barcode scanners and work-report export
+- **Industrial Connectivity** – Modbus TCP (U16 / U32 / F32 with ABCD/BADC/CDAB/DCBA word order, batch ranges, multiple-register writes), OPC UA client (anonymous or username/password, security policy/mode, batch reads, subscriptions), serial / TCP barcode scanners and CSV/SQLite work-report export
+- **Integration layer** – Loopback REST + OpenAPI 3 + Server-Sent Events, generic HTTP webhook, MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA), unified camelCase result schema and JSON Lines audit log; see [System integration interfaces](#system-integration-interfaces-rest--openapi--sse--webhook--mqtt--audit)
 - **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus localized Industrial-page PLC card included; Snap7 local integration next; see [protocol notes](docs/PLC_PROTOCOL.md))
-- **3D Vision** — color/depth capture from Virtual-Path-Core (`/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`) or local files, interactive 3D point-cloud viewer with point picking, distortion-aware depth to point cloud, ROI boxes/spheres/poses, median/bilateral depth filtering, voxel downsampling, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion, Delaunay/depth/Surface Nets triangulation with smoothing, hole filling and OBJ/STL export, PLY export, and multi-template 3D surface matching with model save/load (`.sm3d`) and ICP refinement. See [3D vision guide](docs/3D_VISION.md)
+- **3D Vision** — color/depth capture from Virtual-Path-Core (`/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`), local files, image sequences or imported PLY/PCD point clouds and OBJ/STL meshes; interactive 3D point-cloud viewer with point picking, distortion-aware depth to point cloud, ROI boxes/spheres/poses, median/bilateral depth filtering, voxel downsampling, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion, Delaunay/depth/Surface Nets triangulation with smoothing, hole filling, PLY/PCD/OBJ/STL export, OpenCV and ROS `camera_info` YAML calibration export, and multi-template 3D surface matching with model save/load (`.sm3d`) and ICP refinement. See [3D vision guide](docs/3D_VISION.md)
 - **Responsive Layout** – panels adapt and stack on narrow windows; crisp on 2K/4K displays (PerMonitorV2 DPI)
 - **Image Analysis** – Load static images and apply the full processing pipeline
 - **Real-time Stats** – FPS counter, processing time, face/contour counts
@@ -281,6 +283,89 @@ Reporting never blocks the capture thread — with the gateway unreachable, 150 
 > `wangwu/admin123`) must be changed before production; an MES account needs `quality:create`.
 > The password and JWT live in memory as plaintext and are never written to disk or logged.
 
+### System integration interfaces: REST / OpenAPI / SSE / Webhook / MQTT / audit
+
+Every settled production-line piece emits a schema-versioned event and fans out to the enabled
+interfaces without blocking the capture thread. Enable/configure them under `Integration` in
+`appsettings.json` (read once at startup).
+
+Unified event (`schemaVersion: "1.0"`, camelCase JSON, UTC ISO-8601 timestamps):
+
+```json
+{
+  "eventId": "b5cdfdbf0a1b4bdeaefbf6ec1b26924b",
+  "timestampUtc": "2026-12-20T08:30:15+00:00",
+  "schemaVersion": "1.0",
+  "deviceId": "LINE-VISION-01",
+  "source": "production-line",
+  "sn": "SN-2026-001",
+  "passed": true,
+  "verdict": "PASS",
+  "stableFrames": 3,
+  "confidence": 0.97,
+  "defectType": null,
+  "defectDesc": null,
+  "passedCount": 10,
+  "failedCount": 2,
+  "yieldRate": 0.8333333333333334,
+  "workOrderId": 42
+}
+```
+
+**Loopback REST + OpenAPI 3 + Server-Sent Events** — enabled by default on
+`http://127.0.0.1:8099` (`Integration.Api.Port`), loopback-only, no URL ACL/admin rights needed.
+If `Integration.Api.Token` is non-empty every route except health and OpenAPI requires
+`Authorization: Bearer <token>`.
+
+| Route | Auth | Purpose |
+|---|---|---|
+| `GET /api/v1/health` | public | Liveness, service version, schema version |
+| `GET /openapi.json` (also `/api/v1/openapi.json`) | public | OpenAPI 3.0.3 description with `InspectionResultEvent` schema |
+| `GET /api/v1/status` | bearer if token set | Version, result count, latest event id |
+| `GET /api/v1/results/latest` | bearer if token set | Newest result (404 before the first one) |
+| `GET /api/v1/results?limit=N` | bearer if token set | Recent results, newest first (`1..200`, default 20) |
+| `GET /api/v1/events` | bearer if token set | SSE stream: `event: result` frames with `id:` + `data:` JSON; `: ping` heartbeat every 15 s |
+
+```bash
+curl http://127.0.0.1:8099/api/v1/results/latest
+curl -N -H "Authorization: Bearer <token>" http://127.0.0.1:8099/api/v1/events
+```
+
+**Generic HTTP webhook** — set `Integration.Webhook.Url` (http/https) and optional
+`Integration.Webhook.Token`. Each settled piece is POSTed as JSON (`Content-Type: application/json`,
+optional `Authorization: Bearer <token>`), 5 s timeout.
+
+**MQTT 3.1.1 publisher** (`Integration.Mqtt`) — dependency-free, QoS 0, one connection per event,
+optional TLS with OS certificate validation, username/password sent only in the MQTT CONNECT
+packet and never logged.
+
+| Key | Meaning |
+|---|---|
+| `Enabled`, `Host`, `Port`, `UseTls` | Broker connection (`Port` default 1883) |
+| `Username`, `Password`, `ClientId` | MQTT credentials/identity (stored in `appsettings.json` if set there) |
+| `Protocol` | `json` (default) or `sparkplug_b` |
+| `TopicPrefix` | JSON topic: `{TopicPrefix}/{event.deviceId}/result` (`event.deviceId` comes from `Integration.DeviceId`, falling back to the machine name) |
+| `GroupId`, `EdgeNodeId`, `DeviceId` | Sparkplug B topic: `spBv1.0/{GroupId}/DDATA/{EdgeNodeId}/{DeviceId}` (uses `Mqtt.DeviceId`) |
+
+- **JSON mode** publishes the complete event JSON.
+- **Sparkplug B mode** publishes a protobuf `Payload` (`timestamp`, `seq`, `metrics`) with typed
+  metrics: `eventId`, `deviceId`, `source`, `sn`, `passed`, `verdict`, `stableFrames`,
+  `confidence`, optional `defectType`/`defectDesc`, `passedCount`, `failedCount`, `yieldRate`,
+  optional `workOrderId`. This is a DDATA data-message publisher only — Sparkplug NBIRTH/DBIRTH
+  birth certificates, STATE and command subscriptions are **not** implemented.
+
+**Audit log** (`Integration.Audit`) — enabled by default, writes the application log as JSON Lines
+(`{"timestampUtc":"…","level":"INFO","message":"…"}`) on a background writer to
+`%LOCALAPPDATA%/VirtualPathVision/audit.jsonl` (`Path` supports `%ENV%` expansion; set
+`Enabled: false` to disable).
+
+**Not implemented yet (vendor SDK / hardware / larger scope):** OPC UA Server, GenICam / GigE
+Vision / USB3 Vision / ONVIF / RealSense / OpenNI camera stacks, EtherNet/IP / PROFINET /
+Mitsubishi MC Protocol / Omron FINS / Beckhoff ADS / SECS-GEM, glTF/ROS 2 exchange, TensorRT /
+Triton inference serving, and Windows Event Log / Syslog / OpenTelemetry exporters. Live MQTT
+brokers and secure OPC UA servers have not been exercised against real deployments in CI — the
+protocol code is covered by headless tests against local fake HTTP/TCP endpoints and unit tests.
+
 ### Pairing with the 3D engine as a virtual camera
 
 ```bash
@@ -388,10 +473,10 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── ThemeService.cs              # Light / Dark / System theme switching
 │   ├── TranslationService.cs        # i18n singleton with INotifyPropertyChanged
 │   ├── UserSettings.cs              # Thread-safe, atomic reader/writer for user_settings.json
-│   ├── AppConfig.cs                 # Typed binding for the AI / AWS config sections
+│   ├── AppConfig.cs                 # Typed binding for the AI / AWS / Integration config sections
 │   ├── AppLogger.cs                 # Bounded logging service (singleton, UI-thread marshalled)
 │   ├── app.manifest                 # PerMonitorV2 DPI awareness
-│   ├── appsettings.json             # Industrial / AI / AWS parameters (read once at startup)
+│   ├── appsettings.json             # Industrial / AI / AWS / Integration parameters (read once at startup)
 │   ├── Resources/
 │   │   ├── Strings.resx             # Chinese resource strings (fallback)
 │   │   └── Strings.en.resx          # English resource strings
@@ -417,17 +502,34 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   ├── TcpScanDriver.cs         # TCP barcode scanner
 │   │   ├── StabilityFilter.cs       # N-consecutive-frame stability (deliberately no majority vote)
 │   │   ├── ProductionLineService.cs # Orchestration: detect → stabilise → count → report
+│   │   ├── ModbusRegisterOrder.cs   # 16/32-bit register layouts (ABCD/BADC/CDAB/DCBA)
 │   │   └── MesClient.cs             # MES gateway client (see the contract above)
+│   ├── Integration/                 # Outbound/inbound system integration (no extra packages)
+│   │   ├── IntegrationHub.cs        # Fan-out: store + REST/OpenAPI/SSE + webhook + MQTT + audit
+│   │   ├── LocalApiServer.cs        # Loopback REST/OpenAPI/SSE over TcpListener
+│   │   ├── WebhookPublisher.cs      # Generic JSON webhook with optional bearer token
+│   │   ├── MqttPublisher.cs         # Raw MQTT 3.1.1 + Sparkplug B protobuf DDATA
+│   │   ├── AuditLogWriter.cs        # Background JSON Lines audit writer
+│   │   ├── InspectionResultEvent.cs # Unified schema v1.0 event
+│   │   └── InspectionResultStore.cs # Ring buffer + live SSE subscriptions
 │   ├── Components/                  # Capture + image-processing components
+│   │   ├── VideoStreamUrl.cs        # Stream scheme/URL validation and assembly
+│   │   ├── ImageSequenceReplay.cs   # Sorted image-folder replay enumeration
+│   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI fallback recording
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   ├── face_detection_yunet_2023mar.onnx
 │   └── haarcascade_frontalface_default.xml
-├── VirtualPathVision.Tests/         # Headless regression tests (218 assertions, including 27 PLC protocol checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (314 assertions, including 27 PLC checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
-│   └── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
+│   ├── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
+│   ├── IntegrationTests.cs          # REST/OpenAPI/SSE, webhook, MQTT + Sparkplug, audit
+│   └── InteropTests.cs              # Stream URLs, replay, recording, Modbus32, OPC UA, AI manifest, PLY/PCD/OBJ/STL, calibration YAML
 ├── VirtualPathVision.Inspection/    # Headless detector, agent loop, dataset and evaluation
 ├── VirtualPathVision.Vision3D/      # Framework-free 3D vision algorithms (pure C#)
+│   ├── PointCloudIo.cs              # PLY (ASCII/binary LE/BE) + PCD (ASCII/binary) read/write
+│   ├── MeshIo.cs                    # OBJ/STL read/write
+│   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info export
 ├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
 ├── VirtualPathVision.Benchmark/   # CLI: dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation stack + AWS deploy and verification notes
@@ -443,7 +545,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 
 | Component | Responsibility |
 |-----------|----------------|
-| `VideoCaptureComponent` | Three sources: `LocalCamera` / `NetworkStream` / `FileReplay`; network streams auto-fallback across APIs (ANY → DSHOW → MSMF); replay supports pacing and looping. Native handles are released only *after* the capture loop has actually exited |
+| `VideoCaptureComponent` | Three sources: `LocalCamera` (selectable index) / `NetworkStream` (full rtsp/http URL or scheme+host+port+path) / `FileReplay` (video file or sorted image-sequence folder); streams auto-fallback across APIs (ANY → DSHOW → MSMF); replay supports pacing and looping. Native handles are released only *after* the capture loop has actually exited |
 | `ImageDisplayComponent` | Batched `Dispatcher.Invoke` for dual-image update |
 | `ImageProcessingComponent` | 5 classic modes: Canny, Sobel, Laplacian, Binary Threshold, Contour Detection |
 | `FaceDetectionComponent` | OpenCV 5 `FaceDetectorYN` (YuNet ONNX) — bounding box + 5 landmarks + confidence; degrades gracefully to "unavailable" if the model is missing |
@@ -454,7 +556,10 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 | `FeatureMatchComponent` | ORB keypoints + BFMatcher ratio test + RANSAC homography, draws perspective detection box |
 | `EnhancementComponent` | CLAHE histogram equalization + unsharp masking |
 | `SurfaceInspection` (desktop) | Runs the shared `DefectDetector` inside `MainWindow` on the ROI snapshot; fixed track signature + explicit verdict feed the line counter; NG evidence is written once per OK→NG transition |
-| `RecordingComponent` | `VideoWriter`-based AVI recording with MJPG codec |
+| `RecordingComponent` | `VideoWriter` recording: `.mp4` tries `avc1` → `mp4v` → `MJPG`, falls back to AVI/MJPG when the container/codec is unavailable |
+| `ModbusTcpDriver` | Modbus TCP master with batch read, FC16 multiple write, and U32/F32 helpers for ABCD/BADC/CDAB/DCBA register orders |
+| `OpcUaDriver` | OPC UA client with optional username/password identity, security policy/mode selection, batch `ReadNodesAsync` and `SubscribeAsync` monitored items |
+| `IntegrationHub` | Fans each settled piece out to the in-memory store + SSE subscribers, optional webhook, optional MQTT/Sparkplug B publisher and JSONL audit log |
 | `ThresholdParameterComponent` | Validates input and fires `OnThresholdsChanged` |
 | `TranslationService` | `INotifyPropertyChanged` singleton, `ResourceManager`-backed, fires full refresh on culture switch |
 | `StabilityFilter` | Issues a verdict only after N consecutive frames agree; a flip resets the run, and a timeout invalidates it. **Deliberately not a majority vote** — see above |
@@ -504,8 +609,9 @@ executable) persists UI preferences such as language, theme and sidebar state.
 | Section | Keys |
 |---------|------|
 | `Industrial` | Modbus TCP, OPC UA, serial scanner, TCP scanner, work-report database |
-| `AI` | YOLO model path, confidence / NMS thresholds, input size, trail settings |
+| `AI` | YOLO model path, confidence / NMS thresholds, input size, trail settings, DNN backend/target |
 | `AWS` | Region, S3 bucket, IoT endpoint + certificate paths, topic prefix, Lambda function |
+| `Integration` | Device id, loopback API (enabled/port/token), webhook (URL/token), MQTT/Sparkplug B broker and topics, audit log path |
 
 ---
 

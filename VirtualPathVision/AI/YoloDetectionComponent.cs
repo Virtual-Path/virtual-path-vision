@@ -60,6 +60,33 @@ namespace VirtualPathVision.AI
         /// <summary>NMS IoU 阈值</summary>
         public float NmsThreshold => _nmsThreshold;
 
+        /// <summary>Class labels used to map model class indices.</summary>
+        public IReadOnlyList<string> ClassNames => _classNames;
+
+        /// <summary>Square (or rectangular) network input size.</summary>
+        public Size InputSize => _inputSize;
+
+        /// <summary>Maps a config string (OPENCV / CUDA / INFERENCE_ENGINE / VKCOM) to an OpenCV DNN backend.</summary>
+        public static Backend ParseBackend(string? value) => (value ?? "").Trim().ToUpperInvariant() switch
+        {
+            "CUDA" => Backend.CUDA,
+            "OPENVINO" or "INFERENCE_ENGINE" or "IE" => Backend.INFERENCE_ENGINE,
+            "VKCOM" or "VULKAN" => Backend.VKCOM,
+            "CANN" => Backend.CANN,
+            _ => Backend.OPENCV
+        };
+
+        /// <summary>Maps a config string (CPU / CPU_FP16 / OPENCL / OPENCL_FP16 / CUDA / CUDA_FP16) to an OpenCV DNN target.</summary>
+        public static Target ParseTarget(string? value) => (value ?? "").Trim().ToUpperInvariant() switch
+        {
+            "OPENCL" => Target.OPENCL,
+            "OPENCL_FP16" => Target.OPENCL_FP16,
+            "CUDA" => Target.CUDA,
+            "CUDA_FP16" => Target.CUDA_FP16,
+            "CPU_FP16" => Target.CPU_FP16,
+            _ => Target.CPU
+        };
+
         /// <summary>是否已加载模型（释放后返回 false）</summary>
         public bool IsModelLoaded => !_disposed && _net != null;
 
