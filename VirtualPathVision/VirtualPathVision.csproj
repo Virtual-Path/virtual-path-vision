@@ -40,9 +40,9 @@
     <PackageReference Include="System.IO.Ports" Version="8.0.0" />
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
-    <PackageReference Include="AWSSDK.S3" Version="4.0.104.12" />
-    <PackageReference Include="AWSSDK.Lambda" Version="4.0.111.4" />
-    <PackageReference Include="AWSSDK.SimpleNotificationService" Version="4.0.100.26" />
+    <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageReference Include="AWSSDK.Lambda" Version="4.1.101.1" />
+    <PackageReference Include="AWSSDK.SimpleNotificationService" Version="4.1.100.1" />
   </ItemGroup>
 
   <ItemGroup>
