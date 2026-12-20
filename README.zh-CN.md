@@ -620,7 +620,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 2. 解压到任意目录
 3. 运行 `VirtualPathVision.exe`
 
-> **版本说明：** `v3.3.0` 新增 3D 视觉工作台（点云查看、滤波、配准、网格化与表面匹配）、PLC 配方/报警层（仿真器、S7.NetPlus、Modbus RTU 与 Industrial 页卡片）以及主题/UI/本地化修复；`v3.2.1` 已包含 `System.Text.Json 10.0.16` 安全更新。
+> **版本说明：** `v3.4.0` 新增 MES 登录与工单绑定、标准集成接口（本机 REST/SSE、Webhook、MQTT/Sparkplug B DDATA）、多云存储/告警推送/云端推理、相机/录像/协议/3D 互操作增强、界面细节优化以及图像处理精度审计（基准召回率 86.00 %、F1 92.47 %、代理一致率 92.88 %）；感谢 [@rajvveer](https://github.com/rajvveer) 提交的 [PR #9](https://github.com/Virtual-Path/virtual-path-vision/pull/9)。`v3.3.0` 已新增 3D 视觉工作台与 PLC 配方/报警层。
 
 ### 从源码构建
 

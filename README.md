@@ -665,7 +665,7 @@ Grab the latest self-contained package from [Releases](../../releases/latest):
 2. Extract it to any folder
 3. Run `VirtualPathVision.exe`
 
-> **Release note:** `v3.3.0` adds the 3D Vision workspace (point-cloud viewing, filtering, registration, meshing and surface matching), the PLC recipe/alarm layer (simulator, S7.NetPlus, Modbus RTU and Industrial page card), and theme/UI/localization fixes. `v3.2.1` included the `System.Text.Json 10.0.16` security update.
+> **Release note:** `v3.4.0` adds the MES login/work-order flow, standard integration interfaces (loopback REST/SSE, webhook, MQTT/Sparkplug B DDATA), multi-cloud storage/alert/inference services, camera/recording/protocol/3D interop upgrades, UI polish, and an image-processing accuracy audit (benchmark recall 86.00 %, F1 92.47 %, agent agreement 92.88 %). Thanks to [@rajvveer](https://github.com/rajvveer) for [PR #9](https://github.com/Virtual-Path/virtual-path-vision/pull/9). `v3.3.0` added the 3D Vision workspace and PLC recipe/alarm layer.
 
 ### Build from source
 

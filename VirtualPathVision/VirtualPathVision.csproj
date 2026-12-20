@@ -18,7 +18,7 @@
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\Brand\icon.ico</ApplicationIcon>
-    <Version>3.3.0</Version>
+    <Version>3.4.0</Version>
     <Product>Virtual Path Vision</Product>
     <Company>xianshi3 and contributors</Company>
     <Copyright>Copyright (C) 2026 xianshi3 and contributors</Copyright>

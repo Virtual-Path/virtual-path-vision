@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-20
+
 ### Added
+- **Community contribution:** thanks to [@rajvveer](https://github.com/rajvveer) for
+  [PR #9](https://github.com/Virtual-Path/virtual-path-vision/pull/9), adding PLC regression
+  coverage for alarm code bit boundaries (lowest/highest bit, word/bit/mask mapping), empty
+  alarm snapshots, multiple active bits in one word and null-input rejection (closes #6).
 - **MES gateway login and work-order binding.** The Production Line card now takes a numeric MES
   work order ID plus username/password; `MesClient` calls `POST /api/auth/login`, caches the JWT in
   memory, re-authenticates once on 401, and includes the required `workOrderId` in
@@ -310,7 +316,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Real-time i18n (Chinese / English) and GitHub-dark UI.
 - Video recording, screenshots and network camera (IP Webcam) support.
 
-[Unreleased]: https://github.com/virtual-path/virtual-path-vision/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/virtual-path/virtual-path-vision/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/virtual-path/virtual-path-vision/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/virtual-path/virtual-path-vision/compare/v3.2.1...v3.3.0
 [3.2.1]: https://github.com/virtual-path/virtual-path-vision/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/virtual-path/virtual-path-vision/compare/v3.1.1...v3.2.0
