@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:VirtualPathVision"
         xmlns:views="clr-namespace:VirtualPathVision.Views"
         Title="Virtual Path Vision" Icon="/Resources/Brand/icon.ico"
-        WindowState="Normal" WindowStyle="None" AllowsTransparency="False"
+        WindowState="Maximized" WindowStyle="None" AllowsTransparency="False"
         Width="1400" Height="850" MinWidth="900" MinHeight="600"
         Background="{DynamicResource BgBrush}" ResizeMode="CanResize"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType">

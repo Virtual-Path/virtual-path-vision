@@ -3515,7 +3515,14 @@ namespace VirtualPathVision
         {
             try
             {
-                if (!File.Exists(WindowSettingsPath)) return;
+                // 首次启动默认最大化，避免默认 1400×850 窗口在高分屏上显得过小；
+                // 之后恢复用户在 window_settings.json 中保存的窗口位置/大小/最大化状态。
+                if (!File.Exists(WindowSettingsPath))
+                {
+                    WindowState = WindowState.Maximized;
+                    return;
+                }
+
                 string json = File.ReadAllText(WindowSettingsPath);
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
@@ -3531,10 +3538,14 @@ namespace VirtualPathVision
                     Height = h.GetDouble();
                 }
 
-                if (root.TryGetProperty("IsMaximized", out var maximized) && maximized.GetBoolean())
-                    WindowState = WindowState.Maximized;
+                bool isMaximized = root.TryGetProperty("IsMaximized", out var maximized) &&
+                                   maximized.GetBoolean();
+                WindowState = isMaximized ? WindowState.Maximized : WindowState.Normal;
             }
-            catch { }
+            catch
+            {
+                WindowState = WindowState.Maximized;
+            }
         }
 
         // ==================== 错误提示 ====================

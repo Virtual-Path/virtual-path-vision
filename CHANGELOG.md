@@ -64,13 +64,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     about text from AWS-only to Multi-Cloud.
 
 ### Changed
-- **Camera page layout: larger preview with collapsible settings.** Replaced the tall always-open
-  source card with a compact two-row toolbar (title/status + connect actions + dual-view toggle,
-  source picker + Settings fold button) and a collapsible `SettingsDetailPanel` containing camera
-  index, network URL and replay options. Settings start collapsed, auto-expand when switching to
-  Network Stream / File Replay, and auto-collapse after a successful connection so the preview takes
-  the remaining viewport. Preview card padding reduced to 12px, minimum preview height lowered, and
-  bottom controls/stats made more compact; network config uses a wrapping layout for narrow widths.
+- **Default window opens maximized.** On first launch (no `window_settings.json`) the main window now
+  starts maximized instead of the small 1400×850 windowed frame; saved normal/maximized geometry is
+  still restored when a settings file exists, and legacy saved state switches correctly between
+  Normal and Maximized.
+- **Camera page layout (camera page only): larger preview with collapsible settings.** Kept the full
+  normal control/font scale (20px page title, standard button padding and 13px inputs) instead of
+  shrinking the UI. Replaced the tall always-open source card with a two-row toolbar (title/status +
+  connect actions + dual-view toggle; source picker + Settings fold button) and a collapsible
+  `SettingsDetailPanel` containing camera index, network URL and replay options. Settings start
+  collapsed, auto-expand when switching to Network Stream / File Replay, and auto-collapse after a
+  successful connection so the preview takes the remaining viewport. Preview card padding is 14px,
+  minimum preview height lowered to 140px, bottom controls restored to normal size; network config
+  wraps at narrow widths.
 - **Slim theme-aware scrollbars.** Replaced the default Windows scrollbar with a 10px rounded
   overlay-style rail/no-arrow template in both light and dark themes: rounded 6px draggable thumb
   (minimum 24px), transparent page-repeat zones, hover/drag highlight, subtle track rail and
