@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   local with no cloud accounts or hardware required.
 
 ### Changed
+- **Slim theme-aware scrollbars.** Replaced the default Windows scrollbar with a 10px rounded
+  overlay-style rail/no-arrow template in both light and dark themes: rounded 6px draggable thumb
+  (minimum 24px), transparent page-repeat zones, hover/drag highlight, subtle track rail and
+  disabled opacity. Colors use DynamicResource brushes so runtime theme switching updates live;
+  applies to every ScrollViewer (pages, log, lists, text boxes, ComboBox dropdowns).
 - CI now uses `actions/checkout@v7` and `actions/setup-dotnet@v6` (Node 24) with NuGet package
   caching; Dependabot tracks net8-compatible NuGet and GitHub Actions updates.
 - Refreshed net8-compatible dependencies: OpenCvSharp 5.1.0, NModbus 3.0.83, OPC UA 1.5.378.210,
