@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `VirtualPathVision.Inspection`). The release requires managed and native packages to match
   (binding ABI 3.0), so the three separate Dependabot PRs (#22–#24) failed individually; this
   grouped update replaces them and passes the full test suite.
+- **Open-source compliance and asset provenance.** Replaced the third-party `TestImages/face_lena.jpg`
+  portrait with the project-generated synthetic `TestImages/face_sample.png` (annotated
+  `docs/images/11_face.png` regenerated), added `TestImages/README.md`, and documented direct
+  dependencies, bundled model/font licences and full MIT/Apache-2.0 texts in
+  `THIRD-PARTY-NOTICES.md`. `LICENSE` and `THIRD-PARTY-NOTICES.md` are now copied into build and
+  publish output; `CONTRIBUTING.md` asks contributors to record third-party assets.
+
+### Removed
+- Removed unused `VirtualPathVision/haarcascade_frontalface_default.xml` (930 KB) and its project
+  copy item — face detection uses YuNet only.
+- Removed nine duplicate, unreferenced brand resource copies from `VirtualPathVision/Resources/Brand/`
+  (the app keeps only `icon.png`/`icon.ico`; the full brand kit remains in `docs/brand/`), the
+  unreferenced `docs/images/01_ui.png`, and stale unreferenced `artifacts/probe-*.jpg` debug frames.
 
 ### Fixed
 - **Roadmap and documentation sync after v3.4.0.** Updated issue #8 and the README (EN/ZH)

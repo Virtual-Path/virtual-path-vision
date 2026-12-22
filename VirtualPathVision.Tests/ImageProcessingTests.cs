@@ -268,23 +268,24 @@ namespace VirtualPathVision.Tests
         private static void FaceDetection_RespectsMinFaceSize()
         {
             string model = RepoFile("VirtualPathVision", "face_detection_yunet_2023mar.onnx");
-            using var lena = Cv2.ImRead(RepoFile("TestImages", "face_lena.jpg"));
-            Check("人脸模型与测试图存在", File.Exists(model) && !lena.Empty(), model);
-            if (!File.Exists(model) || lena.Empty()) return;
+            string facePath = RepoFile("TestImages", "face_sample.png");
+            using var face = Cv2.ImRead(facePath);
+            Check("人脸模型与合成示例图存在", File.Exists(model) && !face.Empty(), model);
+            if (!File.Exists(model) || face.Empty()) return;
 
             var component = new FaceDetectionComponent(model);
             Check("YuNet 模型可加载", component.IsAvailable, component.LoadError ?? "ok");
             if (!component.IsAvailable) return;
 
-            using (var copy = lena.Clone())
+            using (var copy = face.Clone())
             {
                 int count = component.DetectFaces(copy);
-                Check("Lena 图像检测到人脸", count >= 1, $"count={count}");
+                Check("合成示例人像检测到人脸", count >= 1, $"count={count}");
             }
 
             // 最小人脸尺寸过滤后不再绘制，返回值也不能再计入被过滤的脸
             component.MinFaceSize = 500;
-            using (var copy = lena.Clone())
+            using (var copy = face.Clone())
             {
                 int count = component.DetectFaces(copy);
                 Check("MinFaceSize 过滤后返回 0", count == 0, $"count={count}");
@@ -293,7 +294,7 @@ namespace VirtualPathVision.Tests
 
             using (var gray = new Mat())
             {
-                Cv2.CvtColor(lena, gray, ColorConversionCodes.BGR2GRAY);
+                Cv2.CvtColor(face, gray, ColorConversionCodes.BGR2GRAY);
                 int count = component.DetectFaces(gray);
                 Check("灰度输入人脸检测可用", count >= 1, $"count={count}");
             }

@@ -92,6 +92,8 @@ It prints one line per assertion and exits non-zero on failure. Coverage is desc
   XAML mistakes are not compile errors.
 - [ ] UI changes work in **both** light and dark themes.
 - [ ] New UI strings are localized (zh-CN + en-US).
+- [ ] New third-party code, models, images or fonts are compatible with GPL-3.0 and listed in
+  `THIRD-PARTY-NOTICES.md` (with their licence text where required).
 - [ ] Any new assertion was checked by **injecting the bug it is meant to catch** and confirming
   it goes red — an assertion that passes either way proves nothing.
 - [ ] The PR description explains *what* changed and *why*; link related issues.

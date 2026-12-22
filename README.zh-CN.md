@@ -106,7 +106,7 @@
 
 ## 处理模式效果
 
-下表中的效果图均由应用自身使用内置测试图 `TestImages/test_scene.png` 生成。
+下表中的效果图均由应用自身使用内置合成测试素材生成（`TestImages/test_scene.png`；人脸检测使用 `TestImages/face_sample.png`）。
 
 <table>
   <tr>
@@ -514,8 +514,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   ├── ImageSequenceReplay.cs   # 图片序列目录排序枚举
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI 回退录制
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
-│   ├── face_detection_yunet_2023mar.onnx
-│   └── haarcascade_frontalface_default.xml
+│   └── face_detection_yunet_2023mar.onnx
 ├── VirtualPathVision.Tests/         # 无界面回归测试（419 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
@@ -534,12 +533,9 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 ├── VirtualPathVision.Benchmark/   # 命令行：dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation 模板 + AWS 部署验证说明
 ├── docs/                              # 技术报告、架构图、3D/PLC 指南、品牌资源
-├── TestImages/                      # 测试图片（场景、模板、人脸照片）
+├── TestImages/                      # 合成测试图片（场景、模板、程序生成人脸）
 └── docs/images/                     # README 使用的截图
 ```
-
-> **说明：** `haarcascade_frontalface_default.xml` 已不再使用——人脸检测完全基于
-> YuNet DNN 模型，该文件仅作参考保留。
 
 ### 核心架构
 
@@ -651,7 +647,7 @@ dotnet run --project VirtualPathVision/VirtualPathVision.csproj
 | `test_scene.png` | 全部处理模式——边缘、轮廓、形状、颜色、QR（内容为 `https://github.com/virtual-path/virtual-path-vision`）与条码（内容为 `OPENCV5`） |
 | `template_green.png` | 模板匹配（绿色方块，匹配度 ≈ 1.0） |
 | `template_qr.png` | 特征点匹配（纹理丰富的 QR 裁剪图） |
-| `face_lena.jpg` | 人脸检测 |
+| `face_sample.png` | 人脸检测（程序生成的合成插画人脸） |
 
 ---
 
@@ -688,4 +684,6 @@ v3.5 → v4.0 的计划见置顶[路线图](https://github.com/Virtual-Path/virt
 ## 许可证
 
 基于 [GNU 通用公共许可证 v3.0](LICENSE) 发布。
+第三方依赖、内置 YuNet 模型与字体许可证详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
 © 2026 xianshi3 及贡献者。

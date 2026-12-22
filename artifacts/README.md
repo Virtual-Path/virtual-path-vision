@@ -18,7 +18,6 @@ dotnet run --project VirtualPathVision.Benchmark -- all
 | `actuator.log` | Deterministic pass/reject/quarantine/escalate actuator trace |
 | `aws-receipt.json` | Dry-run AWS receipt; no live deployment |
 | `evidence/` | 13 annotated pass/reject/quarantine/escalate evidence images |
-| `probe-*.jpg` | Probe frames used to reproduce individual findings |
 
 ## Headline metrics
 

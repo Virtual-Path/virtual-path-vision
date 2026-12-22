@@ -59,5 +59,6 @@ sidebar is collapsed.
 
 The scenes are plain JSON. Change a fill, layout or title in any `*.scene.json` and call `render_scene`
 through the Sigilgen MCP server with an `outputDir`; it rewrites the matching `.svg`, `.scene.json`
-and `.png` in place. The application copies in `VirtualPathVision/Resources/Brand/` carry the SVG,
-PNG and ICO outputs only.
+and `.png` in place. The application keeps only the runtime copies it uses (`icon.png` and `icon.ico`) in
+`VirtualPathVision/Resources/Brand/`. The full kit — logo and wordmark SVG/PNG files, the social
+preview and the editable scene documents — lives in `docs/brand/`.

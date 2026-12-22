@@ -106,7 +106,7 @@
 
 ## Processing Modes
 
-Every screenshot in the table below was produced by the app itself from the bundled test scene `TestImages/test_scene.png`.
+Every screenshot in the table below was produced by the app itself from the bundled synthetic test assets (`TestImages/test_scene.png`, and `TestImages/face_sample.png` for face detection).
 
 <table>
   <tr>
@@ -555,8 +555,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   ├── ImageSequenceReplay.cs   # Sorted image-folder replay enumeration
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI fallback recording
 │   ├── Converters/                  # Value converters (log level → colour, …)
-│   ├── face_detection_yunet_2023mar.onnx
-│   └── haarcascade_frontalface_default.xml
+│   └── face_detection_yunet_2023mar.onnx
 ├── VirtualPathVision.Tests/         # Headless regression tests (419 assertions, including 27 PLC checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
@@ -575,12 +574,9 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 ├── VirtualPathVision.Benchmark/   # CLI: dataset / eval / agent / probe / aws / all
 ├── infra/                           # CloudFormation stack + AWS deploy and verification notes
 ├── docs/                              # Technical report, architecture, 3D/PLC guides, brand kit
-├── TestImages/                      # Sample test images (scene, templates, face photo)
-└── docs/images/                     # Screenshots used by this README
+├── TestImages/                      # Synthetic test images (scene, templates, generated face)
+├── docs/images/                     # Screenshots used by this README
 ```
-
-> **Note:** `haarcascade_frontalface_default.xml` is no longer used — face detection
-> runs entirely on the YuNet DNN model. The file is kept only for reference.
 
 ### Key Architecture
 
@@ -696,7 +692,7 @@ Open `TestImages/` from the Load Image dialog:
 | `test_scene.png` | All processing modes – edges, contours, shapes, colors, QR (`https://github.com/virtual-path/virtual-path-vision`) and barcode (`OPENCV5`) |
 | `template_green.png` | Template Matching (green square, score ≈ 1.0) |
 | `template_qr.png` | Feature Matching (texture-rich QR crop) |
-| `face_lena.jpg` | Face Detection |
+| `face_sample.png` | Face Detection (synthetic illustrated face) |
 
 ---
 
@@ -734,4 +730,7 @@ Security issues should be reported per [SECURITY.md](SECURITY.md).
 ## License
 
 Released under the [GNU General Public License v3.0](LICENSE).
+Third-party dependencies, the bundled YuNet model, and font licences are listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 © 2026 xianshi3 and contributors.

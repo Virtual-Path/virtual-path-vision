@@ -72,7 +72,6 @@ artifacts/*
 !artifacts/agent-trace.jsonl
 !artifacts/aws-receipt.json
 !artifacts/actuator.log
-!artifacts/probe-*.jpg
 !artifacts/evidence/
 !artifacts/evidence/*.jpg
 artifacts/demo/

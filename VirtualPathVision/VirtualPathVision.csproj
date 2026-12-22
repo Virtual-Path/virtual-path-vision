@@ -51,8 +51,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources\Brand\*.png" />
-    <Resource Include="Resources\Brand\*.svg" />
+    <Resource Include="Resources\Brand\icon.png" />
     <Resource Include="Resources\Brand\icon.ico" />
     <Resource Include="Resources\Fonts\*.ttf" />
   </ItemGroup>
@@ -60,9 +59,8 @@
   <ItemGroup>
     <None Update="Resources\Fonts\OFL-Archivo.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Resources\Fonts\OFL-Inter.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="haarcascade_frontalface_default.xml">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
+    <None Include="..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="face_detection_yunet_2023mar.onnx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
