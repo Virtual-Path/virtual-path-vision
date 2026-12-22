@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Vision audit — color-aware edges, cleaner shape recognition and 3D UI fixes.**
+  - Canny, Sobel, Laplacian and Contour modes now compute per-channel responses and merge them for
+    color inputs, so red/blue/purple shapes whose luminance is close to the background keep clean
+    borders; grayscale inputs use the original single-channel path unchanged.
+  - `ShapeDetectionComponent` now classifies the clean hole contours inside closed edge loops
+    instead of outer contours that merge with decorative lines; relative minimum area, max aspect
+    and interior-edge-density filters reject labels, QR codes and barcodes; low solidity keeps
+    stars as polygons and high circularity distinguishes smooth ellipses from pentagons. On the
+    bundled test scene it reports **8/8 geometric shapes** (`2 circles, 2 rects, 1 triangle,
+    3 polygons`) with no text/QR noise.
+  - `PointCloudView`: `Point colour` on an uncolored cloud falls back to height coloring instead of
+    invisible pixels; point picking prefers the nearest point on overlapping screen pixels.
+  - `Vision3DPanel`: automatic `Height` ↔ `Point colour` selection when a cloud has colors (e.g.
+    depth + RGB, Vision package, clustering), invalidates stale plane fits on any cloud change,
+    and fixes the multi-view registration pose-error calculation (now reports 0.00 mm for exact
+    synthetic views). Colour-mode labels in XAML match the localized 10-colour order.
+  - Refreshed README screenshots (all 10 processing modes, 3D Vision, PLC Recipe & Alarm, virtual
+    camera, surface inspection in dual view, NG evidence) and replaced the animated demo with a
+    clean 4-stage **See → Inspect → 3D → Decide** walkthrough GIF.
+  - Regression tests grew from 419 to **427 assertions** (color-aware scene edges, 8-shape color
+    scene classification, and multi-view pose mapping).
 - **OpenCvSharp5 5.1.0.20261220** — updated `OpenCvSharp5`, `OpenCvSharp5.runtime.win` and
   `OpenCvSharp5.WpfExtensions` together (plus the `OpenCvSharp5` reference in
   `VirtualPathVision.Inspection`). The release requires managed and native packages to match

@@ -287,7 +287,16 @@ public partial class Vision3DPanel : UserControl
     private void SetCloud(PointCloud3D cloud, bool resetView)
     {
         _cloud = cloud;
-        PointCloudViewCtrl.ColorMode = PointColorMode.Height;
+        _lastPlaneFit = null; // 点云已改变，旧的平面拟合结果不可复用
+        // 有点云颜色（深度+彩色图、彩色包、聚类着色）时自动显示真实颜色；
+        // 无颜色点云（示例深度、普通导入）自动按高度着色。
+        var mode = cloud.Colors != null && cloud.Colors.Count == cloud.Count
+            ? PointColorMode.CloudColors
+            : PointColorMode.Height;
+        PointCloudViewCtrl.ColorMode = mode;
+        _suppressComboEvents = true;
+        ColorModeCombo.SelectedIndex = mode == PointColorMode.CloudColors ? 1 : 0;
+        _suppressComboEvents = false;
         PointCloudViewCtrl.ShowMesh = false;
         PointCloudViewCtrl.Cloud = cloud;
         if (resetView) PointCloudViewCtrl.ResetView();
@@ -538,8 +547,7 @@ public partial class Vision3DPanel : UserControl
             }
         }
         SetCloud(merged, false);
-        _suppressComboEvents = true; ColorModeCombo.SelectedIndex = 1; _suppressComboEvents = false;
-        PointCloudViewCtrl.ColorMode = PointColorMode.CloudColors;
+        // SetCloud 会因 merged 带颜色自动选择 CloudColors 与对应下拉项
         var sizes = new List<string>();
         int top = Math.Min(5, clusters.Count);
         for (int i = 0; i < top; i++) sizes.Add(clusters[i].Count.ToString("N0", CultureInfo.InvariantCulture));
@@ -979,11 +987,6 @@ public partial class Vision3DPanel : UserControl
             _depthFrame = frame;
             _colorFrame = color;
             ConvertDepthFrame(true);
-            if (_colorFrame != null)
-            {
-                _suppressComboEvents = true; ColorModeCombo.SelectedIndex = 1; _suppressComboEvents = false;
-                PointCloudViewCtrl.ColorMode = PointColorMode.CloudColors;
-            }
             int instanceCount = 0;
             var names = new List<string>();
             string instancesPath = Path.Combine(dir, "instances.json");
@@ -1114,7 +1117,6 @@ public partial class Vision3DPanel : UserControl
         }
         var selected = _lastClusters[ClusterSelectCombo.SelectedIndex];
         SetCloud(selected, false);
-        _suppressComboEvents = true; ColorModeCombo.SelectedIndex = 0; _suppressComboEvents = false;
         AppendInfo(IsChinese
             ? $"已选用第 {ClusterSelectCombo.SelectedIndex + 1} 个簇：{selected.Count:N0} 点"
             : $"Using cluster {ClusterSelectCombo.SelectedIndex + 1}: {selected.Count:N0} points");
@@ -1146,8 +1148,14 @@ public partial class Vision3DPanel : UserControl
     {
         if (!EnsureCloud()) return;
         float threshold = Math.Clamp(ParseFloat(PlaneThreshBox, 2f), 0.001f, 10000f);
-        int iterations = Math.Clamp(ParseInt(PlaneIterBox, 800), 10, 200000);
-        var fit = _lastPlaneFit ?? PlaneFitting.FitRansac(_cloud!, threshold, iterations, 3);
+        var fit = _lastPlaneFit;
+        if (fit == null || MathF.Abs(_lastPlaneThreshold - threshold) > 1e-6f)
+        {
+            int iterations = Math.Clamp(ParseInt(PlaneIterBox, 800), 10, 200000);
+            fit = PlaneFitting.FitRansac(_cloud!, threshold, iterations, 3);
+            _lastPlaneFit = fit;
+            _lastPlaneThreshold = threshold;
+        }
         var stats = PlaneFitting.DistanceStatistics(_cloud!, fit.Plane);
         var pose = PlaneFitting.CreatePlanePose(fit.Plane, _cloud!.GetCentroid(), out var origin);
         _lastPlaneFit = fit;
@@ -1174,8 +1182,13 @@ public partial class Vision3DPanel : UserControl
             SetCloud(result.FusedCloud, true);
             FillRoiFromBounds();
             var centroid = model.GetCentroid();
-            float errB = Vector3.Distance(Vector3.Transform(centroid, result.Poses[1]), Vector3.Transform(centroid, poseB));
-            float errC = Vector3.Distance(Vector3.Transform(centroid, result.Poses[2]), Vector3.Transform(centroid, poseC));
+            // Poses[i] 把第 i 个视角的点云变换回参考帧；验证真实视角位姿 → 配准变换后回到参考质心
+            float errB = Vector3.Distance(
+                Vector3.Transform(Vector3.Transform(centroid, poseB), result.Poses[1]),
+                Vector3.Transform(centroid, result.Poses[0]));
+            float errC = Vector3.Distance(
+                Vector3.Transform(Vector3.Transform(centroid, poseC), result.Poses[2]),
+                Vector3.Transform(centroid, result.Poses[0]));
             var fits = new List<string>();
             foreach (var p in result.PairResults) fits.Add($"{p.Fitness:P1}/{F(p.Rmse)}");
             AppendInfo(IsChinese

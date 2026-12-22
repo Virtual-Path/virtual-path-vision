@@ -175,9 +175,11 @@
                             <ComboBoxItem Content="Green" Style="{DynamicResource GlassComboBoxItem}" />
                             <ComboBoxItem Content="Blue" Style="{DynamicResource GlassComboBoxItem}" />
                             <ComboBoxItem Content="Yellow" Style="{DynamicResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Cyan" Style="{DynamicResource GlassComboBoxItem}" />
-                            <ComboBoxItem Content="Magenta" Style="{DynamicResource GlassComboBoxItem}" />
                             <ComboBoxItem Content="Orange" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Purple" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Cyan" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="White" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem Content="Black" Style="{DynamicResource GlassComboBoxItem}" />
                             <ComboBoxItem Content="Custom" Style="{DynamicResource GlassComboBoxItem}" />
                         </ComboBox>
                     </Grid>

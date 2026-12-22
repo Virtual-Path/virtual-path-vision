@@ -3081,10 +3081,10 @@ namespace VirtualPathVision
                     return tmResult;
 
                 case Components.ProcessingMode.ShapeDetection:
-                    // 同步主界面的 Canny 阈值到形状识别组件
+                    // 同步主界面的 Canny 阈值到形状识别组件；传入彩色帧以获得颜色感知边缘
                     _shapeDetectionComponent.CannyLow = _threshold1;
                     _shapeDetectionComponent.CannyHigh = _threshold2;
-                    Mat shapeResult = _shapeDetectionComponent.Detect(grayFrame, out count, out string shapeSummary);
+                    Mat shapeResult = _shapeDetectionComponent.Detect(originalFrame, out count, out string shapeSummary);
                     modeResult = shapeSummary;
                     return shapeResult;
 
@@ -3099,8 +3099,9 @@ namespace VirtualPathVision
                     return _enhancementComponent.Enhance(grayFrame);
 
                 default:
+                    // 传入原始帧（彩色时 Canny/Sobel/Laplacian/Contour 自动做颜色感知边缘）
                     return _imageProcessingComponent.Process(
-                        grayFrame, _currentMode, _threshold1, _threshold2, out count);
+                        originalFrame, _currentMode, _threshold1, _threshold2, out count);
             }
         }
 

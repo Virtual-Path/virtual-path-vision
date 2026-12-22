@@ -40,9 +40,11 @@ namespace VirtualPathVision.Components
         }
 
         /// <summary>
-        /// 按指定模式处理灰度图像。
+        /// 按指定模式处理图像（灰度或 BGR 彩色）。
+        /// 彩色输入下 Canny/Sobel/Laplacian/Contour 对各通道分别求响应后合并，
+        /// 避免等亮度颜色目标在灰度图上丢失边缘。
         /// </summary>
-        /// <param name="grayFrame">输入灰度图</param>
+        /// <param name="grayFrame">输入灰度或 BGR 图像</param>
         /// <param name="mode">处理模式</param>
         /// <param name="threshold1">Canny/二值化低阈值</param>
         /// <param name="threshold2">Canny/二值化高阈值</param>
@@ -59,50 +61,39 @@ namespace VirtualPathVision.Components
             using Mat blurred = new Mat();
             Cv2.GaussianBlur(grayFrame, blurred, new Size(_gaussianKernelSize, _gaussianKernelSize), 1.5);
 
+            if (mode == ProcessingMode.Binary)
+            {
+                using Mat? gray = blurred.Channels() == 1 ? null : new Mat();
+                Mat source = blurred;
+                if (gray != null)
+                {
+                    Cv2.CvtColor(blurred, gray, ColorConversionCodes.BGR2GRAY);
+                    source = gray;
+                }
+                return ProcessBinary(source, threshold1);
+            }
+
             return mode switch
             {
                 ProcessingMode.Canny => ProcessCanny(blurred, threshold1, threshold2),
                 ProcessingMode.Sobel => ProcessSobel(blurred),
                 ProcessingMode.Laplacian => ProcessLaplacian(blurred),
-                ProcessingMode.Binary => ProcessBinary(blurred, threshold1),
                 ProcessingMode.Contour => ProcessContour(blurred, threshold1, threshold2, out contourCount),
                 _ => ProcessCanny(blurred, threshold1, threshold2)
             };
         }
 
-        /// <summary>Canny 边缘检测</summary>
+        /// <summary>Canny 边缘检测（彩色输入按通道取并集）</summary>
         private static Mat ProcessCanny(Mat blurred, int t1, int t2)
-        {
-            Mat edges = new Mat();
-            Cv2.Canny(blurred, edges, t1, t2);
-            return edges;
-        }
+            => EdgeUtility.Canny(blurred, t1, t2);
 
-        /// <summary>Sobel 梯度幅值（sqrt(gx² + gy²)，方向无关）</summary>
+        /// <summary>Sobel 梯度幅值（sqrt(gx² + gy²)，方向无关；彩色输入取通道最大响应）</summary>
         private static Mat ProcessSobel(Mat blurred)
-        {
-            // gradX/gradY 仅为中间量，必须释放，否则每帧泄漏两个原生 Mat。
-            // 用 32F 计算真实梯度幅值：旧实现把 |gx|、|gy| 各自截断到 8 位再取平均，
-            // 既压暗轴向边缘，又让对角边缘与轴向边缘响应不一致。
-            using Mat gradX = new Mat();
-            using Mat gradY = new Mat();
-            Cv2.Sobel(blurred, gradX, MatType.CV_32F, 1, 0, 3);
-            Cv2.Sobel(blurred, gradY, MatType.CV_32F, 0, 1, 3);
-            using Mat magnitude = new Mat();
-            Cv2.Magnitude(gradX, gradY, magnitude);
-            Mat grad = new Mat();
-            Cv2.ConvertScaleAbs(magnitude, grad);
-            return grad;
-        }
+            => EdgeUtility.SobelMagnitude(blurred);
 
-        /// <summary>Laplacian 边缘检测</summary>
+        /// <summary>Laplacian 边缘检测（彩色输入取通道最大响应）</summary>
         private static Mat ProcessLaplacian(Mat blurred)
-        {
-            Mat lap = new Mat();
-            Cv2.Laplacian(blurred, lap, MatType.CV_16S, 3);
-            Cv2.ConvertScaleAbs(lap, lap);
-            return lap;
-        }
+            => EdgeUtility.LaplacianMagnitude(blurred);
 
         /// <summary>二值化（大津法或固定阈值）</summary>
         private static Mat ProcessBinary(Mat blurred, int threshold)
@@ -118,9 +109,8 @@ namespace VirtualPathVision.Components
         /// <summary>轮廓检测：返回边缘 + 在原图上绘制轮廓并计数</summary>
         private Mat ProcessContour(Mat blurred, int t1, int t2, out int count)
         {
-            // 先用 Canny 得到二值边缘
-            using Mat edges = new Mat();
-            Cv2.Canny(blurred, edges, t1, t2);
+            // 彩色场景用逐通道 Canny 并集，避免红/蓝等与背景亮度接近的形状丢边
+            using Mat edges = EdgeUtility.Canny(blurred, t1, t2);
 
             // 膨胀使边缘连续（kernel 为原生 Mat，必须释放）
             using Mat dilated = new Mat();

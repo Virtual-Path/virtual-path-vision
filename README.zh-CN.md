@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="动态演示：3D 视觉、表面缺陷检测与 PLC 配方/报警" width="880"/>
+  <img src="docs/images/demo.gif" alt="动态演示：经典视觉、表面检测、3D 视觉与闭环决策" width="880"/>
   <br/>
   <sub><b>3D 视觉</b> → <b>表面缺陷</b> → <b>PLC 配方与报警</b> · 12 秒演示 · 内置 3D 演示场景与 PLC 仿真器</sub>
 </p>
@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-419%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-427%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -73,7 +73,7 @@
 | **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus（可选 CPU 型号）与 Modbus RTU 适配器；同时支持 Modbus TCP（U16/U32/F32、字节序、批量点表）、OPC UA（用户名认证、安全策略/模式、批量读取、订阅）和 MES 上报。 |
 | **系统集成** | 本地回环 REST + OpenAPI 3 + SSE 结果流、通用 Webhook、无第三方依赖的 MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）及 JSONL 审计日志，均有无界面测试覆盖。 |
 | **多云服务** | 对象存储支持 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、GCS（S3 HMAC）、MinIO/自定义 S3 与 Azure Blob SAS；NG 告警推送支持钉钉、企业微信、飞书/Lark、Slack、Teams 与通用 Webhook；云视觉推理支持 KServe v2/Triton 与通用 JSON。带真实健康检查与无界面测试。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 419 项回归断言。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 427 项回归断言。 |
 
 ### 完整功能列表
 
@@ -84,7 +84,7 @@
 - **QR / 条码** – 实时解码二维码与一维条码（EAN/UPC/Code128/Code39），画面直接显示识别结果
 - **颜色检测** – 基于 HSV 的 9 种预设颜色检测与目标计数，支持点击画面直接取色
 - **模板匹配** – 加载模板图像，在实时画面中定位并显示匹配分数
-- **形状识别** – 自动分类圆形、矩形、三角形、五边形、多边形，并输出分类统计
+- **形状识别** – 颜色感知 Canny 边缘 + 闭合边缘环内孔洞轮廓 + 凸包多边形逼近/圆形度分类 + 内部边缘密度过滤，自动分类圆形、矩形、三角形、五边形、多边形并忽略文字标签、二维码与装饰线
 - **特征点匹配** – ORB 特征点 + RANSAC 单应矩阵，抗旋转、缩放变化
 - **图像增强** – CLAHE 直方图均衡 + 非锐化掩模，改善低对比度画面
 - **视频录像** – 优先 MP4/H.264（`avc1`），回退 `mp4v`/MJPG，仍不可用时自动回退 AVI/MJPG；帧率取实时信号源
@@ -377,8 +377,8 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene
   <img src="docs/images/12_engine_virtual_camera.png" alt="3D 引擎当虚拟相机" width="820"/>
   <br/>
   <sub>VirtualPath-Core 的 <code>inspection-line</code> 场景实时推流进本应用：传送带、多类工件、
-  检测龙门架、控制柜与机械臂。状态栏显示
-  <code>Connected · 12.9 FPS · 37 ms · 25.0 FPS · 1280x720</code>；左下角的坐标轴是引擎自己画的
+  检测龙门架、控制柜与机械臂。状态栏显示 <code>Connected</code> 与源地址
+  <code>http://127.0.0.1:8080/cam1</code>；左下角的坐标轴是引擎自己画的
   叠加层 —— 正是它表明画面是渲染出来的三维场景，而不是真实镜头。</sub>
 </p>
 
@@ -388,7 +388,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene
 
 - 支持任意信号源，包括 3D 引擎的 `/cam1` MJPEG 流。
 - 复用产线卡的 ROI，只检查工位区域，避免把墙面、传送带背景当成工件。
-- 灵敏度 0.20–0.95（默认 0.60）。结果卡显示 `NG Scratch score=0.56 findings=1 focus=118 8.8 ms`。
+- 灵敏度 0.20–0.95（默认 0.60）。结果卡显示 `NG Scratch score=0.53 findings=1 focus=39 7.8 ms`。
 - 产线计数使用固定跟踪签名 `"surface"`，结论通过显式 `PieceVerdict` 传入；连续 3 帧一致才计数，因此 OK→NG 翻转不会重复计为新工件。
 - **保存 NG 证据**只在工件跃迁到 NG 时写一张标注图，不是每帧都写。默认目录 `%LOCALAPPDATA%\VirtualPathVision\surface-evidence`，可用 `VPV_EVIDENCE_DIR` 覆盖。
 - 未找到工件或失焦的帧只显示提示，既不计合格也不计不合格。
@@ -396,7 +396,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene
 <p align="center">
   <img src="docs/images/14_surface_camera.png" alt="实时 MJPEG 流上的表面检测" width="820"/>
   <br/>
-  <sub>实测 <code>127.0.0.1:8099/video</code>：左为原始帧，右为检测叠加（<code>NG Scratch score=0.56</code>）。
+  <sub>实测 <code>127.0.0.1:8098/video</code>：左为原始帧，右为检测叠加（<code>NG Scratch score=0.53</code>）。
   同一套配置可直接填引擎的 <code>/cam1</code>；这里用本地 MJPEG 测试源是为了不启动引擎也能复现。</sub>
 </p>
 
@@ -408,7 +408,7 @@ dotnet run --project VirtualPathCore.CameraBridge -- --serve --port 8080 --scene
 </table>
 
 > **故意保留的失败案例：** 数据集样本 `0401`（真值为 *scratch*）被分成两个碎片并判成
-> **Spot**，score 0.38。这正是技术报告 §8.3 记录的类别混淆，现在同样出现在操作员界面上，
+> **Spot**，score 0.33。这正是技术报告 §8.3 记录的类别混淆，现在同样出现在操作员界面上，
 > 没有被 API 层藏起来。
 
 ---
@@ -515,7 +515,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI 回退录制
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   └── face_detection_yunet_2023mar.onnx
-├── VirtualPathVision.Tests/         # 无界面回归测试（419 项断言，含 27 项 PLC 协议检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（427 项断言，含 27 项 PLC 协议检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   ├── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
@@ -543,12 +543,12 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 |------|------|
 | `VideoCaptureComponent` | `LocalCamera`（可选设备序号）/ `NetworkStream`（完整 rtsp/http URL 或协议+主机+端口+路径）/ `FileReplay`（视频文件或排序图片目录）三种信号源；网络流自动降级尝试 API（ANY → DSHOW → MSMF）；录像回放支持节流与循环。原生句柄的释放被推迟到采集循环真正退出之后 |
 | `ImageDisplayComponent` | 批量 `Dispatcher.Invoke` 双图更新 |
-| `ImageProcessingComponent` | 5 种经典模式：Canny、Sobel、Laplacian、二值化、轮廓检测 |
+| `ImageProcessingComponent` | 5 种经典模式：Canny、Sobel、Laplacian、二值化、轮廓检测；彩色输入按通道合并边缘/梯度，等亮度的红/蓝目标仍保留边界 |
 | `FaceDetectionComponent` | OpenCV 5 `FaceDetectorYN`（YuNet ONNX）——检测框 + 5 个关键点 + 置信度；模型缺失时优雅降级为"不可用" |
 | `BarcodeDetectionComponent` | ZXing.Net 解码 QR/DataMatrix/EAN/UPC/Code128/Code39，帧节流 + 结果缓存（单调时钟计时） |
 | `ColorDetectionComponent` | HSV `InRange` 掩码 + 形态学 + 轮廓，9 种预设色 + 点击取色（支持跨色环接缝）。可选输出每个目标的中心与包围盒——产线编排层需要位置来区分"同一件的连续帧"与"新的一件" |
 | `TemplateMatchComponent` | `MatchTemplate`（CCoeffNormed）+ 阈值过滤 + 分数叠加，模板读写加锁 |
-| `ShapeDetectionComponent` | Canny + 多边形逼近 + 圆形度分析，分类圆形/矩形/三角形/五边形/多边形；共用主界面的 Canny 阈值滑块 |
+| `ShapeDetectionComponent` | 颜色感知 Canny + 闭合边缘环内的孔洞轮廓 + 凸包多边形逼近/圆形度/圆度；过滤文字小面积、细长装饰线与内部高密度边缘的二维码/条码区域；共用主界面的 Canny 阈值滑块 |
 | `FeatureMatchComponent` | ORB 特征点 + BFMatcher 比率测试 + RANSAC 单应矩阵，绘制透视定位框 |
 | `EnhancementComponent` | CLAHE 直方图均衡 + 非锐化掩模 |
 | `RecordingComponent` | `VideoWriter` 录制：`.mp4` 依次尝试 `avc1` → `mp4v` → `MJPG`，容器/编码不可用时回退 AVI/MJPG |

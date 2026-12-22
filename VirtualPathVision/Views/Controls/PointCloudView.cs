@@ -235,6 +235,7 @@ public sealed class PointCloudView : FrameworkElement
         if (!_viewValid) RecomputeView();
         float scale = Math.Min(w, h) * 0.42f * _zoom / Math.Max(_radius, 1e-4f);
         double bestDistSq = 10.0 * 10.0;
+        float bestDepth = float.PositiveInfinity;
         bool found = false;
         Vector3 bestPoint = default;
         void Check(PointCloud3D? cloud)
@@ -242,10 +243,18 @@ public sealed class PointCloudView : FrameworkElement
             if (cloud == null) return;
             for (int i = 0; i < cloud.Count; i++)
             {
-                Project(cloud.Points[i], w, h, scale, out int sx, out int sy, out _);
+                Project(cloud.Points[i], w, h, scale, out int sx, out int sy, out float depth);
                 double dx = sx - screen.X, dy = sy - screen.Y;
                 double d2 = dx * dx + dy * dy;
-                if (d2 <= bestDistSq) { bestDistSq = d2; bestPoint = cloud.Points[i]; found = true; }
+                if (d2 > bestDistSq) continue;
+                // 同一屏幕像素上多个点重叠时，优先拾取离相机更近的点
+                if (d2 < bestDistSq - 0.01 || depth < bestDepth)
+                {
+                    bestDistSq = d2;
+                    bestDepth = depth;
+                    bestPoint = cloud.Points[i];
+                    found = true;
+                }
             }
         }
         Check(_cloud);
@@ -354,8 +363,10 @@ public sealed class PointCloudView : FrameworkElement
                 int b = (int)Math.Clamp(c.Z * 255f, 0, 255);
                 color = unchecked((int)0xFF000000) | (r << 16) | (g << 8) | b;
             }
-            else if (_colorMode == PointColorMode.Height)
+            else if (_colorMode == PointColorMode.Height
+                || (_colorMode == PointColorMode.CloudColors && !hasColors))
             {
+                // 未携带颜色的点云选择"点云颜色"时回退到高度着色，避免固定颜色 0 导致整片点不可见
                 float t = zRange > 1e-5f ? (cloud.Points[i].Z - _minZ) / zRange : 0.5f;
                 color = HeightColor(Math.Clamp(t, 0f, 1f));
             }

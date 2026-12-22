@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Animated demo: 3D Vision, Surface Defect inspection and PLC Recipe &amp; Alarm" width="880"/>
+  <img src="docs/images/demo.gif" alt="Animated walkthrough: classic vision, surface inspection, 3D vision and closed-loop decision" width="880"/>
   <br/>
   <sub><b>3D Vision</b> → <b>Surface Defect</b> → <b>PLC Recipe &amp; Alarm</b> · 12-second tour · built-in 3D demo scene &amp; PLC simulator</sub>
 </p>
@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-419%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-427%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -73,7 +73,7 @@
 | **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus (selectable CPU type) and Modbus RTU adapters, plus Modbus TCP (U16/U32/F32, byte orders, batch), OPC UA (user auth, security policy/mode, batch reads, subscriptions) and MES reporting. |
 | **System integration** | Loopback REST + OpenAPI 3 + SSE result stream, generic webhook, dependency-free MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA) and JSONL audit trail — verified by headless tests against local fake endpoints. |
 | **Multi-cloud** | Object storage for AWS S3, Alibaba OSS, Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, GCS (S3 HMAC), MinIO / custom S3 and Azure Blob SAS; NG alert push to DingTalk, WeCom, Feishu/Lark, Slack, Teams or generic webhooks; cloud vision inference via KServe v2/Triton or generic JSON. Real HTTP checks with health validation and headless tests. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 419 regression assertions. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 427 regression assertions. |
 
 ### Full feature list
 
@@ -84,7 +84,7 @@
 - **QR / Barcode** – Real-time decoding of QR codes and 1D barcodes (EAN/UPC/Code128/Code39) with on-screen result display
 - **Color Detection** – HSV-based detection with 9 preset colors, object counting, and click-to-pick sampling directly from the live image
 - **Template Matching** – Locate a template image in the live feed with a match score
-- **Shape Detection** – Classify objects into circles, rectangles, triangles, pentagons and polygons with per-type statistics
+- **Shape Detection** – Color-aware Canny edges, closed-region hole contours, convex-hull/circularity classification and interior-texture filtering; classifies circles, rectangles, triangles, pentagons and polygons while ignoring labels, QR codes and decorative lines
 - **Feature Matching** – ORB keypoint matching with RANSAC homography, robust to rotation and scale changes
 - **Enhancement** – CLAHE histogram equalization and unsharp masking for low-contrast scenes
 - **Video Recording** – MP4/H.264 (`avc1`) preferred with `mp4v`/MJPG fallback and automatic AVI/MJPG fallback; frame rate follows the live source
@@ -411,8 +411,8 @@ The engine logs `[serve] client connected: <addr>` and `[serve] streaming... fra
   <img src="docs/images/12_engine_virtual_camera.png" alt="3D engine as a virtual camera" width="820"/>
   <br/>
   <sub>VirtualPath-Core's <code>inspection-line</code> scene streaming into this app: conveyor, mixed
-  workpieces, inspection gantry, control cabinet and robot arm. The status bar reads
-  <code>Connected · 12.9 FPS · 37 ms · 25.0 FPS · 1280x720</code>; the axis gizmo bottom-left is the
+  workpieces, inspection gantry, control cabinet and robot arm. The status bar shows
+  <code>Connected</code> on <code>http://127.0.0.1:8080/cam1</code>; the axis gizmo bottom-left is the
   engine's own overlay, which is what tells you this is a rendered 3D scene rather than a real lens.</sub>
 </p>
 
@@ -422,7 +422,7 @@ The surface detector is not a side demo: it ships as the 12th processing mode, *
 
 - Accepts any source, including the 3D engine's `/cam1` MJPEG stream.
 - Reuses the production-line card's ROI, so inspection runs on the fixture area rather than walls or conveyor background.
-- Sensitivity 0.20–0.95 (default 0.60). The result card reports `NG Scratch score=0.56 findings=1 focus=118 8.8 ms`.
+- Sensitivity 0.20–0.95 (default 0.60). The result card reports `NG Scratch score=0.53 findings=1 focus=39 7.8 ms`.
 - The line counter receives a fixed `"surface"` tracking signature plus an explicit part verdict; a 3-frame stability filter gates the count, so an OK→NG flip is not counted as a new part.
 - **Save NG evidence** writes an annotated PNG only when a part transitions to NG (not on every frame). Default `%LOCALAPPDATA%\VirtualPathVision\surface-evidence`; override with `VPV_EVIDENCE_DIR`.
 - Frames with no part or low focus are displayed but never counted as pass or fail.
@@ -430,8 +430,8 @@ The surface detector is not a side demo: it ships as the 12th processing mode, *
 <p align="center">
   <img src="docs/images/14_surface_camera.png" alt="Surface inspection over a live MJPEG stream" width="820"/>
   <br/>
-  <sub>Live <code>127.0.0.1:8099/video</code> run: raw frame on the left, detector overlay on the right
-  (<code>NG Scratch score=0.56</code>). The same source configuration works with the engine's <code>/cam1</code>;
+  <sub>Live <code>127.0.0.1:8098/video</code> run: raw frame on the left, detector overlay on the right
+  (<code>NG Scratch score=0.53</code>). The same source configuration works with the engine's <code>/cam1</code>;
   the local MJPEG harness is used here so the result is reproducible without the engine running.</sub>
 </p>
 
@@ -443,7 +443,7 @@ The surface detector is not a side demo: it ships as the 12th processing mode, *
 </table>
 
 > **Failure case kept on purpose:** dataset sample `0401` (ground truth *scratch*) is classified as
-> **Spot**, score 0.38, with the scratch split into two fragments. It is the same class confusion the
+> **Spot**, score 0.33, with the scratch split into fragments. It is the same class confusion the
 > benchmark reports in §8.3, now visible in the operator UI rather than hidden by the API.
 
 ---
@@ -556,7 +556,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI fallback recording
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   └── face_detection_yunet_2023mar.onnx
-├── VirtualPathVision.Tests/         # Headless regression tests (419 assertions, including 27 PLC checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (427 assertions, including 27 PLC checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   ├── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
@@ -584,12 +584,12 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 |-----------|----------------|
 | `VideoCaptureComponent` | Three sources: `LocalCamera` (selectable index) / `NetworkStream` (full rtsp/http URL or scheme+host+port+path) / `FileReplay` (video file or sorted image-sequence folder); streams auto-fallback across APIs (ANY → DSHOW → MSMF); replay supports pacing and looping. Native handles are released only *after* the capture loop has actually exited |
 | `ImageDisplayComponent` | Batched `Dispatcher.Invoke` for dual-image update |
-| `ImageProcessingComponent` | 5 classic modes: Canny, Sobel, Laplacian, Binary Threshold, Contour Detection |
+| `ImageProcessingComponent` | 5 classic modes: Canny, Sobel, Laplacian, Binary Threshold, Contour Detection; color inputs use per-channel edges/gradients so red/blue isoluminant shapes keep their borders |
 | `FaceDetectionComponent` | OpenCV 5 `FaceDetectorYN` (YuNet ONNX) — bounding box + 5 landmarks + confidence; degrades gracefully to "unavailable" if the model is missing |
 | `BarcodeDetectionComponent` | ZXing.Net decoding of QR/DataMatrix/EAN/UPC/Code128/Code39, frame-throttled with result caching |
 | `ColorDetectionComponent` | HSV `InRange` masks + morphology + contours for 9 preset colors, plus click-to-pick custom sampling. Can optionally emit each target's centre and bounding box — the orchestration layer needs positions to tell "another frame of the same part" from "a new part" |
 | `TemplateMatchComponent` | `MatchTemplate` (CCoeffNormed) with threshold gating and score overlay |
-| `ShapeDetectionComponent` | Canny + contour polygon approximation + circularity analysis, classifies circles/rects/triangles/pentagons/polygons; shares the Canny threshold sliders |
+| `ShapeDetectionComponent` | Color-aware Canny + hole contours inside closed edge loops + convex-hull approximation/circularity/roundness; filters small text, elongated lines and high-interior-density QR/barcode regions; shares the Canny threshold sliders |
 | `FeatureMatchComponent` | ORB keypoints + BFMatcher ratio test + RANSAC homography, draws perspective detection box |
 | `EnhancementComponent` | CLAHE histogram equalization + unsharp masking |
 | `SurfaceInspection` (desktop) | Runs the shared `DefectDetector` inside `MainWindow` on the ROI snapshot; fixed track signature + explicit verdict feed the line counter; NG evidence is written once per OK→NG transition |

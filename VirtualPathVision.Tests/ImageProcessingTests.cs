@@ -26,6 +26,7 @@ namespace VirtualPathVision.Tests
             BarcodeDetection_DecodesSmallAndRotatedCodes();
             FaceDetection_RespectsMinFaceSize();
             ImageProcessing_SobelMagnitudeIsOrientationIndependent();
+            ImageProcessing_ColorAwareEdgesSeeLowContrastShapes();
 
             Console.WriteLine(_failures == 0
                 ? "=== image processing tests: all passed ==="
@@ -93,6 +94,18 @@ namespace VirtualPathVision.Tests
                     (int)(240 + 80 * Math.Sin(i * Math.PI / 4 + Math.PI / 8)))).ToArray();
                 Cv2.FillConvexPoly(g, pts, Scalar.All(255));
             }, polygon);
+
+            // 彩色场景回归：形状带颜色、背景含装饰线与文字/二维码；颜色感知边缘 + 孔洞轮廓 + 内部密度过滤
+            using var scene = Cv2.ImRead(RepoFile("TestImages", "test_scene.png"));
+            if (!scene.Empty())
+            {
+                using var result = component.Detect(scene, out int count, out string summary);
+                Check("彩色场景只识别 8 个几何目标", count == 8, $"count={count} summary={summary}");
+                Check("彩色场景圆形 x2", summary.Contains($"{circle}x2"), summary);
+                Check("彩色场景矩形 x2", summary.Contains($"{rect}x2"), summary);
+                Check("彩色场景三角形 x1", summary.Contains($"{triangle}x1"), summary);
+                Check("彩色场景多边形 x3（椭圆/六边形/星形）", summary.Contains($"{polygon}x3"), summary);
+            }
         }
 
         private static void ColorDetection_CoversHueRangeAndCustomWrap()
@@ -317,6 +330,34 @@ namespace VirtualPathVision.Tests
             Check("Sobel 对角与轴向响应差 ≤ 25%",
                 vMax > 0 && Math.Abs(vMax - dMax) <= 0.25 * vMax,
                 $"vertical={vMax:F0} diagonal={dMax:F0}");
+        }
+
+        private static void ImageProcessing_ColorAwareEdgesSeeLowContrastShapes()
+        {
+            // 灰底 76 与纯红 (BGR 0,0,255) 的灰度值都约等于 76：灰度 Canny/Sobel 看不到红块边界，
+            // 颜色感知路径必须在 R 通道 Detect 出边缘。
+            using var scene = new Mat(240, 320, MatType.CV_8UC3, new Scalar(76, 76, 76));
+            Cv2.Circle(scene, new Point(160, 120), 60, new Scalar(0, 0, 255), -1);
+            Cv2.Rectangle(scene, new Rect(40, 50, 50, 50), new Scalar(0, 0, 255), -1);
+            using var gray = new Mat();
+            Cv2.CvtColor(scene, gray, ColorConversionCodes.BGR2GRAY);
+            var processor = new ImageProcessingComponent();
+
+            using var colorEdges = processor.Process(scene, ProcessingMode.Canny, 100, 200, out _);
+            using var grayEdges = processor.Process(gray, ProcessingMode.Canny, 100, 200, out _);
+            int colorCount = Cv2.CountNonZero(colorEdges);
+            int grayCount = Cv2.CountNonZero(grayEdges);
+            Check("彩色感知 Canny 检出等亮度红色目标边缘",
+                colorCount > 200 && colorCount > grayCount * 4,
+                $"color={colorCount} gray={grayCount}");
+
+            using var colorSobel = processor.Process(scene, ProcessingMode.Sobel, 0, 0, out _);
+            using var graySobel = processor.Process(gray, ProcessingMode.Sobel, 0, 0, out _);
+            double colorMean = Cv2.Mean(colorSobel).Val0;
+            double grayMean = Cv2.Mean(graySobel).Val0;
+            Check("彩色感知 Sobel 保留等亮度红色目标边界",
+                colorMean > 0.5 && colorMean > grayMean * 4 + 0.5,
+                $"color={colorMean:F2} gray={grayMean:F2}");
         }
 
         // ── 测试辅助 ─────────────────────────────────────────────────────

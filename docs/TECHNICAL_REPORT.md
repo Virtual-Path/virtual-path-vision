@@ -15,7 +15,7 @@ VirtualPath Vision is a working industrial vision console (WPF + OpenCvSharp 5).
 - **An agentic inspection loop** where the visual result changes the next action: re-acquire, re-inspect with different parameters, quarantine for human review, reject, or pass — every step is written to a JSONL trace.
 - **A reproducible benchmark**: 800 synthetic parts with exact labels and bounding boxes, 120.7 MB, generated from a fixed seed.
 - **An AWS path** (S3 + Lambda + CloudWatch + SNS) that stores evidence and aggregates batch metrics.
-- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (419 assertions total, no cloud credentials or hardware required).
+- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (427 assertions total, no cloud credentials or hardware required).
 
 Headline results on the 800-part benchmark (sensitivity 0.60, single thread):
 
@@ -125,7 +125,7 @@ These are first-class outputs, not logging decoration: the agent uses focus to d
 
 ![Surface inspection over a live MJPEG stream](images/14_surface_camera.png)
 
-*Desktop path during the end-to-end run: raw MJPEG frame on the left, detector overlay on the right (`NG Scratch score=0.56`). Source configuration in the header is the same one used for the engine's `/cam1`; the local harness runs on port 8099 for repeatability.*
+*Surface inspection in the operator console: raw local MJPEG test frame on the left, detector overlay on the right (`NG Scratch score=0.53`). The same network-stream source configuration works with the engine's `/cam1`; the local harness makes the run reproducible without the engine running.*
 
 ---
 
@@ -283,7 +283,7 @@ The desktop path was exercised end to end with dataset images over an MJPEG stre
 - **P0400 (truth scratch)**: the recorded earlier MJPEG run showed `NG Scratch score=0.56 findings=1`, 8.8 ms, and an annotated evidence PNG was written. At the current calibration the PNG scores 0.44; the agent's residual policy now routes this part to Quarantine (`residual_after_reinspection`) instead of clearing it (§8.2), while the desktop single-pass verdict at 0.60 still rejects it.
 - **P0401 (truth scratch)**: the recorded MJPEG run showed `NG Spot score=0.38 findings=2`; the current PNG evaluation gives `NG Spot score=0.33 findings=3`. Thresholding split the scratch into fragments; both have aspect < 3, so the classifier chose *spot*. The part is still rejected, but the reported class is wrong. This is the same mechanism as §8.3, reproduced in the operator UI and kept as evidence rather than retouched.
 
-The MJPEG run re-encodes the source, so scores and focus differ from the PNG evaluation (P0401: 0.38 vs 0.33; the Laplacian focus score also drops after JPEG re-encoding); the verdict and class do not. The full-size evidence image is `docs/images/15_surface_evidence.png`.
+The MJPEG run re-encodes the source, so scores and focus differ from the PNG evaluation (P0401: 0.38 vs 0.33; the Laplacian focus score also drops after JPEG re-encoding); the verdict and class do not. An example of the NG evidence written to disk is `docs/images/15_surface_evidence.png` (synthetic scratch demo sample).
 
 ---
 
@@ -387,7 +387,7 @@ OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE 
 # 1) Build
 dotnet build VirtualPathVision.sln
 
-# 2) Tests (419 headless assertions across production-line, inspection, image-processing, PLC, 3D, integration, interop and cloud suites; no cloud credentials/hardware required)
+# 2) Tests (427 headless assertions across production-line, inspection, image-processing, PLC, 3D, integration, interop and cloud suites; no cloud credentials/hardware required)
 dotnet run --project VirtualPathVision.Tests
 
 # 3) Dataset → evaluation → agent loop → dry-run AWS

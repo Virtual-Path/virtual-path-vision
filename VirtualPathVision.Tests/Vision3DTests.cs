@@ -364,8 +364,10 @@ internal static class Vision3DTests
         }, initial);
         Check("point-to-plane ICP converges", icp.Fitness > 0.95f, $"fitness={icp.Fitness:F3} rmse={icp.Rmse:F3}");
 
-        var cloudB = model.Transform(Rigid3D.FromEulerDegrees(5f, 35f, -5f, new Vector3(-12f, 8f, 6f)));
-        var cloudC = model.Transform(Rigid3D.FromEulerDegrees(-8f, -30f, 12f, new Vector3(10f, -14f, -8f)));
+        var poseBDemo = Rigid3D.FromEulerDegrees(5f, 35f, -5f, new Vector3(-12f, 8f, 6f));
+        var poseCDemo = Rigid3D.FromEulerDegrees(-8f, -30f, 12f, new Vector3(10f, -14f, -8f));
+        var cloudB = model.Transform(poseBDemo);
+        var cloudC = model.Transform(poseCDemo);
         var multi = PointCloudRegistration.RegisterMultiView(new[] { model, cloudB, cloudC }, new IcpOptions
         {
             MaxIterations = 60,
@@ -376,6 +378,15 @@ internal static class Vision3DTests
         Check("multi-view pairs align well", multi.PairResults.Count == 2
             && multi.PairResults[0].Fitness > 0.9f && multi.PairResults[1].Fitness > 0.9f,
             $"fit={(multi.PairResults.Count > 1 ? multi.PairResults[0].Fitness : 0f):F3},{(multi.PairResults.Count > 1 ? multi.PairResults[1].Fitness : 0f):F3}");
+        var demoCentroid = model.GetCentroid();
+        float errB = Vector3.Distance(
+            Vector3.Transform(Vector3.Transform(demoCentroid, poseBDemo), multi.Poses[1]),
+            Vector3.Transform(demoCentroid, multi.Poses[0]));
+        float errC = Vector3.Distance(
+            Vector3.Transform(Vector3.Transform(demoCentroid, poseCDemo), multi.Poses[2]),
+            Vector3.Transform(demoCentroid, multi.Poses[0]));
+        Check("multi-view poses map each view into the reference frame",
+            errB < 1f && errC < 1f, $"errB={errB:F2} errC={errC:F2}");
     }
 
     private static void MeshProcessingAndIo_Work()
