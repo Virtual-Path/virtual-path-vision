@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
@@ -30,6 +31,7 @@ public sealed class CameraBridgeClient : IDisposable, IAsyncDisposable
     private readonly CameraBridgeOptions _options;
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;
+    private readonly CameraBridgeHttpTransport? _rawTransport;
     private readonly CancellationTokenSource _lifetimeCts = new();
     private readonly object _statusGate = new();
     private CameraBridgeStatus _status = CameraBridgeStatus.Initial;
@@ -68,6 +70,14 @@ public sealed class CameraBridgeClient : IDisposable, IAsyncDisposable
             _http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
             _ownsHttp = true;
         }
+
+        // One-shot GETs on plain http use the raw transport: it tolerates Core's hand-rolled
+        // MjpegServer, which closes the socket with the request headers still unread (a TCP RST on
+        // Windows that truncates HttpClient responses). Injected HttpClients and https keep using
+        // HttpClient. The MJPEG stream always uses HttpClient.
+        _rawTransport = _ownsHttp && new Uri(BaseUrl).Scheme == Uri.UriSchemeHttp
+            ? new CameraBridgeHttpTransport()
+            : null;
     }
 
     /// <summary>Convenience constructor for a bridge base URL with default options.</summary>
@@ -348,11 +358,49 @@ public sealed class CameraBridgeClient : IDisposable, IAsyncDisposable
         ThrowIfDisposed();
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetimeCts.Token);
         timeoutCts.CancelAfter(_options.RequestTimeout);
+
+        if (_rawTransport != null && _rawTransport.PrefersRequestLineOnly)
+            return await GetBytesRawAsync(url, operation, timeoutCts.Token, ct).ConfigureAwait(false);
+
+        try
+        {
+            return await GetBytesHttpAsync(url, operation, timeoutCts.Token, ct).ConfigureAwait(false);
+        }
+        catch (CameraBridgeException ex) when (_rawTransport != null && IsTruncatedHttpResponse(ex))
+        {
+            // Virtual-Path-Core's hand-rolled MjpegServer reads only the first request line and sends
+            // the response while the rest of the HTTP request headers are still unread; closing the
+            // socket then emits a TCP RST on Windows that truncates HttpClient responses. Retry the
+            // same GET with bare request-line framing and remember the preference for later calls.
+            // Standard HTTP servers never hit this path: their HttpClient responses are complete.
+            try
+            {
+                byte[] body = await GetBytesRawAsync(url, operation, timeoutCts.Token, ct).ConfigureAwait(false);
+                _rawTransport!.PrefersRequestLineOnly = true;
+                return body;
+            }
+            catch (CameraBridgeException)
+            {
+                throw ex; // keep the original HttpClient failure; the retry loop decides what happens next
+            }
+        }
+    }
+
+    /// <summary>
+    /// True when an HttpClient GET failed after the response started (reset / truncated body) rather
+    /// than while connecting — the signature of an early socket close with unread request headers.
+    /// </summary>
+    private static bool IsTruncatedHttpResponse(CameraBridgeException error)
+        => error.IsTransient && error.InnerException is HttpRequestException requestError &&
+           requestError.HttpRequestError != HttpRequestError.ConnectionError;
+
+    private async Task<byte[]> GetBytesHttpAsync(string url, string operation, CancellationToken linkedToken, CancellationToken ct)
+    {
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             using HttpResponseMessage response = await _http
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token).ConfigureAwait(false);
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linkedToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -362,7 +410,7 @@ public sealed class CameraBridgeClient : IDisposable, IAsyncDisposable
                     IsTransientStatus(status), status);
             }
 
-            return await response.Content.ReadAsByteArrayAsync(timeoutCts.Token).ConfigureAwait(false);
+            return await response.Content.ReadAsByteArrayAsync(linkedToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -386,6 +434,45 @@ public sealed class CameraBridgeClient : IDisposable, IAsyncDisposable
             throw new CameraBridgeException($"GET {operation} failed: {ex.Message}", true, ex.StatusCode, ex);
         }
         catch (IOException ex)
+        {
+            throw new CameraBridgeException($"GET {operation} failed: {ex.Message}", true, null, ex);
+        }
+    }
+
+    private async Task<byte[]> GetBytesRawAsync(string url, string operation, CancellationToken linkedToken, CancellationToken ct)
+    {
+        try
+        {
+            Uri target = new(url, UriKind.Absolute);
+            RawHttpResponse response = await _rawTransport!
+                .GetAsync(target.Host, target.Port, target.PathAndQuery, target.Authority, linkedToken)
+                .ConfigureAwait(false);
+            if (response.StatusCode < 200 || response.StatusCode >= 300)
+            {
+                HttpStatusCode status = (HttpStatusCode)response.StatusCode;
+                throw new CameraBridgeException(
+                    $"GET {url} returned HTTP {response.StatusCode} {status}.", IsTransientStatus(status), status);
+            }
+            return response.Body;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+        {
+            throw new OperationCanceledException("CameraBridgeClient was disposed.", ct);
+        }
+        catch (OperationCanceledException ex)
+        {
+            throw new CameraBridgeException(
+                $"GET {operation} timed out after {_options.RequestTimeout.TotalMilliseconds:F0} ms.", true, null, ex);
+        }
+        catch (CameraBridgeException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is IOException or SocketException)
         {
             throw new CameraBridgeException($"GET {operation} failed: {ex.Message}", true, null, ex);
         }

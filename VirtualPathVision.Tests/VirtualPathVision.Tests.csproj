@@ -29,6 +29,8 @@
     <Compile Include="FeasibilityTests.cs" />
     <Compile Include="PlcResultBindingTests.cs" />
     <Compile Include="MultiCameraTests.cs" />
+    <Compile Include="LiveCameraBridgeTests.cs" />
+    <Compile Include="UiControllersTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

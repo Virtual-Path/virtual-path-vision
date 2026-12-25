@@ -164,7 +164,10 @@ report semantics, PLC result binding and the multi-camera registry are documente
 [`FEASIBILITY.md`](FEASIBILITY.md). `POST` requests are bounded to 1 MB and the request body is
 consumed before auth/route checks so `401`/`405`/`413` responses reach the client cleanly.
 Feasibility evidence and `feasibility-report.json` files are written under
-`Integration.Feasibility.ArtifactsRoot` (default `artifacts/feasibility`).
+`Integration.Feasibility.ArtifactsRoot` (default `artifacts/feasibility`). The WPF **Feasibility**
+page shares the same `FeasibilityRunService` (`IntegrationHub.Feasibility`), so runs started from
+the UI also show up in `GET /api/v1/feasibility`; if the loopback API is disabled the page uses
+an equivalent standalone service built from the same configuration.
 
 SSE details:
 

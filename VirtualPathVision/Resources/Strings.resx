@@ -835,4 +835,361 @@
   <data name="SettingsAboutStack" xml:space="preserve">
     <value>WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA</value>
   </data>
+  <data name="NavFeasibility" xml:space="preserve">
+    <value>可行性</value>
+  </data>
+  <data name="NavMultiCamera" xml:space="preserve">
+    <value>多相机</value>
+  </data>
+  <data name="FeasTitle" xml:space="preserve">
+    <value>质量可行性</value>
+  </data>
+  <data name="FeasSubtitle" xml:space="preserve">
+    <value>样本 → 缺陷检测 → 检出率、误报率与最小可检缺陷尺寸 → FeasibilityReport v1</value>
+  </data>
+  <data name="FeasRequestTitle" xml:space="preserve">
+    <value>验证请求</value>
+  </data>
+  <data name="FeasSourceLabel" xml:space="preserve">
+    <value>样本来源</value>
+  </data>
+  <data name="FeasSourceSynthetic" xml:space="preserve">
+    <value>合成样本（内置生成器）</value>
+  </data>
+  <data name="FeasSourceCameraBridge" xml:space="preserve">
+    <value>CameraBridge 实时相机</value>
+  </data>
+  <data name="FeasSourceDataset" xml:space="preserve">
+    <value>数据集目录（labels.jsonl）</value>
+  </data>
+  <data name="FeasCameraUrlLabel" xml:space="preserve">
+    <value>CameraBridge URL</value>
+  </data>
+  <data name="FeasLiveLabelsLabel" xml:space="preserve">
+    <value>实时帧标签（逗号分隔，可留空）</value>
+  </data>
+  <data name="FeasLiveLabelsHint" xml:space="preserve">
+    <value>例如 good, good, scratch。未标注的帧只作证据保存，不计入指标。</value>
+  </data>
+  <data name="FeasDatasetDirLabel" xml:space="preserve">
+    <value>数据集目录</value>
+  </data>
+  <data name="FeasBrowse" xml:space="preserve">
+    <value>浏览…</value>
+  </data>
+  <data name="FeasProfileLabel" xml:space="preserve">
+    <value>算法配置（留空使用默认）</value>
+  </data>
+  <data name="FeasDefectTypesLabel" xml:space="preserve">
+    <value>缺陷类型（逗号分隔）</value>
+  </data>
+  <data name="FeasMinSizeLabel" xml:space="preserve">
+    <value>最小缺陷尺寸 (mm)</value>
+  </data>
+  <data name="FeasMaxSizeLabel" xml:space="preserve">
+    <value>最大缺陷尺寸 (mm)</value>
+  </data>
+  <data name="FeasSampleCountLabel" xml:space="preserve">
+    <value>样本 / 帧数量</value>
+  </data>
+  <data name="FeasSeedLabel" xml:space="preserve">
+    <value>随机种子</value>
+  </data>
+  <data name="FeasMinDetectionRateLabel" xml:space="preserve">
+    <value>最低检出率 (0–1)</value>
+  </data>
+  <data name="FeasMaxFprLabel" xml:space="preserve">
+    <value>最大误报率 (0–1)</value>
+  </data>
+  <data name="FeasScenarioIdLabel" xml:space="preserve">
+    <value>场景 ID（可选）</value>
+  </data>
+  <data name="FeasProductIdLabel" xml:space="preserve">
+    <value>产品 ID（可选）</value>
+  </data>
+  <data name="FeasRun" xml:space="preserve">
+    <value>运行验证</value>
+  </data>
+  <data name="FeasCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="FeasSaveReport" xml:space="preserve">
+    <value>保存报告 JSON</value>
+  </data>
+  <data name="FeasSaveDialogTitle" xml:space="preserve">
+    <value>保存可行性报告</value>
+  </data>
+  <data name="FeasResultTitle" xml:space="preserve">
+    <value>验证结果</value>
+  </data>
+  <data name="FeasBadgeFeasible" xml:space="preserve">
+    <value>可行 FEASIBLE</value>
+  </data>
+  <data name="FeasBadgeInfeasible" xml:space="preserve">
+    <value>不可行 NOT FEASIBLE</value>
+  </data>
+  <data name="FeasBadgeEmpty" xml:space="preserve">
+    <value>尚未运行</value>
+  </data>
+  <data name="FeasMetricSamples" xml:space="preserve">
+    <value>评估样本</value>
+  </data>
+  <data name="FeasMetricDetectionRate" xml:space="preserve">
+    <value>检出率</value>
+  </data>
+  <data name="FeasMetricFpr" xml:space="preserve">
+    <value>误报率</value>
+  </data>
+  <data name="FeasMetricMinSize" xml:space="preserve">
+    <value>最小可检尺寸</value>
+  </data>
+  <data name="FeasMetricProfile" xml:space="preserve">
+    <value>算法配置</value>
+  </data>
+  <data name="FeasMetricCamera" xml:space="preserve">
+    <value>相机分辨率</value>
+  </data>
+  <data name="FeasMetricGeneratedAt" xml:space="preserve">
+    <value>生成时间 (UTC)</value>
+  </data>
+  <data name="FeasBreakdownTitle" xml:space="preserve">
+    <value>缺陷类型明细</value>
+  </data>
+  <data name="FeasColType" xml:space="preserve">
+    <value>缺陷类型</value>
+  </data>
+  <data name="FeasColTotal" xml:space="preserve">
+    <value>总数</value>
+  </data>
+  <data name="FeasColDetected" xml:space="preserve">
+    <value>检出</value>
+  </data>
+  <data name="FeasColRate" xml:space="preserve">
+    <value>检出率</value>
+  </data>
+  <data name="FeasNotesTitle" xml:space="preserve">
+    <value>说明</value>
+  </data>
+  <data name="FeasEvidenceTitle" xml:space="preserve">
+    <value>证据文件</value>
+  </data>
+  <data name="FeasOpen" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="FeasEvidenceEmpty" xml:space="preserve">
+    <value>暂无证据文件</value>
+  </data>
+  <data name="FeasStatusIdle" xml:space="preserve">
+    <value>就绪</value>
+  </data>
+  <data name="FeasStatusRunning" xml:space="preserve">
+    <value>正在运行可行性验证…</value>
+  </data>
+  <data name="FeasStatusCancelled" xml:space="preserve">
+    <value>已取消</value>
+  </data>
+  <data name="FeasStatusDone" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="FeasStatusError" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="FeasStatusInvalid" xml:space="preserve">
+    <value>参数无效</value>
+  </data>
+  <data name="FeasEmptyResultHint" xml:space="preserve">
+    <value>填写左侧参数并点击“运行验证”，报告摘要、缺陷类型明细与证据文件将显示在这里。</value>
+  </data>
+  <data name="FeasNoBreakdown" xml:space="preserve">
+    <value>暂无缺陷类型明细</value>
+  </data>
+  <data name="CamTitle" xml:space="preserve">
+    <value>多相机管理</value>
+  </data>
+  <data name="CamSubtitle" xml:space="preserve">
+    <value>相机注册表（JSON 持久化）与 CameraBridge 并发会话：实时状态、FPS、内参缓存与自动重连</value>
+  </data>
+  <data name="CamRegistryPathLabel" xml:space="preserve">
+    <value>注册表文件</value>
+  </data>
+  <data name="CamStartAll" xml:space="preserve">
+    <value>启动全部</value>
+  </data>
+  <data name="CamStopAll" xml:space="preserve">
+    <value>停止全部</value>
+  </data>
+  <data name="CamReload" xml:space="preserve">
+    <value>重新加载</value>
+  </data>
+  <data name="CamSave" xml:space="preserve">
+    <value>保存注册表</value>
+  </data>
+  <data name="CamListTitle" xml:space="preserve">
+    <value>已注册相机</value>
+  </data>
+  <data name="CamEditorTitle" xml:space="preserve">
+    <value>编辑相机</value>
+  </data>
+  <data name="CamEmpty" xml:space="preserve">
+    <value>尚未注册相机。请在右侧填写并点击“保存相机”。</value>
+  </data>
+  <data name="CamFieldId" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="CamFieldName" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="CamFieldStation" xml:space="preserve">
+    <value>工位</value>
+  </data>
+  <data name="CamFieldLine" xml:space="preserve">
+    <value>产线</value>
+  </data>
+  <data name="CamFieldEndpoint" xml:space="preserve">
+    <value>Endpoint URL（CameraBridge）</value>
+  </data>
+  <data name="CamFieldDeviceIndex" xml:space="preserve">
+    <value>本地设备索引（与 URL 二选一）</value>
+  </data>
+  <data name="CamFieldEnabled" xml:space="preserve">
+    <value>启用</value>
+  </data>
+  <data name="CamSaveCamera" xml:space="preserve">
+    <value>保存相机</value>
+  </data>
+  <data name="CamNew" xml:space="preserve">
+    <value>新建</value>
+  </data>
+  <data name="CamRemove" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="CamColCamera" xml:space="preserve">
+    <value>相机</value>
+  </data>
+  <data name="CamColStatus" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="CamColFps" xml:space="preserve">
+    <value>FPS</value>
+  </data>
+  <data name="CamColLastFrame" xml:space="preserve">
+    <value>最近帧</value>
+  </data>
+  <data name="CamColError" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="CamStatusOffline" xml:space="preserve">
+    <value>离线</value>
+  </data>
+  <data name="CamStatusOnline" xml:space="preserve">
+    <value>在线</value>
+  </data>
+  <data name="CamStatusReconnecting" xml:space="preserve">
+    <value>重连中</value>
+  </data>
+  <data name="CamStatusError" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="CamStateRunning" xml:space="preserve">
+    <value>运行中</value>
+  </data>
+  <data name="CamStateStopped" xml:space="preserve">
+    <value>已停止</value>
+  </data>
+  <data name="CamSessions" xml:space="preserve">
+    <value>活动会话</value>
+  </data>
+  <data name="CamHintEditor" xml:space="preserve">
+    <value>ID 允许字母、数字、'_'、'-' 与 '.'；相机必须填写 Endpoint URL 或本地设备索引。在左侧列表选中一行可载入编辑。</value>
+  </data>
+  <data name="PlcBindTitle" xml:space="preserve">
+    <value>PLC 结果点位绑定</value>
+  </data>
+  <data name="PlcBindButton" xml:space="preserve">
+    <value>结果绑定…</value>
+  </data>
+  <data name="PlcBindSubtitle" xml:space="preserve">
+    <value>将检测结论（PASS / NG / RECHECK）映射到 PLC 点位；发布时通过 PlcResultPublisher 写入并回读。</value>
+  </data>
+  <data name="PlcBindColSignal" xml:space="preserve">
+    <value>信号</value>
+  </data>
+  <data name="PlcBindColPoint" xml:space="preserve">
+    <value>点位</value>
+  </data>
+  <data name="PlcBindColType" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="PlcBindColValue" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="PlcBindTypeBit" xml:space="preserve">
+    <value>位</value>
+  </data>
+  <data name="PlcBindTypeWord" xml:space="preserve">
+    <value>字</value>
+  </data>
+  <data name="PlcBindSignalReady" xml:space="preserve">
+    <value>结果就绪锁存</value>
+  </data>
+  <data name="PlcBindSignalOrderLow" xml:space="preserve">
+    <value>订单号低字</value>
+  </data>
+  <data name="PlcBindSignalOrderHigh" xml:space="preserve">
+    <value>订单号高字</value>
+  </data>
+  <data name="PlcBindSignalSn" xml:space="preserve">
+    <value>SN 起始字</value>
+  </data>
+  <data name="PlcBindSignalSnCount" xml:space="preserve">
+    <value>SN 字数</value>
+  </data>
+  <data name="PlcBindValueActive" xml:space="preserve">
+    <value>1 = 生效</value>
+  </data>
+  <data name="PlcBindValueLow" xml:space="preserve">
+    <value>订单号 bit 0–15</value>
+  </data>
+  <data name="PlcBindValueHigh" xml:space="preserve">
+    <value>订单号 bit 16–31</value>
+  </data>
+  <data name="PlcBindValueSn" xml:space="preserve">
+    <value>ASCII，每字 2 字符</value>
+  </data>
+  <data name="PlcBindPublishTitle" xml:space="preserve">
+    <value>发布结果</value>
+  </data>
+  <data name="PlcBindVerdict" xml:space="preserve">
+    <value>结论</value>
+  </data>
+  <data name="PlcBindOrderId" xml:space="preserve">
+    <value>订单号（可选）</value>
+  </data>
+  <data name="PlcBindSn" xml:space="preserve">
+    <value>序列号 SN（可选）</value>
+  </data>
+  <data name="PlcBindPublish" xml:space="preserve">
+    <value>发布结果</value>
+  </data>
+  <data name="PlcBindReadBack" xml:space="preserve">
+    <value>回读</value>
+  </data>
+  <data name="PlcBindOutputTitle" xml:space="preserve">
+    <value>PLC 结果</value>
+  </data>
+  <data name="PlcBindHintPoints" xml:space="preserve">
+    <value>位地址形如 M20.0；字地址形如 DB3.DBW0 或 DB3.0。可选点留空即禁用。</value>
+  </data>
+  <data name="PlcBindClientPrefix" xml:space="preserve">
+    <value>目标 PLC：</value>
+  </data>
+  <data name="PlcBindLocalClient" xml:space="preserve">
+    <value>本地内存 PLC 模拟器（独立）</value>
+  </data>
+  <data name="PlcBindReady" xml:space="preserve">
+    <value>就绪</value>
+  </data>
+  <data name="PlcBindClose" xml:space="preserve">
+    <value>关闭</value>
+  </data>
 </root>

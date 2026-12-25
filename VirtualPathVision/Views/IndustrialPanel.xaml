@@ -913,6 +913,8 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <CheckBox x:Name="PlcSimulateNgCheckBox"
                               Grid.Column="0"
@@ -926,6 +928,14 @@
                             Padding="12,8"
                             FontSize="13"
                             HorizontalAlignment="Left" />
+                    <Button x:Name="PlcResultBindingButton"
+                            Grid.Column="4"
+                            Content="Result binding…"
+                            Style="{DynamicResource GlassButton}"
+                            Padding="12,8"
+                            FontSize="13"
+                            ToolTip="Map PASS / NG / RECHECK verdicts to PLC points, publish and read back"
+                            HorizontalAlignment="Right" />
                 </Grid>
 
                 <Border Background="{DynamicResource InsetBrush}"

@@ -15,7 +15,7 @@ VirtualPath Vision is a working industrial vision console (WPF + OpenCvSharp 5).
 - **An agentic inspection loop** where the visual result changes the next action: re-acquire, re-inspect with different parameters, quarantine for human review, reject, or pass — every step is written to a JSONL trace.
 - **A reproducible benchmark**: 800 synthetic parts with exact labels and bounding boxes, 120.7 MB, generated from a fixed seed.
 - **An AWS path** (S3 + Lambda + CloudWatch + SNS) that stores evidence and aggregates batch metrics.
-- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (780 assertions total, no cloud credentials or hardware required), together with the M7 foundation: CameraBridge live source adapter, contract-v1 quality feasibility reports (`POST /api/v1/feasibility`), PLC result binding and a multi-camera registry/manager (see [`FEASIBILITY.md`](FEASIBILITY.md)).
+- **A standard integration layer** inside the console: loopback REST + OpenAPI 3 + SSE, generic webhook, dependency-free MQTT 3.1.1 / Sparkplug B DDATA publisher, JSONL audit trail and MES login/JWT refresh with `workOrderId` binding. It is covered by local headless tests (858 assertions total, no cloud credentials or hardware required), together with the M7 layer: CameraBridge live source adapter, contract-v1 quality feasibility reports (`POST /api/v1/feasibility` and the **Feasibility** page), PLC result binding (dialog included), a multi-camera registry/manager (**Multi-Camera** page), and live validation against the real Core `VirtualPathCore.CameraBridge --serve` process (20 assertions, skipped gracefully when the sibling Core repo is unavailable; see [`FEASIBILITY.md`](FEASIBILITY.md)).
 
 Headline results on the 800-part benchmark (sensitivity 0.60, single thread):
 
@@ -387,7 +387,7 @@ OpenTelemetry export. Sparkplug B support is DDATA-only (no NBIRTH/DBIRTH/STATE 
 # 1) Build
 dotnet build VirtualPathVision.sln
 
-# 2) Tests (780 headless assertions across production-line, inspection, image-processing, PLC, 3D, integration, interop, cloud, camera-bridge, feasibility, PLC result-binding and multi-camera suites; no cloud credentials/hardware required)
+# 2) Tests (858 headless assertions across production-line, inspection, image-processing, PLC, 3D, integration, interop, cloud, camera-bridge, feasibility, PLC result-binding, multi-camera, live CameraBridge and UI-controller suites; no cloud credentials/hardware required)
 dotnet run --project VirtualPathVision.Tests
 
 # 3) Dataset → evaluation → agent loop → dry-run AWS

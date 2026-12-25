@@ -18,7 +18,8 @@ namespace VirtualPathVision.Tests
             return ProductionLineTests.Run() | InspectionTests.Run() | ImageProcessingTests.Run()
                 | PlcTests.Run() | Vision3DTests.Run()
                 | IntegrationTests.Run() | InteropTests.Run() | CloudTests.Run()
-                | CameraBridgeTests.Run() | FeasibilityTests.Run() | PlcResultBindingTests.Run() | MultiCameraTests.Run();
+                | CameraBridgeTests.Run() | FeasibilityTests.Run() | PlcResultBindingTests.Run() | MultiCameraTests.Run()
+                | LiveCameraBridgeTests.Run() | UiControllersTests.Run();
         }
     }
 }

@@ -244,6 +244,17 @@ namespace VirtualPathVision
                     $"(OpenAPI: {_integrationHub.ApiBaseUrl}/openapi.json)");
             }
 
+            // M7 质量可行性面板：与 REST API 共享同一个 FeasibilityRunService，
+            // 面板里跑出的报告同样能在 GET /api/v1/feasibility 中查到；本地 API 关闭时退回独立实例。
+            Integration.FeasibilityConfig feasibilityConfig = _appConfig.Integration.Feasibility ?? new Integration.FeasibilityConfig();
+            Feasibility.FeasibilityRunService feasibilityService = _integrationHub.Feasibility
+                ?? new Feasibility.FeasibilityRunService(new Feasibility.FeasibilityValidator(new Feasibility.FeasibilityOptions
+                {
+                    ArtifactsRoot = feasibilityConfig.ArtifactsRoot ?? string.Empty,
+                    DefaultSampleCount = Math.Max(0, feasibilityConfig.DefaultSampleCount)
+                }));
+            FeasibilityPanelCtrl.AttachService(feasibilityService);
+
             // 设备驱动状态/错误事件（后台线程 → Dispatcher 封送）
             _modbusDriver.OnStateChanged += s => Dispatcher.Invoke(() => UpdateModbusState(s));
             _modbusDriver.OnError += msg => Dispatcher.Invoke(() => AppLogger.Instance.Error($"Modbus: {msg}"));
@@ -327,6 +338,7 @@ namespace VirtualPathVision
             IndustrialPanelCtrl.PlcReadAlarmsRequested += IndustrialPanelCtrl_PlcReadAlarmsRequested;
             IndustrialPanelCtrl.PlcHeartbeatRequested += IndustrialPanelCtrl_PlcHeartbeatRequested;
             IndustrialPanelCtrl.PlcSeedAlarmRequested += IndustrialPanelCtrl_PlcSeedAlarmRequested;
+            IndustrialPanelCtrl.PlcResultBindingRequested += IndustrialPanelCtrl_PlcResultBindingRequested;
             IndustrialPanelCtrl.SetPlcState(false, TranslationService.Instance.StatusDisconnected);
             _plcHeartbeatTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _plcHeartbeatTimer.Tick += PlcHeartbeatTimer_Tick;
@@ -334,7 +346,7 @@ namespace VirtualPathVision
             LogPanelCtrl.ClearRequested += LogPanelCtrl_ClearRequested;
 
             // 侧栏行控件缓存：折叠/展开时需要批量切换内容对齐方式
-            _sidebarNavItems = new Control[] { NavVision, NavProcessing, NavAI, Nav3D, NavCloud, NavIndustrial, NavLog };
+            _sidebarNavItems = new Control[] { NavVision, NavProcessing, NavAI, Nav3D, NavFeasibility, NavMultiCamera, NavCloud, NavIndustrial, NavLog };
             _sidebarFooterItems = new Control[] { SettingsButton, SidebarToggleButton };
 
             // 尽早应用侧栏布局：此前等到 Loaded 才设置，首帧会先按 XAML 里的
@@ -411,6 +423,8 @@ namespace VirtualPathVision
             SetVisibility(NavProcessingLabel, vis);
             SetVisibility(NavAILabel, vis);
             SetVisibility(Nav3DLabel, vis);
+            SetVisibility(NavFeasibilityLabel, vis);
+            SetVisibility(NavMultiCameraLabel, vis);
             SetVisibility(NavCloudLabel, vis);
             SetVisibility(NavIndustrialLabel, vis);
             SetVisibility(NavLogLabel, vis);
@@ -485,6 +499,10 @@ namespace VirtualPathVision
             NavAI.ToolTip = t.NavAI;
             Nav3DLabel.Text = t.Nav3D;
             Nav3D.ToolTip = t.Nav3D;
+            NavFeasibilityLabel.Text = t.NavFeasibility;
+            NavFeasibility.ToolTip = t.NavFeasibility;
+            NavMultiCameraLabel.Text = t.NavMultiCamera;
+            NavMultiCamera.ToolTip = t.NavMultiCamera;
             NavCloud.ToolTip = t.NavCloud;
             NavIndustrial.ToolTip = t.NavIndustrial;
             NavLog.ToolTip = t.NavLog;
@@ -526,6 +544,8 @@ namespace VirtualPathVision
             Vision3DPanelCtrl.Visibility = tag == "Vision3D" ? Visibility.Visible : Visibility.Collapsed;
             CloudPanelCtrl.Visibility = tag == "Cloud" ? Visibility.Visible : Visibility.Collapsed;
             IndustrialPanelCtrl.Visibility = tag == "Industrial" ? Visibility.Visible : Visibility.Collapsed;
+            FeasibilityPanelCtrl.Visibility = tag == "Feasibility" ? Visibility.Visible : Visibility.Collapsed;
+            MultiCameraPanelCtrl.Visibility = tag == "MultiCamera" ? Visibility.Visible : Visibility.Collapsed;
             LogPanelCtrl.Visibility = tag == "Log" ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -630,6 +650,8 @@ namespace VirtualPathVision
                 _serialDriver.IsRunning ? TranslationService.Instance.Stop : TranslationService.Instance.Start;
             IndustrialPanelCtrl.TcpToggleButtonEl.Content =
                 _tcpDriver.IsRunning ? TranslationService.Instance.Stop : TranslationService.Instance.Start;
+            FeasibilityPanelCtrl.RefreshTexts();
+            MultiCameraPanelCtrl.RefreshTexts();
             LogPanelCtrl.RefreshTexts();
         }
 
@@ -887,6 +909,8 @@ namespace VirtualPathVision
             _productionLine = null;
             _integrationHub?.Dispose();
             _integrationHub = null;
+            FeasibilityPanelCtrl.Shutdown();
+            MultiCameraPanelCtrl.Shutdown();
             _thresholdParameterComponent.Dispose();
             _templateMatchComponent.Clear();
             _featureMatchComponent.Dispose();
@@ -2511,6 +2535,25 @@ namespace VirtualPathVision
             {
                 IndustrialPanelCtrl.UpdatePlcResult($"Heartbeat error: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// PLC 结果点位绑定对话框（M7）：优先复用 Industrial 面板当前连接的 PLC 客户端，
+        /// 未连接 PLC 时对话框退回到自带的本地内存 PLC 模拟器，保证面板在无配置时也可用。
+        /// </summary>
+        private void IndustrialPanelCtrl_PlcResultBindingRequested(object? sender, EventArgs e)
+        {
+            IPlcClient? client = _plcClient;
+            string? label = null;
+            if (client != null)
+            {
+                label = client.State == DeviceDriverState.Connected
+                    ? PlcClientDisplayName(client)
+                    : $"{PlcClientDisplayName(client)} ({TranslationService.Instance.StatusDisconnected})";
+            }
+
+            var dialog = new PlcResultBindingWindow(client, label) { Owner = this };
+            dialog.ShowDialog();
         }
 
         private void IndustrialPanelCtrl_PlcSeedAlarmRequested(object? sender, EventArgs e)

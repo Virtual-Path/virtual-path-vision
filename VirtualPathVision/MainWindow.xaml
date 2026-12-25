@@ -107,6 +107,28 @@
                                        Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="NavFeasibility" GroupName="Nav"
+                                 Click="NavButton_Click" Tag="Feasibility"
+                                 ToolTip="Quality Feasibility"
+                                 Style="{DynamicResource SidebarNavRadio}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                       Width="22" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="NavFeasibilityLabel" Text="Feasibility" FontSize="13"
+                                       Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavMultiCamera" GroupName="Nav"
+                                 Click="NavButton_Click" Tag="MultiCamera"
+                                 ToolTip="Multi-Camera"
+                                 Style="{DynamicResource SidebarNavRadio}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                       Width="22" TextAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="NavMultiCameraLabel" Text="Cameras" FontSize="13"
+                                       Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </RadioButton>
                 </StackPanel>
 
                 <!-- Divider between nav groups -->
@@ -225,6 +247,8 @@
                 <views:Vision3DPanel x:Name="Vision3DPanelCtrl" Visibility="Collapsed"/>
                 <views:CloudPanel x:Name="CloudPanelCtrl" Visibility="Collapsed"/>
                 <views:IndustrialPanel x:Name="IndustrialPanelCtrl" Visibility="Collapsed"/>
+                <views:FeasibilityPanel x:Name="FeasibilityPanelCtrl" Visibility="Collapsed"/>
+                <views:MultiCameraPanel x:Name="MultiCameraPanelCtrl" Visibility="Collapsed"/>
                 <views:LogPanel x:Name="LogPanelCtrl" Visibility="Collapsed"/>
             </Grid>
 

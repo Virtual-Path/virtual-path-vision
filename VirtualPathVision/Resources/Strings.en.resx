@@ -835,4 +835,361 @@
   <data name="SettingsAboutStack" xml:space="preserve">
     <value>WPF · OpenCvSharp5 · .NET 8 · ZXing.Net · NModbus · OPC UA</value>
   </data>
+  <data name="NavFeasibility" xml:space="preserve">
+    <value>Feasibility</value>
+  </data>
+  <data name="NavMultiCamera" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="FeasTitle" xml:space="preserve">
+    <value>Quality Feasibility</value>
+  </data>
+  <data name="FeasSubtitle" xml:space="preserve">
+    <value>Samples → defect inspection → detection rate, false-positive rate and minimum detectable defect size → FeasibilityReport v1</value>
+  </data>
+  <data name="FeasRequestTitle" xml:space="preserve">
+    <value>Validation Request</value>
+  </data>
+  <data name="FeasSourceLabel" xml:space="preserve">
+    <value>Sample source</value>
+  </data>
+  <data name="FeasSourceSynthetic" xml:space="preserve">
+    <value>Synthetic samples (built-in generator)</value>
+  </data>
+  <data name="FeasSourceCameraBridge" xml:space="preserve">
+    <value>CameraBridge live camera</value>
+  </data>
+  <data name="FeasSourceDataset" xml:space="preserve">
+    <value>Dataset folder (labels.jsonl)</value>
+  </data>
+  <data name="FeasCameraUrlLabel" xml:space="preserve">
+    <value>CameraBridge URL</value>
+  </data>
+  <data name="FeasLiveLabelsLabel" xml:space="preserve">
+    <value>Live frame labels (comma-separated, optional)</value>
+  </data>
+  <data name="FeasLiveLabelsHint" xml:space="preserve">
+    <value>e.g. good, good, scratch. Unlabelled frames are kept as evidence only and excluded from the metrics.</value>
+  </data>
+  <data name="FeasDatasetDirLabel" xml:space="preserve">
+    <value>Dataset folder</value>
+  </data>
+  <data name="FeasBrowse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="FeasProfileLabel" xml:space="preserve">
+    <value>Algorithm profile (empty = default)</value>
+  </data>
+  <data name="FeasDefectTypesLabel" xml:space="preserve">
+    <value>Defect types (comma-separated)</value>
+  </data>
+  <data name="FeasMinSizeLabel" xml:space="preserve">
+    <value>Min defect size (mm)</value>
+  </data>
+  <data name="FeasMaxSizeLabel" xml:space="preserve">
+    <value>Max defect size (mm)</value>
+  </data>
+  <data name="FeasSampleCountLabel" xml:space="preserve">
+    <value>Sample / frame count</value>
+  </data>
+  <data name="FeasSeedLabel" xml:space="preserve">
+    <value>Random seed</value>
+  </data>
+  <data name="FeasMinDetectionRateLabel" xml:space="preserve">
+    <value>Min detection rate (0–1)</value>
+  </data>
+  <data name="FeasMaxFprLabel" xml:space="preserve">
+    <value>Max false-positive rate (0–1)</value>
+  </data>
+  <data name="FeasScenarioIdLabel" xml:space="preserve">
+    <value>Scenario ID (optional)</value>
+  </data>
+  <data name="FeasProductIdLabel" xml:space="preserve">
+    <value>Product ID (optional)</value>
+  </data>
+  <data name="FeasRun" xml:space="preserve">
+    <value>Run validation</value>
+  </data>
+  <data name="FeasCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FeasSaveReport" xml:space="preserve">
+    <value>Save report JSON</value>
+  </data>
+  <data name="FeasSaveDialogTitle" xml:space="preserve">
+    <value>Save feasibility report</value>
+  </data>
+  <data name="FeasResultTitle" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="FeasBadgeFeasible" xml:space="preserve">
+    <value>FEASIBLE</value>
+  </data>
+  <data name="FeasBadgeInfeasible" xml:space="preserve">
+    <value>NOT FEASIBLE</value>
+  </data>
+  <data name="FeasBadgeEmpty" xml:space="preserve">
+    <value>NO RUN YET</value>
+  </data>
+  <data name="FeasMetricSamples" xml:space="preserve">
+    <value>Samples evaluated</value>
+  </data>
+  <data name="FeasMetricDetectionRate" xml:space="preserve">
+    <value>Detection rate</value>
+  </data>
+  <data name="FeasMetricFpr" xml:space="preserve">
+    <value>False-positive rate</value>
+  </data>
+  <data name="FeasMetricMinSize" xml:space="preserve">
+    <value>Min detectable size</value>
+  </data>
+  <data name="FeasMetricProfile" xml:space="preserve">
+    <value>Algorithm profile</value>
+  </data>
+  <data name="FeasMetricCamera" xml:space="preserve">
+    <value>Camera resolution</value>
+  </data>
+  <data name="FeasMetricGeneratedAt" xml:space="preserve">
+    <value>Generated at (UTC)</value>
+  </data>
+  <data name="FeasBreakdownTitle" xml:space="preserve">
+    <value>Defect type breakdown</value>
+  </data>
+  <data name="FeasColType" xml:space="preserve">
+    <value>Defect type</value>
+  </data>
+  <data name="FeasColTotal" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="FeasColDetected" xml:space="preserve">
+    <value>Detected</value>
+  </data>
+  <data name="FeasColRate" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="FeasNotesTitle" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="FeasEvidenceTitle" xml:space="preserve">
+    <value>Evidence</value>
+  </data>
+  <data name="FeasOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="FeasEvidenceEmpty" xml:space="preserve">
+    <value>No evidence files</value>
+  </data>
+  <data name="FeasStatusIdle" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="FeasStatusRunning" xml:space="preserve">
+    <value>Running feasibility validation…</value>
+  </data>
+  <data name="FeasStatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="FeasStatusDone" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="FeasStatusError" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="FeasStatusInvalid" xml:space="preserve">
+    <value>Invalid input</value>
+  </data>
+  <data name="FeasEmptyResultHint" xml:space="preserve">
+    <value>Fill in the request on the left and click “Run validation”. The report summary, defect-type breakdown and evidence files will appear here.</value>
+  </data>
+  <data name="FeasNoBreakdown" xml:space="preserve">
+    <value>No defect type breakdown</value>
+  </data>
+  <data name="CamTitle" xml:space="preserve">
+    <value>Multi-Camera</value>
+  </data>
+  <data name="CamSubtitle" xml:space="preserve">
+    <value>Camera registry (JSON persisted) and concurrent CameraBridge sessions with live status, FPS, intrinsics and reconnect handling</value>
+  </data>
+  <data name="CamRegistryPathLabel" xml:space="preserve">
+    <value>Registry file</value>
+  </data>
+  <data name="CamStartAll" xml:space="preserve">
+    <value>Start all</value>
+  </data>
+  <data name="CamStopAll" xml:space="preserve">
+    <value>Stop all</value>
+  </data>
+  <data name="CamReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="CamSave" xml:space="preserve">
+    <value>Save registry</value>
+  </data>
+  <data name="CamListTitle" xml:space="preserve">
+    <value>Registered cameras</value>
+  </data>
+  <data name="CamEditorTitle" xml:space="preserve">
+    <value>Camera editor</value>
+  </data>
+  <data name="CamEmpty" xml:space="preserve">
+    <value>No cameras registered yet. Fill in the editor and click “Save camera”.</value>
+  </data>
+  <data name="CamFieldId" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="CamFieldName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CamFieldStation" xml:space="preserve">
+    <value>Station</value>
+  </data>
+  <data name="CamFieldLine" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="CamFieldEndpoint" xml:space="preserve">
+    <value>Endpoint URL (CameraBridge)</value>
+  </data>
+  <data name="CamFieldDeviceIndex" xml:space="preserve">
+    <value>Local device index (alternative)</value>
+  </data>
+  <data name="CamFieldEnabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="CamSaveCamera" xml:space="preserve">
+    <value>Save camera</value>
+  </data>
+  <data name="CamNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="CamRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="CamColCamera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="CamColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="CamColFps" xml:space="preserve">
+    <value>FPS</value>
+  </data>
+  <data name="CamColLastFrame" xml:space="preserve">
+    <value>Last frame</value>
+  </data>
+  <data name="CamColError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="CamStatusOffline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="CamStatusOnline" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="CamStatusReconnecting" xml:space="preserve">
+    <value>Reconnecting</value>
+  </data>
+  <data name="CamStatusError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="CamStateRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="CamStateStopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="CamSessions" xml:space="preserve">
+    <value>Active sessions</value>
+  </data>
+  <data name="CamHintEditor" xml:space="preserve">
+    <value>IDs allow letters, digits, '_', '-' and '.'. A camera needs an Endpoint URL or a local device index. Select a row in the list to load it into the editor.</value>
+  </data>
+  <data name="PlcBindTitle" xml:space="preserve">
+    <value>PLC Result Binding</value>
+  </data>
+  <data name="PlcBindButton" xml:space="preserve">
+    <value>Result binding…</value>
+  </data>
+  <data name="PlcBindSubtitle" xml:space="preserve">
+    <value>Map inspection verdicts (PASS / NG / RECHECK) to PLC points; publish writes through PlcResultPublisher and reads back.</value>
+  </data>
+  <data name="PlcBindColSignal" xml:space="preserve">
+    <value>Signal</value>
+  </data>
+  <data name="PlcBindColPoint" xml:space="preserve">
+    <value>PLC point</value>
+  </data>
+  <data name="PlcBindColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="PlcBindColValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="PlcBindTypeBit" xml:space="preserve">
+    <value>Bit</value>
+  </data>
+  <data name="PlcBindTypeWord" xml:space="preserve">
+    <value>Word</value>
+  </data>
+  <data name="PlcBindSignalReady" xml:space="preserve">
+    <value>Result ready latch</value>
+  </data>
+  <data name="PlcBindSignalOrderLow" xml:space="preserve">
+    <value>Order ID low word</value>
+  </data>
+  <data name="PlcBindSignalOrderHigh" xml:space="preserve">
+    <value>Order ID high word</value>
+  </data>
+  <data name="PlcBindSignalSn" xml:space="preserve">
+    <value>SN start word</value>
+  </data>
+  <data name="PlcBindSignalSnCount" xml:space="preserve">
+    <value>SN word count</value>
+  </data>
+  <data name="PlcBindValueActive" xml:space="preserve">
+    <value>1 = active</value>
+  </data>
+  <data name="PlcBindValueLow" xml:space="preserve">
+    <value>order ID bits 0–15</value>
+  </data>
+  <data name="PlcBindValueHigh" xml:space="preserve">
+    <value>order ID bits 16–31</value>
+  </data>
+  <data name="PlcBindValueSn" xml:space="preserve">
+    <value>ASCII, 2 chars per word</value>
+  </data>
+  <data name="PlcBindPublishTitle" xml:space="preserve">
+    <value>Publish result</value>
+  </data>
+  <data name="PlcBindVerdict" xml:space="preserve">
+    <value>Verdict</value>
+  </data>
+  <data name="PlcBindOrderId" xml:space="preserve">
+    <value>Order ID (optional)</value>
+  </data>
+  <data name="PlcBindSn" xml:space="preserve">
+    <value>Serial number SN (optional)</value>
+  </data>
+  <data name="PlcBindPublish" xml:space="preserve">
+    <value>Publish result</value>
+  </data>
+  <data name="PlcBindReadBack" xml:space="preserve">
+    <value>Read back</value>
+  </data>
+  <data name="PlcBindOutputTitle" xml:space="preserve">
+    <value>PLC output</value>
+  </data>
+  <data name="PlcBindHintPoints" xml:space="preserve">
+    <value>Bit points look like M20.0; word points look like DB3.DBW0 or DB3.0. Leave optional points empty to disable them.</value>
+  </data>
+  <data name="PlcBindClientPrefix" xml:space="preserve">
+    <value>Target PLC: </value>
+  </data>
+  <data name="PlcBindLocalClient" xml:space="preserve">
+    <value>Local in-memory PLC simulator (standalone)</value>
+  </data>
+  <data name="PlcBindReady" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="PlcBindClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
 </root>

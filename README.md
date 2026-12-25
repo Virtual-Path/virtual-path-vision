@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-780%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-858%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -71,10 +71,10 @@
 | **Agentic loop** | The agent re-inspects uncertain parts with different sensitivity/contrast, records every tool call in JSONL, and chooses pass / reject / quarantine / escalate. |
 | **3D vision** | Depth capture from Virtual-Path-Core or local files; interactive point-cloud viewer, ROI/filters, clustering, RANSAC plane fitting, ICP registration, meshing and surface matching. |
 | **PLC & industrial** | Protocol-neutral recipe/alarm layer with DB1/DB2 + M10 handshake, in-memory simulator, S7.NetPlus (selectable CPU type) and Modbus RTU adapters, plus Modbus TCP (U16/U32/F32, byte orders, batch), OPC UA (user auth, security policy/mode, batch reads, subscriptions), configurable PASS/NG/RECHECK result binding (M20 bits + order/SN words) and MES reporting. |
-| **Feasibility, live camera & multi-camera** | CameraBridge HTTP source adapter (intrinsics, 16-bit depth PNG→mm, RGB JPEG, MJPEG pairing with retry/reconnect), contract-v1 quality feasibility reports via loopback `POST /api/v1/feasibility` with evidence + artifact JSON, and a persistent multi-camera registry/manager with per-camera routing and fault isolation. See [feasibility guide](docs/FEASIBILITY.md). |
+| **Feasibility, live camera & multi-camera** | CameraBridge HTTP source adapter (intrinsics, 16-bit depth PNG→mm, RGB JPEG, MJPEG pairing with retry/reconnect, validated against the real `VirtualPathCore.CameraBridge --serve` process), contract-v1 quality feasibility reports via the **Feasibility** page or loopback `POST /api/v1/feasibility` with evidence + artifact JSON, a persistent **Multi-Camera** registry/manager with live per-camera status (Online/Offline/Reconnecting/Error, FPS, last frame, error), and a **PLC result binding** dialog (PASS/NG/RECHECK → PLC points, publish + read back). See [feasibility guide](docs/FEASIBILITY.md). |
 | **System integration** | Loopback REST + OpenAPI 3 + SSE result stream, generic webhook, dependency-free MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA) and JSONL audit trail — verified by headless tests against local fake endpoints. |
 | **Multi-cloud** | Object storage for AWS S3, Alibaba OSS, Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, GCS (S3 HMAC), MinIO / custom S3 and Azure Blob SAS; NG alert push to DingTalk, WeCom, Feishu/Lark, Slack, Teams or generic webhooks; cloud vision inference via KServe v2/Triton or generic JSON. Real HTTP checks with health validation and headless tests. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 780 regression assertions. |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 858 regression assertions (incl. 20 live assertions against the real Core CameraBridge when `virtual-path-core` is available). |
 
 ### Full feature list
 
@@ -98,7 +98,7 @@
 - **Industrial Connectivity** – Modbus TCP (U16 / U32 / F32 with ABCD/BADC/CDAB/DCBA word order, batch ranges, multiple-register writes), OPC UA client (anonymous or username/password, security policy/mode, batch reads, subscriptions), serial / TCP barcode scanners and CSV/SQLite work-report export
 - **Integration layer** – Loopback REST + OpenAPI 3 + Server-Sent Events, generic HTTP webhook, MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA), unified camelCase result schema and JSON Lines audit log; see [System integration interfaces](#system-integration-interfaces-rest--openapi--sse--webhook--mqtt--audit)
 - **PLC recipe/alarm layer** — protocol-neutral `IPlcClient`, S7-style DB1/DB2 layout, M10 handshake, in-memory simulator and tests (S7.NetPlus and Modbus RTU adapters plus localized Industrial-page PLC card included; Snap7 local integration next; see [protocol notes](docs/PLC_PROTOCOL.md))
-- **Feasibility, CameraBridge live source, PLC result binding & multi-camera** — `CameraBridgeClient` consumes Core's `/cam1/intrinsics`, `/cam1/depth` (16-bit PNG → mm), `/cam1/rgb` and `/cam1` MJPEG stream with retry/backoff, reconnect and status tracking; `FeasibilityValidator` runs deterministic synthetic samples, a labelled dataset folder or live CameraBridge frames through the surface-defect pipeline and emits evidence-backed contract-v1 reports exposed at `POST /api/v1/feasibility` (plus list/get); `InspectionPlcBinding` + `PlcResultPublisher` write PASS/NG/RECHECK to configurable PLC points (default M20.0–M20.3) with optional order id / SN words and readback; `CameraRegistry` + `MultiCameraManager` persist camera definitions and run concurrent routed sessions with per-camera fault isolation. See [feasibility & multi-camera guide](docs/FEASIBILITY.md)
+- **Feasibility, CameraBridge live source, PLC result binding & multi-camera** — `CameraBridgeClient` consumes Core's `/cam1/intrinsics`, `/cam1/depth` (16-bit PNG → mm), `/cam1/rgb` and `/cam1` MJPEG stream with retry/backoff, reconnect and status tracking (plus a bare request-line fallback for Core's hand-rolled server, whose early socket close otherwise resets .NET HTTP responses on Windows); `FeasibilityValidator` runs deterministic synthetic samples, a labelled dataset folder or live CameraBridge frames through the surface-defect pipeline and emits evidence-backed contract-v1 reports exposed at `POST /api/v1/feasibility` (plus list/get); `InspectionPlcBinding` + `PlcResultPublisher` write PASS/NG/RECHECK to configurable PLC points (default M20.0–M20.3) with optional order id / SN words and readback; `CameraRegistry` + `MultiCameraManager` persist camera definitions and run concurrent routed sessions with per-camera fault isolation. **WPF UI**: the **Feasibility** page (`质量可行性`: request form for synthetic / CameraBridge live / dataset sources, Run/Cancel, feasible badge, rates, defect-type breakdown, evidence Open buttons, Save report JSON, shares the REST service), the **Multi-Camera** page (`多相机`: persisted registry editor, Start/Stop, live status/FPS/last-frame/error list), and the **Result binding…** dialog in the Industrial PLC card (editable PASS/NG/RECHECK + ready/order/SN binding grid, Publish result + Read back on the connected PLC or a built-in memory simulator). Verified against the real Core `CameraBridge --serve --scene inspection-line` process by `LiveCameraBridgeTests` / `scripts/verify-live-camerabridge.ps1`. See [feasibility & multi-camera guide](docs/FEASIBILITY.md)
 - **3D Vision** — color/depth capture from Virtual-Path-Core (`/cam1/depth`, `/cam1/rgb`, `/cam1/intrinsics`), local files, image sequences or imported PLY/PCD point clouds and OBJ/STL meshes; interactive 3D point-cloud viewer with point picking, distortion-aware depth to point cloud, ROI boxes/spheres/poses, median/bilateral depth filtering, voxel downsampling, statistical/radius outlier removal, Euclidean connected-component clustering with per-cluster selection, RANSAC/multi-plane fitting with distance statistics and plane pose, PCA/feature coarse alignment + point-to-point/point-to-plane ICP, multi-view registration and fusion, Delaunay/depth/Surface Nets triangulation with smoothing, hole filling, PLY/PCD/OBJ/STL export, OpenCV and ROS `camera_info` YAML calibration export, and multi-template 3D surface matching with model save/load (`.sm3d`) and ICP refinement. See [3D vision guide](docs/3D_VISION.md)
 - **Responsive Layout** – panels adapt and stack on narrow windows; crisp on 2K/4K displays (PerMonitorV2 DPI)
 - **Image Analysis** – Load static images and apply the full processing pipeline
@@ -510,6 +510,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── App.xaml / App.xaml.cs       # Application entry, DI container, global exception handling
 │   ├── MainWindow.xaml / .cs        # Main UI, navigation and event orchestration
 │   ├── SettingsWindow.xaml / .cs    # Settings dialog (language + theme)
+│   ├── PlcResultBindingWindow.xaml / .cs # PLC result binding dialog (PASS/NG/RECHECK grid, publish + read back)
 │   ├── ThemeService.cs              # Light / Dark / System theme switching
 │   ├── TranslationService.cs        # i18n singleton with INotifyPropertyChanged
 │   ├── UserSettings.cs              # Thread-safe, atomic reader/writer for user_settings.json
@@ -530,8 +531,10 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   ├── Vision3DPanel.xaml / .cs  # 3D depth → point cloud, filters, fitting, registration, matching
 │   │   ├── Controls/PointCloudView.cs # Software-rendered interactive 3D point cloud viewer
 │   │   ├── CloudPanel.xaml / .cs    # Multi-cloud storage / alert push / cloud inference + AWS IoT / Lambda
-│   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / scanners / work report
+│   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / scanners / work report / PLC result binding entry
 │   │   ├── ProductionLineCard.xaml / .cs # Production-line card (counts / yield / MES)
+│   │   ├── FeasibilityPanel.xaml / .cs  # Quality feasibility form + report summary / breakdown / evidence
+│   │   ├── MultiCameraPanel.xaml / .cs  # Camera registry editor + live status list (Start/Stop)
 │   │   └── LogPanel.xaml / .cs      # Application log
 │   ├── AI/                          # Active perception, Kalman tracking, digital twin, defect rules
 │   ├── Cloud/                       # Multi-cloud services (no extra packages)
@@ -554,9 +557,11 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   ├── MesClient.cs             # MES gateway client (see the contract above)
 │   │   └── Plc/                     # Protocol-neutral PLC recipe/alarm + inspection result binding
 │   │       ├── InspectionPlcBinding.cs # PASS/NG/RECHECK + order/SN → PLC points (default M20.0–M20.3)
-│   │       └── PlcResultPublisher.cs   # Serialised publish, optional DB3 words, readback
+│   │       ├── PlcResultPublisher.cs   # Serialised publish, optional DB3 words, readback
+│   │       └── PlcResultBindingController.cs # Binding dialog logic: address grid parsing, publish / read back
 │   ├── CameraBridge/                # Virtual-Path-Core CameraBridge live source adapter
 │   │   ├── CameraBridgeClient.cs    # Intrinsics, depth PNG16, RGB JPEG, MJPEG pairing + retry/reconnect
+│   │   ├── CameraBridgeHttpTransport.cs # Bare request-line fallback for Core's early-closing HTTP server
 │   │   ├── CameraBridgeImageCodec.cs # 16-bit depth PNG → mm, JPEG/PNG → RGB ColorFrame
 │   │   ├── MjpegMultipartReader.cs  # multipart/x-mixed-replace parser
 │   │   └── CameraBridgeModels.cs, CameraBridgeOptions.cs, CameraFrame.cs
@@ -564,10 +569,12 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   ├── FeasibilityValidator.cs  # Synthetic / dataset / live samples → report + evidence
 │   │   ├── SyntheticFeasibilityGenerator.cs # Deterministic mm-scaled defect samples
 │   │   ├── FeasibilityModels.cs     # Request/report DTOs (feasibility-report.v1)
-│   │   └── FeasibilityRunService.cs # Run ids + bounded report store for REST
+│   │   ├── FeasibilityRunService.cs # Run ids + bounded report store for REST
+│   │   └── FeasibilityPanelController.cs # Feasibility page logic: form → request, run/cancel, save report
 │   ├── MultiCamera/                 # Multi-camera registry + concurrent session manager
 │   │   ├── CameraRegistry.cs        # Thread-safe registry, status/intrinsics cache, JSON persistence
-│   │   └── MultiCameraManager.cs    # Per-camera sessions, frame routing, restart/fault isolation
+│   │   ├── MultiCameraManager.cs    # Per-camera sessions, frame routing, restart/fault isolation
+│   │   └── MultiCameraPanelController.cs # Camera page logic: editor validation, add/update/remove, JSON persistence, start/stop
 │   ├── Integration/                 # Outbound/inbound system integration (no extra packages)
 │   │   ├── IntegrationHub.cs        # Fan-out: store + REST/OpenAPI/SSE + webhook + MQTT + audit
 │   │   ├── LocalApiServer.cs        # Loopback REST/OpenAPI/SSE over TcpListener
@@ -582,7 +589,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI fallback recording
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   └── face_detection_yunet_2023mar.onnx
-├── VirtualPathVision.Tests/         # Headless regression tests (780 assertions, incl. 27 PLC protocol + 48 PLC result-binding checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (858 assertions, incl. 27 PLC protocol + 48 PLC result-binding + 20 live CameraBridge + 58 UI controller checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   ├── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
@@ -593,6 +600,8 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── FeasibilityTests.cs          # Copied contract fixtures, synthetic/dataset/live runs, math, REST endpoints
 │   ├── PlcResultBindingTests.cs     # PASS/NG/RECHECK + order/SN writes and readback on the in-memory PLC
 │   ├── MultiCameraTests.cs          # Registry CRUD/persistence + manager routing/fault isolation/recovery
+│   ├── LiveCameraBridgeTests.cs     # Real VirtualPathCore.CameraBridge --serve process: intrinsics/depth/RGB/MJPEG, reconnect, live feasibility + REST
+│   ├── UiControllersTests.cs        # Feasibility / PLC binding / multi-camera panel controllers (headless)
 │   ├── FakeCameraBridgeServer.cs    # In-process fake CameraBridge (TcpListener) + image/wait helpers
 │   └── contracts/                   # Copied feasibility-report.v1 schema + example (source noted in README)
 ├── VirtualPathVision.Inspection/    # Headless detector, agent loop, dataset and evaluation
@@ -601,7 +610,8 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── MeshIo.cs                    # OBJ/STL read/write
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info export
 ├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
-├── docs/FEASIBILITY.md              # CameraBridge adapter, feasibility API/report, PLC result binding, multi-camera
+├── docs/FEASIBILITY.md              # CameraBridge adapter, feasibility API/report, PLC result binding, multi-camera, WPF panels, live validation
+├── scripts/verify-live-camerabridge.ps1 # Standalone live smoke check against the real Core CameraBridge process
 ├── docs/INTEGRATION.md              # REST/OpenAPI/SSE, webhook, MQTT/Sparkplug B, audit contract
 ├── docs/CLOUD.md                    # Multi-cloud storage, alert push, inference, AWS IoT/Lambda guide
 ├── VirtualPathVision.Benchmark/   # CLI: dataset / eval / agent / probe / aws / all

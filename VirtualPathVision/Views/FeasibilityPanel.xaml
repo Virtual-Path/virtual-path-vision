@@ -1,0 +1,339 @@
+<UserControl x:Class="VirtualPathVision.Views.FeasibilityPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="MetricLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,4,12,4" />
+        </Style>
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="0,4,0,4" />
+        </Style>
+        <Style x:Key="HintText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0">
+
+            <!-- Header -->
+            <StackPanel Margin="4,0,0,12">
+                <TextBlock x:Name="TitleText" Text="Quality Feasibility" FontSize="20" FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="SubtitleText" Text="Feasibility validation" FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="440" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ═══ Request form ═══ -->
+                <Border Grid.Column="0" Style="{DynamicResource GlassCard}" Padding="18" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock x:Name="RequestTitleText" Style="{StaticResource SectionTitle}" Text="Validation Request" Margin="0,0,0,12" />
+
+                        <!-- Source -->
+                        <TextBlock x:Name="SourceLabel" Style="{StaticResource FieldLabel}" Text="Sample source" />
+                        <ComboBox x:Name="SourceComboBox" Style="{DynamicResource GlassComboBox}" FontSize="12"
+                                  SelectionChanged="SourceComboBox_SelectionChanged" Margin="0,0,0,10">
+                            <ComboBoxItem x:Name="SourceSyntheticItem" Content="Synthetic samples" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem x:Name="SourceCameraItem" Content="CameraBridge live camera" Style="{DynamicResource GlassComboBoxItem}" />
+                            <ComboBoxItem x:Name="SourceDatasetItem" Content="Dataset folder" Style="{DynamicResource GlassComboBoxItem}" />
+                        </ComboBox>
+
+                        <!-- CameraBridge source -->
+                        <StackPanel x:Name="CameraSourcePanel" Margin="0,0,0,10">
+                            <TextBlock x:Name="CameraUrlLabel" Style="{StaticResource FieldLabel}" Text="CameraBridge URL" />
+                            <TextBox x:Name="CameraUrlTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                     VerticalContentAlignment="Center" Margin="0,0,0,8" />
+                            <TextBlock x:Name="LiveLabelsLabel" Style="{StaticResource FieldLabel}" Text="Live frame labels (comma-separated, optional)" />
+                            <TextBox x:Name="LiveLabelsTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                     VerticalContentAlignment="Center" Margin="0,0,0,4" />
+                            <TextBlock x:Name="LiveLabelsHint" Style="{StaticResource HintText}" Text="e.g. good, good, scratch" />
+                        </StackPanel>
+
+                        <!-- Dataset source -->
+                        <StackPanel x:Name="DatasetSourcePanel" Margin="0,0,0,10" Visibility="Collapsed">
+                            <TextBlock x:Name="DatasetDirLabel" Style="{StaticResource FieldLabel}" Text="Dataset folder" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="DatasetDirTextBox" Grid.Column="0" Style="{DynamicResource GlassTextBox}" FontSize="12"
+                                         Padding="10,6" VerticalContentAlignment="Center" />
+                                <Button x:Name="BrowseButton" Grid.Column="2" Content="Browse…" Style="{DynamicResource GlassButton}"
+                                        Padding="12,7" FontSize="12" Click="BrowseButton_Click" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Profile -->
+                        <TextBlock x:Name="ProfileLabel" Style="{StaticResource FieldLabel}" Text="Algorithm profile (empty = default)" />
+                        <TextBox x:Name="ProfileTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                 VerticalContentAlignment="Center" Margin="0,0,0,10" />
+
+                        <!-- Defect types -->
+                        <TextBlock x:Name="DefectTypesLabel" Style="{StaticResource FieldLabel}" Text="Defect types (comma-separated)" />
+                        <TextBox x:Name="DefectTypesTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                 VerticalContentAlignment="Center" Margin="0,0,0,10" />
+
+                        <!-- Sizes -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="MinSizeLabel" Style="{StaticResource FieldLabel}" Text="Min defect size (mm)" />
+                                <TextBox x:Name="MinSizeTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="MaxSizeLabel" Style="{StaticResource FieldLabel}" Text="Max defect size (mm)" />
+                                <TextBox x:Name="MaxSizeTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Sample count / seed -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="SampleCountLabel" Style="{StaticResource FieldLabel}" Text="Sample / frame count" />
+                                <TextBox x:Name="SampleCountTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="SeedLabel" Style="{StaticResource FieldLabel}" Text="Random seed" />
+                                <TextBox x:Name="SeedTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Thresholds -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="MinDetectionRateLabel" Style="{StaticResource FieldLabel}" Text="Min detection rate (0–1)" />
+                                <TextBox x:Name="MinDetectionRateTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="MaxFprLabel" Style="{StaticResource FieldLabel}" Text="Max false-positive rate (0–1)" />
+                                <TextBox x:Name="MaxFprTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Scenario / product -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="ScenarioIdLabel" Style="{StaticResource FieldLabel}" Text="Scenario ID (optional)" />
+                                <TextBox x:Name="ScenarioIdTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="ProductIdLabel" Style="{StaticResource FieldLabel}" Text="Product ID (optional)" />
+                                <TextBox x:Name="ProductIdTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="10,6"
+                                         VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Actions -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="RunButton" Grid.Column="0" Content="Run validation" Style="{DynamicResource AccentButton}"
+                                    Padding="14,9" FontSize="13" Click="RunButton_Click" />
+                            <Button x:Name="CancelButton" Grid.Column="2" Content="Cancel" Style="{DynamicResource GlassButton}"
+                                    Padding="12,9" FontSize="12" IsEnabled="False" Click="CancelButton_Click" />
+                            <Button x:Name="SaveReportButton" Grid.Column="4" Content="Save report JSON" Style="{DynamicResource GlassButton}"
+                                    Padding="12,9" FontSize="12" IsEnabled="False" Click="SaveReportButton_Click" />
+                        </Grid>
+
+                        <TextBlock x:Name="StatusText" Style="{StaticResource HintText}" Text="Ready" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ═══ Result ═══ -->
+                <Border Grid.Column="2" Style="{DynamicResource GlassCard}" Padding="18" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="ResultTitleText" Grid.Column="0" Style="{StaticResource SectionTitle}" Text="Result"
+                                       VerticalAlignment="Center" />
+                            <Border x:Name="BadgeBorder" Grid.Column="1" CornerRadius="6" Padding="10,4"
+                                    Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
+                                <TextBlock x:Name="BadgeText" Text="NO RUN YET" FontSize="11" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <TextBlock x:Name="EmptyHintText" Style="{StaticResource HintText}" Text="No report yet." Margin="0,4,0,4" />
+
+                        <StackPanel x:Name="ResultBody" Visibility="Collapsed">
+                            <!-- Metrics -->
+                            <Border Background="{DynamicResource InsetBrush}" CornerRadius="{StaticResource CornerMd}"
+                                    BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" Padding="14,8" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock x:Name="MetricSamplesLabel" Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="Samples evaluated" />
+                                    <TextBlock x:Name="MetricSamplesValue" Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                    <TextBlock x:Name="MetricDetectionLabel" Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="Detection rate" />
+                                    <TextBlock x:Name="MetricDetectionValue" Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                    <TextBlock x:Name="MetricFprLabel" Grid.Row="2" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="False-positive rate" />
+                                    <TextBlock x:Name="MetricFprValue" Grid.Row="2" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                    <TextBlock x:Name="MetricMinSizeLabel" Grid.Row="3" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="Min detectable size" />
+                                    <TextBlock x:Name="MetricMinSizeValue" Grid.Row="3" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                    <TextBlock x:Name="MetricProfileLabel" Grid.Row="4" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="Algorithm profile" />
+                                    <TextBlock x:Name="MetricProfileValue" Grid.Row="4" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                    <TextBlock x:Name="MetricCameraLabel" Grid.Row="5" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="Camera resolution" />
+                                    <TextBlock x:Name="MetricCameraValue" Grid.Row="5" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                    <TextBlock x:Name="MetricGeneratedLabel" Grid.Row="6" Grid.Column="0" Style="{StaticResource MetricLabel}" Text="Generated at (UTC)" />
+                                    <TextBlock x:Name="MetricGeneratedValue" Grid.Row="6" Grid.Column="1" Style="{StaticResource MetricValue}" Text="—" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Breakdown -->
+                            <TextBlock x:Name="BreakdownTitleText" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Text="Defect type breakdown" />
+                            <Border Background="{DynamicResource InsetBrush}" CornerRadius="{StaticResource CornerMd}"
+                                    BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" Padding="10,6" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <Grid Margin="4,2,4,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="80" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="ColTypeText" Grid.Column="0" Style="{StaticResource HintText}" Text="Defect type" />
+                                        <TextBlock x:Name="ColTotalText" Grid.Column="1" Style="{StaticResource HintText}" Text="Total" />
+                                        <TextBlock x:Name="ColDetectedText" Grid.Column="2" Style="{StaticResource HintText}" Text="Detected" />
+                                        <TextBlock x:Name="ColRateText" Grid.Column="3" Style="{StaticResource HintText}" Text="Rate" />
+                                    </Grid>
+                                    <ItemsControl x:Name="BreakdownList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="4,3">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="60" />
+                                                        <ColumnDefinition Width="70" />
+                                                        <ColumnDefinition Width="80" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding DefectType}" FontSize="12"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Total}" FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Detected}" FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Rate}" FontSize="12"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="BreakdownEmptyText" Style="{StaticResource HintText}" Text="No defect type breakdown" Margin="4,3" Visibility="Collapsed" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Notes -->
+                            <TextBlock x:Name="NotesTitleText" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Text="Notes" />
+                            <TextBox x:Name="NotesTextBox" Style="{DynamicResource GlassTextBox}" IsReadOnly="True" FontSize="12"
+                                     Padding="10,6" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="110"
+                                     VerticalScrollBarVisibility="Auto" Margin="0,0,0,12" />
+
+                            <!-- Evidence -->
+                            <TextBlock x:Name="EvidenceTitleText" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Text="Evidence" />
+                            <Border Background="{DynamicResource InsetBrush}" CornerRadius="{StaticResource CornerMd}"
+                                    BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" Padding="10,6">
+                                <StackPanel>
+                                    <ItemsControl x:Name="EvidenceList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="4,3">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding DisplayName}" FontSize="12" FontFamily="Consolas"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                                    <Button Grid.Column="1" Content="Open" Tag="{Binding Path}" Style="{DynamicResource GlassButton}"
+                                                            Padding="10,3" FontSize="11" Margin="8,0,0,0" Click="OpenEvidence_Click" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="EvidenceEmptyText" Style="{StaticResource HintText}" Text="No evidence files" Margin="4,3" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

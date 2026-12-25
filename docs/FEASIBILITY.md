@@ -1,10 +1,14 @@
 # Feasibility validation, CameraBridge adapter, PLC result binding and multi-camera registry
 
-This guide covers the M7 foundation layer of VirtualPathVision: a live CameraBridge HTTP
-adapter, quality feasibility validation against the shared `feasibility-report.v1` contract,
-inspection-verdict binding to PLC points, and multi-camera registration/routing. All four
-areas are headless-testable and verified against local fake HTTP/TCP endpoints and the
-in-memory PLC simulator — no NuGet additions, no hardware, no broker.
+This guide covers the M7 layer of VirtualPathVision: a live CameraBridge HTTP adapter,
+quality feasibility validation against the shared `feasibility-report.v1` contract,
+inspection-verdict binding to PLC points, multi-camera registration/routing, and the WPF
+panels that expose them (`质量可行性` / `多相机` / PLC result-binding dialog). The core
+logic is headless-testable and verified against local fake HTTP/TCP endpoints and the
+in-memory PLC simulator; the adapter and live feasibility path are additionally validated
+against the **real** `VirtualPathCore.CameraBridge --serve` process from the sibling
+`virtual-path-core` repository (`LiveCameraBridgeTests` + `scripts/verify-live-camerabridge.ps1`).
+No NuGet additions, no hardware, no broker.
 
 ```mermaid
 flowchart LR
@@ -24,6 +28,9 @@ flowchart LR
 | Feasibility validation + REST | `VirtualPathVision/Feasibility/`, `Integration/LocalApiServer.cs` | `FeasibilityTests` (139 assertions) |
 | PLC result binding | `VirtualPathVision/Industrial/Plc/InspectionPlcBinding.cs`, `PlcResultPublisher.cs` | `PlcResultBindingTests` (48 assertions) |
 | Multi-camera management | `VirtualPathVision/MultiCamera/` | `MultiCameraTests` (64 assertions) |
+| Live Core CameraBridge validation | real `VirtualPathCore.CameraBridge --serve` child process | `LiveCameraBridgeTests` (20 assertions; skip-style passes when Core/GL is unavailable) |
+| WPF panel logic (view-models) | `FeasibilityPanelController`, `PlcResultBindingController`, `MultiCameraPanelController` | `UiControllersTests` (58 assertions) |
+| WPF views | `Views/FeasibilityPanel.xaml`, `Views/MultiCameraPanel.xaml`, `PlcResultBindingWindow.xaml`, `Views/IndustrialPanel.xaml` (button) | not unit-tested (GUI) |
 
 ---
 
@@ -105,6 +112,20 @@ await foreach (CameraFrame live in client.OpenMjpegStreamAsync(ct))  // MJPEG ->
   later calls throw `ObjectDisposedException`.
 - **Base URL** — `http://host:port`, `http://host:port/` and `http://host:port/cam1` all
   normalize to the same base; `CameraId` must be a single path segment.
+- **Transport compatibility with Core's hand-rolled server** — `VirtualPathCore.CameraBridge`'s
+  `MjpegServer` is a minimal `TcpListener` server that reads only the first request line, writes
+  the response and closes the socket while the rest of the HTTP request headers are still unread.
+  On Windows that close sends a TCP RST which can discard the still-buffered body, so .NET's
+  `HttpClient` fails with "Error while copying content to a stream" on most `/cam1/depth` and
+  `/cam1/rgb` requests (curl usually wins the race; .NET does not). `CameraBridgeClient` therefore
+  detects a truncated/aborted `HttpClient` response (an `HttpRequestException` that is not a
+  connect error), retries the same GET with a bare request line (`GET <path> HTTP/1.0\r\n`, which
+  leaves nothing unread so the server closes with a clean FIN) and remembers that preference for
+  later one-shot calls (`CameraBridgeHttpTransport`, in `CameraBridge/CameraBridgeHttpTransport.cs`).
+  Standard HTTP servers (the fake bridge in tests, Kestrel, nginx, …) keep using the normal
+  `HttpClient` path and never enter the fallback; injected `HttpClient`s and `https` URLs are
+  unchanged. The MJPEG stream always uses `HttpClient` (the connection stays open while streaming,
+  so the early close does not apply).
 
 ---
 
@@ -433,11 +454,120 @@ await manager.StopAsync();
   change → new session); `RemoveCameraAsync` stops the session, drops the handler and removes
   the registration; `Dispose`/`DisposeAsync` are idempotent.
 
-The XAML UI does not yet surface the registry/manager (headless foundation only).
+The multi-camera panel (`多相机`) exposes the registry and manager; see section 6.
 
 ---
 
-## 6. Contract fixtures and tests
+## 6. WPF UI layer (M7)
+
+Three UI entry points are wired into the existing WPF shell. Each panel is code-behind + XAML
+using the existing theme resources (`GlassCard`, `GlassTextBox`, `GlassButton`, `AccentButton`,
+…), localized through `TranslationService` + `Strings.resx` / `Strings.en.resx`, and delegates
+all logic to a WPF-free controller so it can be unit-tested headlessly.
+
+### 6.1 Sidebar entries
+
+The workspace group gains two navigation items (Segoe MDL2 icons `E73E` and `E714`):
+
+| Sidebar label (EN / ZH) | Tag | Panel |
+|---|---|---|
+| Feasibility / 可行性 | `Feasibility` | `Views/FeasibilityPanel.xaml` |
+| Cameras / 多相机 | `MultiCamera` | `Views/MultiCameraPanel.xaml` |
+
+Both panels start collapsed, keep working when nothing is configured (empty registry, default
+form values), and refresh their texts on language switch (`RefreshAllTexts`).
+
+### 6.2 Quality feasibility panel (`FeasibilityPanel` + `FeasibilityPanelController`)
+
+Form fields (all strings in the controller, parsed invariant-first with friendly errors):
+
+| Field | Default | Notes |
+|---|---|---|
+| Source | Synthetic / CameraBridge live / Dataset folder | switches the visible URL/labels vs folder row |
+| CameraBridge URL | `http://127.0.0.1:8080` | must be an absolute `http(s)` URL |
+| Live frame labels | empty | comma-separated positional labels (`good` or a defect type); empty = frames are evidence only |
+| Dataset folder | empty | `Browse…` uses `OpenFolderDialog`; must contain `labels.jsonl` (checked by the validator) |
+| Algorithm profile | empty = validator default | 128 char limit |
+| Defect types | `scratch, spot, stain` | comma/semicolon separated, lower-cased, de-duplicated |
+| Min / Max defect size (mm) | `0.4` / `2.0` | positive, max ≥ min |
+| Sample / frame count | `30` | synthetic count, dataset limit or live `frameCount` |
+| Random seed | `42` | |
+| Min detection rate / Max false-positive rate | `0.9` / `0.05` | 0..1 |
+| Scenario ID / Product ID | empty | optional, ≤ 128 chars |
+
+- **Run / Cancel** — `RunAsync` executes `FeasibilityRunService.RunAsync` on a worker thread
+  (synthetic/dataset validation is CPU-bound), exposes `IsBusy`, and `Cancel()` triggers the
+  cancellation token checked between samples. The panel disables Run while busy, enables Cancel
+  only while busy, and shows a localized status line (running / completed / cancelled / failed
+  with the error message).
+- **Result summary** — feasible badge (`FEASIBLE` / `NOT FEASIBLE` / `NO RUN YET`), samples
+  evaluated, detection rate, false-positive rate, min detectable size, algorithm profile, camera
+  resolution/model, generated-at, defect-type breakdown table (type / total / detected / rate),
+  notes and evidence file list.
+- **Evidence** — every row has an **Open** button that launches the file with the shell
+  (`Process.Start(UseShellExecute=true)`); missing files report an error instead of throwing.
+- **Save report JSON** — `SaveFileDialog` → `FeasibilityPanelController.SaveReport` writes
+  indented contract-v1 JSON (`feasibility-report-<timestamp>.json`).
+- The panel shares `IntegrationHub.Feasibility` (attached from `MainWindow`), so runs started in
+  the UI are also visible through `GET /api/v1/feasibility`; when the local API is disabled it
+  falls back to an equivalent standalone `FeasibilityRunService` built from
+  `Integration.Feasibility` config.
+- `FeasibilityPanelController` is covered by `UiControllersTests`: form → request for all three
+  source modes, 12 invalid-input cases, run with a deterministic fake detector through the real
+  `FeasibilityRunService` (report, store, busy events, evidence files), domain errors, cancel
+  (stops early, sets `LastRunCancelled`), and report saving/round-trip.
+
+### 6.3 PLC result binding dialog (`PlcResultBindingWindow` + `PlcResultBindingController`)
+
+Opened from the new **Result binding… / 结果绑定…** button in the Industrial page's PLC card
+(`IndustrialPanel.PlcResultBindingRequested`). `MainWindow` passes the currently connected
+`IPlcClient` (InMemory / S7 / Modbus RTU) and its display name when one exists; otherwise the
+dialog creates its own private `InMemoryPlcClient` simulator, so the panel works with nothing
+configured.
+
+- **Editable binding grid** — rows for PASS, NG, RECHECK (bit points, default `M20.0`–`M20.2`),
+  Result ready latch (`M20.3`, empty disables), Order ID low / high words, SN start word
+  (defaults empty → disabled) and SN word count (`8`, 1..64); Type and Value columns show
+  `Bit`/`Word` and the meaning of each point. Address parsing accepts `M20.0` (case-insensitive)
+  and `DB3.DBW0` / `DB3.0` / `DB3.DW0`.
+- **Publish result** — Verdict dropdown (PASS / NG / RECHECK), optional Order ID and SN inputs →
+  `PlcResultBindingController.PublishAsync` → `PlcResultPublisher.PublishAsync` (validates the
+  binding, auto-connects, writes ready latch → verdict bits → order/SN words → ready latch and
+  reads everything back). The output box shows the formatted result + read-back.
+- **Read back** — `ReadBackAsync` (auto-connects) → `PlcResultPublisher.ReadResult()`; warns when
+  the verdict bits are not one-hot.
+- With the in-memory simulator, word blocks referenced by the binding (e.g. `DB3` for order/SN)
+  are created on demand (`SeedBlock(64)`), so optional word bindings work out of the box.
+- Validation errors, connect failures and invalid order-id text are displayed in the output box
+  (never crash the dialog). Disposing the dialog disposes only a controller-owned simulator,
+  never a PLC client borrowed from `MainWindow`.
+
+### 6.4 Multi-camera panel (`MultiCameraPanel` + `MultiCameraPanelController`)
+
+- **Registry path** — `%LOCALAPPDATA%\VirtualPathVision\cameras.json` (persisted with
+  `CameraRegistry.Save`, loaded on startup; a missing file = empty registry, malformed JSON or
+  unsupported schema version is reported in an inline error banner instead of throwing).
+- **Editor** — ID, name, station, line, endpoint URL (CameraBridge) or local device index
+  (either one is required; both may be filled), enabled checkbox. **Save camera** adds a new
+  camera or updates the existing id in place (registry validation errors are shown inline),
+  **New** clears the editor, **Remove** deletes the selected camera. Every mutation persists
+  the JSON registry immediately.
+- **Start all / Stop all** — `MultiCameraPanelController.StartAsync` / `StopAsync`; stopping
+  persists the intrinsics cache refreshed while running. **Reload** re-reads the file (refused
+  while running), **Save registry** writes the current registry on demand.
+- **Live list** — refreshed every 500 ms while the panel is visible: name, id, station/line,
+  endpoint or `device #n`, status dot + text (`Offline` / `Online` / `Reconnecting` / `Error`),
+  FPS, last frame time (local time `HH:mm:ss.fff`) and error message. Selecting a row loads it
+  into the editor. A disabled or local-device camera shows the explanatory message from
+  `MultiCameraManager` in the error column.
+- `UiControllersTests` covers editor validation, add/update/remove + JSON persistence, reload
+  refusal while running, malformed/unsupported/writable-path resilience, and a full run against
+  four fake CameraBridge servers (two streaming, one disabled, one local-device) including
+  disable/re-enable, stop, and intrinsics restored by a fresh controller.
+
+---
+
+## 7. Contract fixtures and tests
 
 - `VirtualPathVision.Tests/contracts/feasibility-report.v1.schema.json` and
   `contracts/examples/feasibility-report.json` are **copies** from
@@ -455,26 +585,73 @@ The XAML UI does not yet surface the registry/manager (headless foundation only)
   (`multipart/x-mixed-replace; boundary=vpframe`, `Content-Length` per part) and supports
   transient failures, delays, stream errors, abrupt closes, stalls and restart on the same port.
 
+- `LiveCameraBridgeTests` (20 assertions) launches the **real**
+  `VirtualPathCore.CameraBridge --serve --scene inspection-line` process from the sibling Core
+  repository on a free loopback port (640×480, 20 fps), waits for `/cam1/intrinsics` and checks:
+  intrinsics (resolution, positive/centred fx/fy/cx/cy, mm depth unit, near/far, pose), depth PNG
+  signature + decoded mm array (intrinsics-sized, finite, real scene geometry), RGB JPEG
+  signature + decoded colour frame with content, `CaptureFrameAsync` pairing, the MJPEG stream
+  (≥ 3 paired frames within 15 s, increasing sequence numbers, `Connected` status), a reconnect
+  scenario (bridge killed, client retries, second bridge started on the same port, client
+  recovers with `Retries > 0`), `FeasibilityRunService` with labelled **and** unlabelled live
+  frames (evidence-only note, metrics excluded), and `POST /api/v1/feasibility` through
+  `LocalApiServer` with `cameraSource = { type: "cameraBridge", baseUrl, frameCount, labels }`
+  returning a feasible contract-v1 report with the live bridge resolution and saved evidence.
+  The suite is self-discovering: `VIRTUAL_PATH_CORE_CAMERABRIDGE_EXE`, `VIRTUAL_PATH_CORE_REPO`,
+  or the sibling `..\virtual-path-core` folder; if no binary exists it runs
+  `dotnet build VirtualPathCore.CameraBridge` once; binaries are looked up under
+  `bin/{Release,Debug}/net8.0{,-windows}[/win-x64]`. When the Core repo, the binary or a
+  headless OpenGL context is unavailable (or the bridge exits / does not become ready in 45 s)
+  the suite prints `PASS [SKIP]` with the captured stdout/stderr and does not fail the runner.
+  The process is always killed in `finally`.
+- `UiControllersTests` (58 assertions) covers the three extracted panel controllers described in
+  section 6.
+- `scripts/verify-live-camerabridge.ps1` is a standalone PowerShell 5.1+ smoke check for the real
+  Core bridge (same discovery/build fallback, raw request-line HTTP checks for intrinsics / depth
+  PNG / RGB JPEG / MJPEG frame count, process killed in `finally`, exit code 0/1). Useful when
+  running outside the test runner (for example against a freshly built Core checkout):
+
 ```powershell
 dotnet build VirtualPathVision.sln
 dotnet run --project VirtualPathVision.Tests
-# 780 assertions pass: 427 existing + 102 camera bridge + 139 feasibility + 48 PLC result binding + 64 multi-camera
+# 858 assertions pass (with virtual-path-core available):
+#   427 existing + 102 camera bridge + 139 feasibility + 48 PLC result binding + 64 multi-camera
+#   + 20 live CameraBridge (real Core process) + 58 UI controller
+# Without the sibling Core repo / binary the live suite reports 1 SKIP-style pass instead of 20 checks.
+
+pwsh -File scripts\verify-live-camerabridge.ps1
+# [verify-live-camerabridge] CameraBridge is ready on http://127.0.0.1:<port> ...
+# === verify-live-camerabridge: 7 passed, 0 failed ===
 ```
 
-## 7. Status and limitations
+## 8. Status and limitations
 
-- **Live validation against Virtual-Path-Core's CameraBridge has not been run in CI**; the
-  adapter is verified against fake servers that reproduce the documented wire contract. The
-  3D Vision panel still uses its own ~1 fps `/cam1/depth` polling and does not yet consume
-  `CameraBridgeClient`.
-- **Live CameraBridge feasibility** needs ground-truth labels (`cameraSource.labels`) — Core
-  serves no per-frame defect labels over HTTP.
-- **UI integration** for feasibility requests/reports, the PLC result publisher and the
-  multi-camera registry/manager is not wired into the WPF panels yet (all APIs are headless).
-- **Local device cameras** (`deviceIndex`) are stored/listed by the registry but not opened by
-  `MultiCameraManager`.
+- **Live validation** was executed on this machine against
+  `virtual-path-core/VirtualPathCore.CameraBridge/bin/Release/net8.0/win-x64` (`--serve --scene
+  inspection-line`, 640×480): process ready, intrinsics/depth/RGB decoded, MJPEG streamed paired
+  frames, restart-reconnect recovered and `POST /api/v1/feasibility` with `cameraSource =
+  cameraBridge` returned a feasible report. The 3D Vision panel still uses its own ~1 fps
+  `/cam1/depth` polling and does not yet consume `CameraBridgeClient`; a 30-minute soak test and
+  multi-camera 4–8 × 1080p load test have not been run yet.
+- **Live CameraBridge feasibility needs ground-truth labels** (`cameraSource.labels`) — Core
+  serves no per-frame defect labels over HTTP. Without labels, captured frames are saved as
+  evidence only, `sampleCount` is 0 and the report is `feasible=false`; the UI accepts a
+  comma-separated label list (for example `good, good, scratch`) and uses dataset mode
+  (`labels.jsonl`) when per-frame labels are unavailable. Live camera frames are rendered from a
+  looping animation, so detection/FPR values are not a stable measurement on live sources.
+- **WPF views were not visually inspected** (headless build environment); they compile cleanly,
+  reuse existing styles/controls, and were exercised in an off-screen STA smoke check
+  (instantiate the panels and dialog with the real theme, run a 6-sample synthetic validation
+  through the Feasibility panel, toggle source modes and language, publish + read back with
+  order id / SN through the PLC dialog); layout at very small window widths may still need
+  polish. The runtime smoke check is a development aid, not part of the regression runner.
+- **Live camera status polling** in the multi-camera panel refreshes the list every 500 ms while
+  visible (no per-frame UI throttling beyond that); frame previews are not shown in the panel.
+- **Local device cameras** (`deviceIndex`) are stored/listed by the registry and panel but not
+  opened by `MultiCameraManager`; they stay `Offline` with an explanatory message.
 - **Synthetic generator** treats `sizeMm` as a nominal scale (`sizeMm × PixelsPerMm` pixels);
   it is not a radiometric camera simulation. Class accuracy (scratch/spot/stain) is not part
   of the feasibility report, only NG detection.
-- **PLC result binding** is verified on `InMemoryPlcClient`; S7/Modbus hardware and the DB
-  blocks used for order/SN words are not yet validated on live PLCs.
+- **PLC result binding** is verified on `InMemoryPlcClient` and in the dialog / panel controller
+  tests; S7/Modbus hardware and the DB blocks used for order/SN words are not yet validated on
+  live PLCs. The dialog shares the Industrial page's connected PLC client when available.

@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-780%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-858%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -71,10 +71,10 @@
 | **Agentic 复检** | 对不确定工件调整灵敏度/对比度重新检测；每一步工具调用写入 JSONL，最终给出 pass / reject / quarantine / escalate。 |
 | **3D 视觉** | 从 Virtual-Path-Core 或本地文件读取深度；交互式点云查看、ROI/滤波、聚类、RANSAC 平面、ICP 配准、网格化与表面匹配。 |
 | **PLC 与工业通信** | 协议无关的配方/报警层，DB1/DB2 + M10 握手，内存仿真器、S7.NetPlus（可选 CPU 型号）与 Modbus RTU 适配器；同时支持 Modbus TCP（U16/U32/F32、字节序、批量点表）、OPC UA（用户名认证、安全策略/模式、批量读取、订阅）、可配置的 PASS/NG/RECHECK 结果点位绑定（M20 位 + 订单号/SN 字）和 MES 上报。 |
-| **可行性验证、实时相机与多相机** | CameraBridge HTTP 实时源适配器（内参、16 位深度 PNG→毫米、RGB JPEG、MJPEG 配对及重试/重连）、通过回环 `POST /api/v1/feasibility` 输出契约 v1 质量可行性报告（含证据与产物 JSON）、以及带 JSON 持久化、按相机路由与故障隔离的多相机注册表/管理器。见 [可行性验证说明](docs/FEASIBILITY.md)。 |
+| **可行性验证、实时相机与多相机** | CameraBridge HTTP 实时源适配器（内参、16 位深度 PNG→毫米、RGB JPEG、MJPEG 配对及重试/重连；已对接真实 `VirtualPathCore.CameraBridge --serve` 进程验证）、通过 **质量可行性** 页面或回环 `POST /api/v1/feasibility` 输出契约 v1 质量可行性报告（含证据与产物 JSON）、带实时状态（在线/离线/重连/错误、FPS、最近帧、错误信息）的 **多相机** 注册表/管理器，以及 **PLC 结果点位绑定** 对话框（PASS/NG/RECHECK → PLC 点位，发布 + 回读）。见 [可行性验证说明](docs/FEASIBILITY.md)。 |
 | **系统集成** | 本地回环 REST + OpenAPI 3 + SSE 结果流、通用 Webhook、无第三方依赖的 MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）及 JSONL 审计日志，均有无界面测试覆盖。 |
 | **多云服务** | 对象存储支持 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、GCS（S3 HMAC）、MinIO/自定义 S3 与 Azure Blob SAS；NG 告警推送支持钉钉、企业微信、飞书/Lark、Slack、Teams 与通用 Webhook；云视觉推理支持 KServe v2/Triton 与通用 JSON。带真实健康检查与无界面测试。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 780 项回归断言。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 858 项回归断言（含 20 项针对真实 Core CameraBridge 的实机断言，需本机存在 `virtual-path-core`）。 |
 
 ### 完整功能列表
 
@@ -98,7 +98,7 @@
 - **工业互联** – Modbus TCP（U16 / U32 / F32 及 ABCD/BADC/CDAB/DCBA 字序、批量区段、多寄存器写入）、OPC UA 客户端（匿名或用户名/密码、安全策略/模式、批量读取、订阅）、串口 / TCP 条码枪，以及 CSV/SQLite 报工导出
 - **系统集成层** – 本地回环 REST + OpenAPI 3 + Server-Sent Events、通用 HTTP Webhook、MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）、统一 camelCase 结果 Schema 与 JSON Lines 审计日志；详见[系统集成接口](#系统集成接口rest--openapi--sse--webhook--mqtt--审计日志)
 - **PLC 配方/报警层** — 协议无关的 `IPlcClient`、S7 风格 DB1/DB2 布局、M10 握手、内存仿真器与测试（S7.NetPlus 与 Modbus RTU 适配器、Industrial 页 PLC 卡片已包含并本地化；Snap7 本地联调待接入；见 [协议说明](docs/PLC_PROTOCOL.md)）
-- **可行性验证、CameraBridge 实时源、PLC 结果绑定与多相机** — `CameraBridgeClient` 读取 Core 的 `/cam1/intrinsics`、`/cam1/depth`（16 位 PNG → 毫米）、`/cam1/rgb` 与 `/cam1` MJPEG 流，带重试/退避、断线重连与状态跟踪；`FeasibilityValidator` 用确定性合成样本、带标注数据集目录或实时 CameraBridge 帧运行表面缺陷检测流程，生成带证据的契约 v1 报告并通过 `POST /api/v1/feasibility`（及列表/查询）暴露；`InspectionPlcBinding` + `PlcResultPublisher` 把 PASS/NG/RECHECK 写入可配置 PLC 点位（默认 M20.0–M20.3）并可附带订单号 / SN 字与回读；`CameraRegistry` + `MultiCameraManager` 持久化相机定义并并发运行按相机路由、故障隔离的会话。见 [可行性验证与多相机说明](docs/FEASIBILITY.md)
+- **可行性验证、CameraBridge 实时源、PLC 结果绑定与多相机** — `CameraBridgeClient` 读取 Core 的 `/cam1/intrinsics`、`/cam1/depth`（16 位 PNG → 毫米）、`/cam1/rgb` 与 `/cam1` MJPEG 流，带重试/退避、断线重连与状态跟踪（并针对 Core 手写服务器“提前关闭连接”导致 .NET HTTP 响应被重置的问题提供裸请求行回退传输）；`FeasibilityValidator` 用确定性合成样本、带标注数据集目录或实时 CameraBridge 帧运行表面缺陷检测流程，生成带证据的契约 v1 报告并通过 `POST /api/v1/feasibility`（及列表/查询）暴露；`InspectionPlcBinding` + `PlcResultPublisher` 把 PASS/NG/RECHECK 写入可配置 PLC 点位（默认 M20.0–M20.3）并可附带订单号 / SN 字与回读；`CameraRegistry` + `MultiCameraManager` 持久化相机定义并并发运行按相机路由、故障隔离的会话。**WPF 界面**：侧栏新增 **可行性** 页（`质量可行性`：合成 / CameraBridge 实时 / 数据集三种来源的表单、运行/取消、可行徽标、检出率/误报率/最小可检尺寸、缺陷类型明细、证据文件“打开”、保存报告 JSON，并与 REST 共享同一服务）与 **多相机** 页（`多相机`：注册表编辑与 JSON 持久化、启动/停止、实时状态/FPS/最近帧/错误列表）；Industrial 页 PLC 卡片新增 **结果绑定…** 按钮，打开 PLC 结果点位绑定对话框（PASS/NG/RECHECK + 就绪锁存/订单号/SN 的可编辑点位表，发布结果与回读，使用当前连接的 PLC 或内置内存模拟器）。由 `LiveCameraBridgeTests` 与 `scripts/verify-live-camerabridge.ps1` 对接真实 Core `CameraBridge --serve --scene inspection-line` 进程验证。见 [可行性验证与多相机说明](docs/FEASIBILITY.md)
 - **3D 视觉** — 从 Virtual-Path-Core（`/cam1/depth`、`/cam1/rgb`、`/cam1/intrinsics`）、本地文件、图片序列、PLY/PCD 点云和 OBJ/STL 网格获取数据；可拾取点的交互式 3D 点云视图；带畸变校正的深度图转点云；包围盒/球体/位姿 ROI；中值/双边深度滤波、体素降采样、统计/半径离群点滤波；欧氏连通域聚类与单簇选择；RANSAC/多平面拟合、点到平面距离统计与平面坐标系；主成分/特征粗配准 + 点到点/点到面 ICP、多视角配准与融合；Delaunay/深度网格/Surface Nets 隐式重建、网格平滑、补洞与 PLY/PCD/OBJ/STL 导出；OpenCV 与 ROS `camera_info` YAML 标定导出；多模板 3D 表面匹配、模型存取（`.sm3d`）与 ICP 精化。见 [3D 视觉说明](docs/3D_VISION.md)
 - **自适应布局** – 窄窗口自动堆叠；2K/4K 屏清晰（PerMonitorV2 DPI）
 - **图片分析** – 加载静态图片并应用完整处理流水线
@@ -468,6 +468,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   ├── App.xaml / App.xaml.cs       # 应用入口、DI 容器、全局异常兜底
 │   ├── MainWindow.xaml / .cs        # 主界面、导航与事件编排
 │   ├── SettingsWindow.xaml / .cs    # 设置窗口（语言 + 主题）
+│   ├── PlcResultBindingWindow.xaml / .cs # PLC 结果点位绑定对话框（PASS/NG/RECHECK 点位表、发布与回读）
 │   ├── ThemeService.cs              # 明/暗/跟随系统 主题切换
 │   ├── TranslationService.cs        # i18n 单例服务（INotifyPropertyChanged）
 │   ├── UserSettings.cs              # user_settings.json 的加锁 + 原子读写
@@ -488,8 +489,10 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   ├── Vision3DPanel.xaml / .cs  # 3D 深度图转点云、滤波、拟合、配准与表面匹配
 │   │   ├── Controls/PointCloudView.cs # 软件渲染的可交互 3D 点云视图
 │   │   ├── CloudPanel.xaml / .cs    # 多云对象存储 / 告警推送 / 云推理 + AWS IoT / Lambda
-│   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / 条码枪 / 报工
+│   │   ├── IndustrialPanel.xaml / .cs   # Modbus / OPC UA / 条码枪 / 报工 / PLC 结果绑定入口
 │   │   ├── ProductionLineCard.xaml / .cs # 产线统计卡片（计数 / 良率 / MES）
+│   │   ├── FeasibilityPanel.xaml / .cs  # 质量可行性：请求表单 + 报告摘要/缺陷明细/证据
+│   │   ├── MultiCameraPanel.xaml / .cs  # 多相机：注册表编辑 + 实时状态列表（启动/停止）
 │   │   └── LogPanel.xaml / .cs      # 应用日志
 │   ├── AI/                          # 主动感知、卡尔曼跟踪、数字孪生、缺陷判定
 │   ├── Cloud/                       # 多云服务（不引入额外 NuGet 包）
@@ -512,9 +515,11 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   ├── MesClient.cs             # MES 网关客户端（见上文协议）
 │   │   └── Plc/                     # 协议无关的 PLC 配方/报警 + 检测结果绑定
 │   │       ├── InspectionPlcBinding.cs # PASS/NG/RECHECK + 订单号/SN → PLC 点位（默认 M20.0–M20.3）
-│   │       └── PlcResultPublisher.cs   # 串行化写入、可选 DB3 字与回读
+│   │       ├── PlcResultPublisher.cs   # 串行化写入、可选 DB3 字与回读
+│   │       └── PlcResultBindingController.cs # 绑定对话框逻辑：点位表解析、发布 / 回读
 │   ├── CameraBridge/                # Virtual-Path-Core CameraBridge 实时源适配器
 │   │   ├── CameraBridgeClient.cs    # 内参、16 位深度 PNG、RGB JPEG、MJPEG 配对与重试/重连
+│   │   ├── CameraBridgeHttpTransport.cs # Core 提前关闭 HTTP 连接的裸请求行回退传输
 │   │   ├── CameraBridgeImageCodec.cs # 16 位深度 PNG → 毫米，JPEG/PNG → RGB ColorFrame
 │   │   ├── MjpegMultipartReader.cs  # multipart/x-mixed-replace 解析器
 │   │   └── CameraBridgeModels.cs, CameraBridgeOptions.cs, CameraFrame.cs
@@ -522,10 +527,12 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   ├── FeasibilityValidator.cs  # 合成 / 数据集 / 实时样本 → 报告 + 证据
 │   │   ├── SyntheticFeasibilityGenerator.cs # 确定性毫米尺度缺陷样本生成
 │   │   ├── FeasibilityModels.cs     # 请求/报告 DTO（feasibility-report.v1）
-│   │   └── FeasibilityRunService.cs # 运行 id + 有界报告存储，供 REST 使用
+│   │   ├── FeasibilityRunService.cs # 运行 id + 有界报告存储，供 REST 使用
+│   │   └── FeasibilityPanelController.cs # 质量可行性页面逻辑：表单 → 请求、运行/取消、保存报告
 │   ├── MultiCamera/                 # 多相机注册表 + 并发会话管理器
 │   │   ├── CameraRegistry.cs        # 线程安全注册表、状态/内参缓存、JSON 持久化
-│   │   └── MultiCameraManager.cs    # 每相机会话、帧路由、重启/故障隔离
+│   │   ├── MultiCameraManager.cs    # 每相机会话、帧路由、重启/故障隔离
+│   │   └── MultiCameraPanelController.cs # 多相机页面逻辑：编辑校验、增改删、JSON 持久化、启动/停止
 │   ├── Integration/                 # 对外/对内系统集成（不引入额外 NuGet 包）
 │   │   ├── IntegrationHub.cs        # 扇出：结果缓存 + REST/OpenAPI/SSE + Webhook + MQTT + 审计
 │   │   ├── LocalApiServer.cs        # 基于 TcpListener 的回环 REST/OpenAPI/SSE
@@ -540,7 +547,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI 回退录制
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   └── face_detection_yunet_2023mar.onnx
-├── VirtualPathVision.Tests/         # 无界面回归测试（780 项断言，含 27 项 PLC 协议 + 48 项 PLC 结果绑定检查）
+├── VirtualPathVision.Tests/         # 无界面回归测试（858 项断言，含 27 项 PLC 协议 + 48 项 PLC 结果绑定 + 20 项真实 CameraBridge 实机 + 58 项 UI 控制器检查）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   ├── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
@@ -551,6 +558,8 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   ├── FeasibilityTests.cs          # 复制的契约 fixture、合成/数据集/实时运行、聚合数学、REST 接口
 │   ├── PlcResultBindingTests.cs     # 内存 PLC 仿真器上 PASS/NG/RECHECK + 订单号/SN 写入与回读
 │   ├── MultiCameraTests.cs          # 注册表 CRUD/持久化 + 管理器路由/故障隔离/恢复（假相机服务器）
+│   ├── LiveCameraBridgeTests.cs     # 真实 VirtualPathCore.CameraBridge --serve 进程：内参/深度/RGB/MJPEG、重连、实时可行性与 REST
+│   ├── UiControllersTests.cs        # 可行性 / PLC 绑定 / 多相机面板控制器（无界面）
 │   ├── FakeCameraBridgeServer.cs    # 进程内假 CameraBridge（TcpListener）+ 图像/等待辅助
 │   └── contracts/                   # 复制的 feasibility-report.v1 schema 与示例（来源见 README）
 ├── VirtualPathVision.Inspection/    # 无界面检测器、代理闭环、数据集与评测
@@ -559,7 +568,8 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   ├── MeshIo.cs                    # OBJ/STL 读写
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info 导出
 ├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
-├── docs/FEASIBILITY.md              # CameraBridge 适配器、可行性 API/报告、PLC 结果绑定、多相机
+├── docs/FEASIBILITY.md              # CameraBridge 适配器、可行性 API/报告、PLC 结果绑定、多相机、WPF 面板、实机验证
+├── scripts/verify-live-camerabridge.ps1 # 针对真实 Core CameraBridge 进程的独立实机冒烟脚本
 ├── docs/INTEGRATION.md              # REST/OpenAPI/SSE、Webhook、MQTT/Sparkplug B、审计接口契约
 ├── docs/CLOUD.md                    # 多云存储、告警推送、云推理、AWS IoT/Lambda 说明
 ├── VirtualPathVision.Benchmark/   # 命令行：dataset / eval / agent / probe / aws / all

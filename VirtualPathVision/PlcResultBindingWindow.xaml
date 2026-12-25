@@ -1,0 +1,169 @@
+<Window x:Class="VirtualPathVision.PlcResultBindingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PLC Result Binding" Icon="pack://application:,,,/VirtualPathVision;component/Resources/Brand/icon.ico" Width="780" Height="760"
+        Background="{DynamicResource BgBrush}" WindowStyle="None" AllowsTransparency="False"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" GlassFrameThickness="0" ResizeBorderThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title bar -->
+        <Grid Grid.Row="0" Background="{DynamicResource TitleBarBgBrush}"
+              MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <TextBlock x:Name="DialogTitle" Text="PLC Result Binding" Foreground="{DynamicResource TextPrimaryBrush}"
+                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                    Style="{DynamicResource TitleBarCloseButton}" Click="CloseButton_Click"
+                    HorizontalAlignment="Right"/>
+        </Grid>
+
+        <!-- Content -->
+        <Border Grid.Row="1" Background="{DynamicResource GlassBgBrush}" Margin="12,8,12,12" Padding="20"
+                CornerRadius="12" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                               TextWrapping="Wrap" Text="Map inspection verdicts to PLC points."/>
+                    <TextBlock x:Name="ClientText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,6,0,0" TextWrapping="Wrap" Text="Target PLC:"/>
+
+                    <!-- Editable binding grid -->
+                    <Border Background="{DynamicResource InsetBrush}" CornerRadius="{StaticResource CornerMd}"
+                            BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1"
+                            Padding="14,10" Margin="0,12,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="56"/>
+                                <ColumnDefinition Width="190"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Header -->
+                            <TextBlock x:Name="ColSignalText" Grid.Row="0" Grid.Column="0" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Signal" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="ColPointText" Grid.Row="0" Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="PLC point" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="ColTypeText" Grid.Row="0" Grid.Column="2" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Type" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="ColValueText" Grid.Row="0" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Text="Value" Margin="0,0,0,6"/>
+
+                            <!-- PASS -->
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="PASS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox x:Name="PassPointTextBox" Grid.Row="1" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="PassTypeText" Grid.Row="1" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Bit" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="PassValueText" Grid.Row="1" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="1 = active" Margin="0,0,0,6"/>
+
+                            <!-- NG -->
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="NG" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox x:Name="NgPointTextBox" Grid.Row="2" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="NgTypeText" Grid.Row="2" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Bit" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="NgValueText" Grid.Row="2" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="1 = active" Margin="0,0,0,6"/>
+
+                            <!-- RECHECK -->
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="RECHECK" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox x:Name="RecheckPointTextBox" Grid.Row="3" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="RecheckTypeText" Grid.Row="3" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Bit" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="RecheckValueText" Grid.Row="3" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="1 = active" Margin="0,0,0,6"/>
+
+                            <!-- READY latch -->
+                            <TextBlock x:Name="SignalReadyText" Grid.Row="4" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Text="Result ready latch" Margin="0,0,0,6"/>
+                            <TextBox x:Name="ReadyPointTextBox" Grid.Row="4" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="ReadyTypeText" Grid.Row="4" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Bit" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="ReadyValueText" Grid.Row="4" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="1 = active" Margin="0,0,0,6"/>
+
+                            <!-- Order ID low -->
+                            <TextBlock x:Name="SignalOrderLowText" Grid.Row="5" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Text="Order ID low word" Margin="0,0,0,6"/>
+                            <TextBox x:Name="OrderLowPointTextBox" Grid.Row="5" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="OrderLowTypeText" Grid.Row="5" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Word" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="OrderLowValueText" Grid.Row="5" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="order ID bits 0–15" Margin="0,0,0,6"/>
+
+                            <!-- Order ID high -->
+                            <TextBlock x:Name="SignalOrderHighText" Grid.Row="6" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Text="Order ID high word" Margin="0,0,0,6"/>
+                            <TextBox x:Name="OrderHighPointTextBox" Grid.Row="6" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="OrderHighTypeText" Grid.Row="6" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Word" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="OrderHighValueText" Grid.Row="6" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="order ID bits 16–31" Margin="0,0,0,6"/>
+
+                            <!-- SN start -->
+                            <TextBlock x:Name="SignalSnText" Grid.Row="7" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Text="SN start word" Margin="0,0,0,6"/>
+                            <TextBox x:Name="SnStartPointTextBox" Grid.Row="7" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,6"/>
+                            <TextBlock x:Name="SnStartTypeText" Grid.Row="7" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="Word" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="SnStartValueText" Grid.Row="7" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="ASCII, 2 chars per word" Margin="0,0,0,6"/>
+
+                            <!-- SN word count -->
+                            <TextBlock x:Name="SignalSnCountText" Grid.Row="8" Grid.Column="0" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Text="SN word count"/>
+                            <TextBox x:Name="SnWordCountTextBox" Grid.Row="8" Grid.Column="1" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,5" VerticalContentAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="SnCountTypeText" Grid.Row="8" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Text="—"/>
+                            <TextBlock x:Name="SnCountValueText" Grid.Row="8" Grid.Column="3" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Text="1–64"/>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="HintPointsText" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                               TextWrapping="Wrap" Text="Bit points look like M20.0; word points like DB3.DBW0."/>
+
+                    <!-- Publish section -->
+                    <TextBlock x:Name="PublishTitleText" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                               Margin="0,14,0,8" Text="Publish result"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock x:Name="VerdictLabel" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" Text="Verdict"/>
+                            <ComboBox x:Name="VerdictComboBox" Style="{DynamicResource GlassComboBox}" FontSize="12" SelectedIndex="0">
+                                <ComboBoxItem Content="PASS" Style="{DynamicResource GlassComboBoxItem}"/>
+                                <ComboBoxItem Content="NG" Style="{DynamicResource GlassComboBoxItem}"/>
+                                <ComboBoxItem Content="RECHECK" Style="{DynamicResource GlassComboBoxItem}"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="OrderIdLabel" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" Text="Order ID (optional)"/>
+                            <TextBox x:Name="OrderIdTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,6" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock x:Name="SnLabel" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" Text="Serial number SN (optional)"/>
+                            <TextBox x:Name="SnTextBox" Style="{DynamicResource GlassTextBox}" FontSize="12" Padding="8,6" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button x:Name="PublishButton" Content="Publish result" Style="{DynamicResource AccentButton}" Padding="16,8" FontSize="12" Click="PublishButton_Click"/>
+                        <Button x:Name="ReadBackButton" Content="Read back" Style="{DynamicResource GlassButton}" Padding="14,8" FontSize="12" Margin="8,0,0,0" Click="ReadBackButton_Click"/>
+                        <Button x:Name="CloseButton" Content="Close" Style="{DynamicResource GlassButton}" Padding="14,8" FontSize="12" Margin="8,0,0,0" Click="CloseButton_Click"/>
+                    </StackPanel>
+
+                    <!-- Output -->
+                    <TextBlock x:Name="OutputTitleText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" FontWeight="SemiBold" Margin="0,0,0,4" Text="PLC output"/>
+                    <Border Background="{DynamicResource InsetBrush}" CornerRadius="{StaticResource CornerMd}"
+                            BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" Padding="10,8">
+                        <TextBox x:Name="OutputTextBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                 Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontFamily="Consolas" FontSize="12" MinHeight="76" MaxHeight="150"
+                                 VerticalScrollBarVisibility="Auto" Text="Ready"/>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

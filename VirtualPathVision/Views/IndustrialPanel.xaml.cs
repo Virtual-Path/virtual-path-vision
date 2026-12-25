@@ -86,6 +86,7 @@ public partial class IndustrialPanel : UserControl
     public TextBlock PlcHeartbeatTextEl => PlcHeartbeatText;
     public CheckBox PlcSimulateNgCheckBoxEl => PlcSimulateNgCheckBox;
     public Button PlcSeedAlarmButtonEl => PlcSeedAlarmButton;
+    public Button PlcResultBindingButtonEl => PlcResultBindingButton;
 
     // Work Report
     public TextBox WorkOrderTextBoxEl => WorkOrderTextBox;
@@ -125,6 +126,7 @@ public partial class IndustrialPanel : UserControl
     public event EventHandler? PlcReadAlarmsRequested;
     public event EventHandler? PlcHeartbeatRequested;
     public event EventHandler? PlcSeedAlarmRequested;
+    public event EventHandler? PlcResultBindingRequested;
 
     // ── Constructor ──────────────────────────────────────────────────
 
@@ -155,6 +157,7 @@ public partial class IndustrialPanel : UserControl
         PlcReadAlarmsButton.Click += (_, _) => PlcReadAlarmsRequested?.Invoke(this, EventArgs.Empty);
         PlcHeartbeatButton.Click += (_, _) => PlcHeartbeatRequested?.Invoke(this, EventArgs.Empty);
         PlcSeedAlarmButton.Click += (_, _) => PlcSeedAlarmRequested?.Invoke(this, EventArgs.Empty);
+        PlcResultBindingButton.Click += (_, _) => PlcResultBindingRequested?.Invoke(this, EventArgs.Empty);
         PlcProtocolComboBox.SelectionChanged += PlcProtocolComboBox_SelectionChanged;
 
         ScanSourceComboBox.SelectionChanged += ScanSourceComboBox_SelectionChanged;
@@ -257,6 +260,7 @@ public partial class IndustrialPanel : UserControl
         PlcHeartbeatButton.Content = t.PlcHeartbeat;
         PlcSimulateNgCheckBox.Content = t.PlcSimulateNg;
         PlcSeedAlarmButton.Content = t.PlcSeedAlarm;
+        PlcResultBindingButton.Content = t.PlcBindButton;
         SectionPlcTitle.Text = t.PlcSectionTitle;
         PlcProtocolLabel.Text = t.PlcProtocol;
         PlcSimulatorItem.Content = t.PlcSimulator;
