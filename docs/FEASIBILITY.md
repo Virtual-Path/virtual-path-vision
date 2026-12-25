@@ -5,10 +5,13 @@ quality feasibility validation against the shared `feasibility-report.v1` contra
 inspection-verdict binding to PLC points, multi-camera registration/routing, and the WPF
 panels that expose them (`质量可行性` / `多相机` / PLC result-binding dialog). The core
 logic is headless-testable and verified against local fake HTTP/TCP endpoints and the
-in-memory PLC simulator; the adapter and live feasibility path are additionally validated
-against the **real** `VirtualPathCore.CameraBridge --serve` process from the sibling
-`virtual-path-core` repository (`LiveCameraBridgeTests` + `scripts/verify-live-camerabridge.ps1`).
-No NuGet additions, no hardware, no broker.
+in-memory PLC simulator, plus a **real in-process NModbus TCP slave loopback** for PLC result
+binding; the adapter and live feasibility path are additionally validated against the **real**
+`VirtualPathCore.CameraBridge --serve` process from the sibling `virtual-path-core` repository
+(`LiveCameraBridgeTests`, `CameraBridgeLoadTests`, `scripts/verify-live-camerabridge.ps1`,
+`scripts/verify-camerabridge-load.ps1`), and the WPF panels/dialogs/`MainWindow` are exercised
+off-screen on an STA thread with the real `App.xaml` resources and theme (`UiSmokeTests`).
+No NuGet additions (NModbus was already referenced), no hardware, no broker.
 
 ```mermaid
 flowchart LR
@@ -19,7 +22,7 @@ flowchart LR
     VALIDATOR --> REPORT["FeasibilityReport v1<br/>+ evidence + feasibility-report.json"]
     REPORT --> API["LocalApiServer<br/>POST/GET /api/v1/feasibility"]
     VERDICT["PASS / NG / RECHECK"] --> PUB["PlcResultPublisher<br/>InspectionPlcBinding"]
-    PUB --> PLC["IPlcClient<br/>InMemory / S7 / Modbus RTU"]
+    PUB --> PLC["IPlcClient<br/>InMemory / S7 / Modbus RTU / Modbus TCP"]
 ```
 
 | Area | Code | Test suite |
@@ -27,10 +30,12 @@ flowchart LR
 | CameraBridge adapter | `VirtualPathVision/CameraBridge/` | `CameraBridgeTests` (102 assertions) |
 | Feasibility validation + REST | `VirtualPathVision/Feasibility/`, `Integration/LocalApiServer.cs` | `FeasibilityTests` (139 assertions) |
 | PLC result binding | `VirtualPathVision/Industrial/Plc/InspectionPlcBinding.cs`, `PlcResultPublisher.cs` | `PlcResultBindingTests` (48 assertions) |
+| PLC result binding over Modbus TCP (real loopback) | `Industrial/Plc/ModbusPlcMapping.cs`, `ModbusTcpPlcClient.cs`, `ModbusRtuPlcClient.cs` | `ModbusLoopbackTests` (37 assertions; in-process NModbus TCP slave over a real TCP socket) |
 | Multi-camera management | `VirtualPathVision/MultiCamera/` | `MultiCameraTests` (64 assertions) |
 | Live Core CameraBridge validation | real `VirtualPathCore.CameraBridge --serve` child process | `LiveCameraBridgeTests` (20 assertions; skip-style passes when Core/GL is unavailable) |
+| CameraBridge sustain / multi-camera load | `CameraBridgeClient` + `MultiCameraManager` | `CameraBridgeLoadTests` (17 assertions: real Core soak default 45 s + 4 fake cameras × 20 s; soak skip-style when Core/GL is unavailable) |
 | WPF panel logic (view-models) | `FeasibilityPanelController`, `PlcResultBindingController`, `MultiCameraPanelController` | `UiControllersTests` (58 assertions) |
-| WPF views | `Views/FeasibilityPanel.xaml`, `Views/MultiCameraPanel.xaml`, `PlcResultBindingWindow.xaml`, `Views/IndustrialPanel.xaml` (button) | not unit-tested (GUI) |
+| WPF views (STA runtime smoke) | `FeasibilityPanel`, `MultiCameraPanel`, `PlcResultBindingWindow`, `MainWindow` with real `App.xaml` resources/theme | `UiSmokeTests` (20 assertions; off-screen windows, EN + 中文, real button handlers; skip-style pass only if WPF cannot initialize) |
 
 ---
 
@@ -370,6 +375,50 @@ an `OrderIdHighWord` without `OrderIdLowWord`, overlapping order/SN ranges and
 so it coexists with `PlcRecipeController` (DB1 recipe, DB2 alarms, M10 handshake) on the same
 client.
 
+### 4.1 Modbus address mapping, Modbus TCP adapter and real loopback test
+
+`ModbusPlcMapping` (shared by `ModbusRtuPlcClient` and `ModbusTcpPlcClient`) converts the
+protocol-neutral `IPlcClient` blocks/bits to Modbus addresses:
+
+| PLC point | Modbus area | Default address |
+|---|---|---|
+| DB1 recipe words (`Word(1, start)`) | holding registers | `RecipeRegisterBase + start` → 0..15 |
+| DB2 alarm words (`Word(2, start)`) | holding registers | `AlarmRegisterBase + start` → 100..107 |
+| DB3+ data blocks (`Word(3+, start)` — e.g. order-id / SN words) | holding registers | `DataBlockRegisterBase + (block - 3) * DataBlockRegisterStride + start` → DB3 at 200+, stride 100 |
+| memory bits (`Bit(byte, bit)`, e.g. M20.0) | coils | `CoilBase + byte * 8 + bit` → 1000.. (M20.0 = 1160) |
+
+`ModbusTcpPlcClient : IPlcClient` (`Industrial/Plc/ModbusTcpPlcClient.cs`, options
+`ModbusTcpPlcClientOptions { Ip, Port, UnitId, TimeoutMilliseconds, RecipeRegisterBase,
+AlarmRegisterBase, DataBlockRegisterBase, DataBlockRegisterStride, CoilBase }`) is an NModbus TCP
+master over a real `TcpClient`: connect is bounded by `TimeoutMilliseconds` (returns `false` +
+`State = Failed` + `OnError` on failure, never throws except caller cancellation), NModbus
+transport read/write timeouts are set explicitly (NModbus defaults to infinite), every read/write
+is serialised under one lock, and it implements the same `ReadBlock` / `WriteBlock` / `ReadBit` /
+`WriteBit` contract as the other adapters. It plugs directly into `PlcResultPublisher` and
+`PlcRecipeController`.
+
+`ModbusLoopbackTests` (37 assertions) starts a **real in-process NModbus TCP slave**
+(`ModbusFactory.CreateSlaveNetwork(TcpListener)` + `CreateSlave(unitId, DefaultSlaveDataStore)`
+on `127.0.0.1:0`) and verifies over the wire:
+
+- PASS / NG / RECHECK verdict coils (1160–1162), the ready latch (1163), 16/32-bit order-id words
+  (registers 200/201) and the SN word range (202–209) both in the slave data store (independent
+  of the publisher) and through `PlcResultPublisher`'s readback, including zeroing of stale words
+  when order/SN are absent, a second connection reading the same state, and raw block/bit writes;
+- a real 16-word recipe download through `PlcRecipeController` (DB1 holding registers + M10
+  coil handshake driven by a small PLC-side ladder task against the slave store), DB2 alarm
+  decoding, M10.4 heartbeat and a subsequent result publish without touching recipe/alarm words;
+- the Industrial-page `ModbusTcpDriver` (FC03/FC05/FC06/FC16, 32-bit word orders, float32,
+  batch reads, disconnect guards) against the same slave;
+- the in-memory PLC binding path parity (`InMemoryPlcClient` + `PlcResultPublisher` with the
+  same order/SN binding) and graceful failure when connecting to a closed port.
+
+**Modbus RTU limitation:** `ModbusRtuPlcClient` opens a real `System.IO.Ports.SerialPort` by
+port name (`COMx`), so it needs two paired virtual COM ports (e.g. com0com) or serial hardware
+to loop back. This machine has neither; the RTU adapter shares `ModbusPlcMapping` and the same
+`IPlcClient` surface with the TCP adapter but is not loopback-tested (documented under
+limitations). S7 hardware likewise remains untested.
+
 ---
 
 ## 5. Multi-camera registry and manager
@@ -544,9 +593,10 @@ configured.
 
 ### 6.4 Multi-camera panel (`MultiCameraPanel` + `MultiCameraPanelController`)
 
-- **Registry path** — `%LOCALAPPDATA%\VirtualPathVision\cameras.json` (persisted with
-  `CameraRegistry.Save`, loaded on startup; a missing file = empty registry, malformed JSON or
-  unsupported schema version is reported in an inline error banner instead of throwing).
+- **Registry path** — `%LOCALAPPDATA%\VirtualPathVision\cameras.json` (override with the
+  `VPV_CAMERA_REGISTRY_PATH` environment variable; persisted with `CameraRegistry.Save`, loaded
+  on startup; a missing file = empty registry, malformed JSON or unsupported schema version is
+  reported in an inline error banner instead of throwing).
 - **Editor** — ID, name, station, line, endpoint URL (CameraBridge) or local device index
   (either one is required; both may be filled), enabled checkbox. **Save camera** adds a new
   camera or updates the existing id in place (registry validation errors are shown inline),
@@ -604,6 +654,56 @@ configured.
   headless OpenGL context is unavailable (or the bridge exits / does not become ready in 45 s)
   the suite prints `PASS [SKIP]` with the captured stdout/stderr and does not fail the runner.
   The process is always killed in `finally`.
+- `ModbusLoopbackTests` (37 assertions) — real in-process NModbus TCP slave on a loopback
+  `TcpListener`; `ModbusTcpPlcClient` + `PlcResultPublisher` write PASS/NG/RECHECK coils, the
+  ready latch, order-id words and SN words over the wire and read them back; slave data-store
+  contents are asserted independently; recipe download/alarms/heartbeat and result publish
+  coexist on one connection; `ModbusTcpDriver` round-trips registers/coils; in-memory PLC parity
+  and refused-connection failure. See section 4.1.
+- `CameraBridgeLoadTests` (17 assertions with Core available: 9 soak checks + 8 multi-camera load
+  checks; without a usable Core bridge/GL context the soak is one `PASS [SKIP]` and the 8 load
+  checks still run, so 9 assertions) — two parts:
+  - **Soak** (real `VirtualPathCore.CameraBridge --serve`): default `VPV_SOAK_SECONDS=45` at
+    `640x480` (`VPV_SOAK_WIDTH/HEIGHT`) and `20` fps (`VPV_SOAK_FPS`). Warm-up until 10 frames or
+    1.5 s, then measures the stream for the configured duration: frame count/fps (must be ≥ 50% of
+    the requested fps), payload validity (JPEG SOI, depth + intrinsics dimensions), strictly
+    increasing sequence numbers, zero stream errors and zero reconnects (`Connected` at end),
+    peak inter-frame gap ≤ max(5 s, 8× average), periodic `GET /cam1/depth` + `GET /cam1/intrinsics`
+    probes every 1–5 s (all succeed), managed heap growth ≤ 30 MB (`GC.GetTotalMemory(true)`
+    after warm-up vs after dispose, working set reported), clean dispose with the bridge process
+    still alive. If the Core repo/binary or headless GL context is unavailable the whole soak is
+    one `PASS [SKIP]` (the multi-camera load still runs).
+  - **Multi-camera load** (in-process `FakeCameraBridgeServer`s): `VPV_LOAD_CAMERAS` (default 4,
+    clamp 1..16), `VPV_LOAD_SECONDS` (default 20), `VPV_LOAD_WIDTH/HEIGHT/FPS` (default 640x480
+    @ 15). Each fake server serves a pre-built JPEG + 64x48 16-bit depth PNG + intrinsics JSON for
+    the configured resolution. `MultiCameraManager` must bring all cameras `Online`, keep them
+    `Online` with zero `Error`/`Reconnecting` flaps for the whole window, deliver ≥ 50% of the
+    configured fps to **every** camera (frame count, aggregate FPS and per-camera counts are
+    printed), all frames valid, registry snapshots Online with FPS/last-frame/intrinsics, managed
+    heap growth ≤ 60 MB, and `StopAsync` finishing in < 5 s with all cameras `Offline`.
+- `UiSmokeTests` (20 assertions) — off-screen WPF runtime smoke on a dedicated STA thread with the
+  real `VirtualPathVision.App` resources (`App.xaml` styles + theme dictionary via
+  `ThemeService.Initialize()`, explicit component pack URIs) and both languages:
+  - `FeasibilityPanel`: showed off-screen (borderless window at `-32000,-32000`), 6-sample
+    synthetic validation driven through the real **Run validation** button (async click handler
+    pumping the dispatcher), report card rendered (`samples=6`, badge, status), 6 evidence PNGs +
+    report JSON on disk, EN ↔ 中文 re-render without losing the report.
+  - `MultiCameraPanel`: adds and removes a camera through the real **Save camera** / **Remove**
+    buttons (registry pointed at the temp folder via `VPV_CAMERA_REGISTRY_PATH`), list refreshes,
+    EN ↔ 中文 labels.
+  - `PlcResultBindingWindow`: shown off-screen with an `InMemoryPlcClient`; binding grid edited to
+    `DB3.DBW0/1/2`; **Publish result** writes PASS + order id 4660 + SN, then NG with stale words
+    cleared; **Read back** reports the current state; reopened in 中文 shows localized labels.
+  - `MainWindow`: builds the real DI container/config via `App.InitializeServices()`, constructs
+    and shows the full main window off-screen (all panels loaded), toggles language through the
+    `TranslationService` subscription, closes within 5 s with `MainWindow_Closed` disposing
+    services and leaving zero windows. For this run the test-output `appsettings.json` is
+    temporarily patched so the loopback REST listener, MQTT, webhook and the user's JSONL audit
+    log are disabled (feasibility artifacts go to the temp folder) and restored afterwards; the
+    Application's queued startup is neutralized (`_startupUri` cleared) so no extra
+    Application-managed window or crash-dialog handler appears.
+  - When WPF cannot initialize at all in the host session (no desktop / no `PresentationFramework`),
+    the suite emits one `PASS [SKIP]` and does not fail the runner.
 - `UiControllersTests` (58 assertions) covers the three extracted panel controllers described in
   section 6.
 - `scripts/verify-live-camerabridge.ps1` is a standalone PowerShell 5.1+ smoke check for the real
@@ -614,15 +714,60 @@ configured.
 ```powershell
 dotnet build VirtualPathVision.sln
 dotnet run --project VirtualPathVision.Tests
-# 858 assertions pass (with virtual-path-core available):
+# 932 assertions pass (with virtual-path-core available):
 #   427 existing + 102 camera bridge + 139 feasibility + 48 PLC result binding + 64 multi-camera
-#   + 20 live CameraBridge (real Core process) + 58 UI controller
-# Without the sibling Core repo / binary the live suite reports 1 SKIP-style pass instead of 20 checks.
+#   + 20 live CameraBridge (real Core process) + 17 sustain/load + 37 Modbus TCP loopback
+#   + 58 UI controller + 20 WPF UI smoke
+# Without the sibling Core repo / binary the live suite reports 1 SKIP-style pass instead of 20 checks
+# and the soak part reports 1 SKIP-style pass instead of 9 (8 load checks still run): 905 assertions.
+
+# targeted suites (used by the load script):
+dotnet run --project VirtualPathVision.Tests -- --only load     # soak + multi-camera load
+dotnet run --project VirtualPathVision.Tests -- --only modbus   # real NModbus TCP loopback
+dotnet run --project VirtualPathVision.Tests -- --only ui       # off-screen STA WPF smoke
 
 pwsh -File scripts\verify-live-camerabridge.ps1
 # [verify-live-camerabridge] CameraBridge is ready on http://127.0.0.1:<port> ...
 # === verify-live-camerabridge: 7 passed, 0 failed ===
+
+powershell -File scripts\verify-camerabridge-load.ps1
+# defaults: real Core soak 300 s @ 640x480 20 fps + 8 fake cameras 1280x720 10 fps for 60 s
+# short run via env:
+$env:VPV_SOAK_SECONDS = "30"; $env:VPV_LOAD_SECONDS = "15"; $env:VPV_LOAD_CAMERAS = "4"
+powershell -File scripts\verify-camerabridge-load.ps1
+# === camera bridge sustain / load tests: 17 passed, 0 failed ===
 ```
+
+### Environment variables
+
+| Variable | Default (runner / script) | Meaning |
+|---|---|---|
+| `VPV_SOAK_SECONDS` | 45 / 300 | Real Core CameraBridge soak window (clamp 1..7200) |
+| `VPV_SOAK_WIDTH`, `VPV_SOAK_HEIGHT`, `VPV_SOAK_FPS` | 640, 480, 20 | Real Core bridge stream geometry/fps passed to `--serve` |
+| `VPV_LOAD_SECONDS` | 20 / 60 | Multi-camera load measurement window (clamp 2..7200) |
+| `VPV_LOAD_CAMERAS` | 4 / 8 | Number of fake cameras (1..16) |
+| `VPV_LOAD_WIDTH`, `VPV_LOAD_HEIGHT`, `VPV_LOAD_FPS` | 640/480/15 (runner), 1280/720/10 (script) | Fake server JPEG/intrinsics resolution and stream interval |
+| `VPV_CAMERA_REGISTRY_PATH` | `%LOCALAPPDATA%\VirtualPathVision\cameras.json` | Overrides `MultiCameraPanelController.DefaultRegistryPath()` (used by `UiSmokeTests` to avoid touching user config) |
+| `VIRTUAL_PATH_CORE_REPO`, `VIRTUAL_PATH_CORE_CAMERABRIDGE_EXE` | sibling `..\virtual-path-core` | Core repo / explicit bridge binary for `LiveCameraBridgeTests` and the soak |
+
+`scripts/verify-camerabridge-load.ps1` accepts matching parameters (`-SoakSeconds`,
+`-LoadSeconds`, `-Cameras`, `-SoakWidth/-SoakHeight/-SoakFps`, `-LoadWidth/-LoadHeight/-LoadFps`,
+`-Configuration`, `-NoBuild`, `-CoreRepo`); explicit parameters win, then environment variables,
+then the script defaults above. It runs `dotnet run --project VirtualPathVision.Tests -c <cfg>
+-- --only load` and propagates the exit code.
+
+### Measured results on this machine (default runner windows)
+
+- Real Core soak, 45 s, 640×480 @ 20 fps requested: **605 frames** after 10 warm-up frames
+  (**13.4 fps** actual — the headless bridge renders slower than the requested 20 fps),
+  inter-frame gap avg 74.5 ms / p95 82.8 ms / peak 107.1 ms, 0 retries, 9/9 periodic probes OK,
+  managed heap Δ −0.2 MB (working set Δ −9.2 MB), 0 invalid frames, 0 errors.
+- Multi-camera load, 20 s, 4 fake cameras 640×480 @ 15 fps: **258 frames per camera** (1032
+  total), aggregate **51.6 fps** (12.9 fps/cam), 0 invalid frames, 0 Online/Reconnecting flaps,
+  heap Δ +0.3 MB, `StopAsync` ≈ 3 ms.
+- 8 fake cameras 1280×720 @ 10 fps (short 8 s probe): 74 frames per camera (592 total), aggregate
+  74.0 fps (9.2 fps/cam), 0 errors, `StopAsync` ≈ 4 ms — the script default 8 × 720p × 60 s is
+  cheap enough for routine use.
 
 ## 8. Status and limitations
 
@@ -631,20 +776,29 @@ pwsh -File scripts\verify-live-camerabridge.ps1
   inspection-line`, 640×480): process ready, intrinsics/depth/RGB decoded, MJPEG streamed paired
   frames, restart-reconnect recovered and `POST /api/v1/feasibility` with `cameraSource =
   cameraBridge` returned a feasible report. The 3D Vision panel still uses its own ~1 fps
-  `/cam1/depth` polling and does not yet consume `CameraBridgeClient`; a 30-minute soak test and
-  multi-camera 4–8 × 1080p load test have not been run yet.
+  `/cam1/depth` polling and does not yet consume `CameraBridgeClient`.
+- **Soak / load scope** — the regression runner soaks the real Core process for **45 s**
+  (`VPV_SOAK_SECONDS`, script default **300 s = 5 min**) at 640×480 and loads 4–8 **in-process fake**
+  camera servers at up to 1280×720; the originally planned **30-minute soak** and **4–8 real
+  Core/1080p camera streams** were not run here (this machine's headless bridge renders
+  ~13–14 fps at 640×480, single instance; one real Core process is validated at a time). The
+  soak/load harness is env-scalable for a longer manual run, and measured numbers are reported
+  above. Multi-camera load uses pre-built JPEG/intrinsics per resolution and a 64×48 depth PNG
+  (cheap decode) rather than full-resolution depth PNGs.
 - **Live CameraBridge feasibility needs ground-truth labels** (`cameraSource.labels`) — Core
   serves no per-frame defect labels over HTTP. Without labels, captured frames are saved as
   evidence only, `sampleCount` is 0 and the report is `feasible=false`; the UI accepts a
   comma-separated label list (for example `good, good, scratch`) and uses dataset mode
   (`labels.jsonl`) when per-frame labels are unavailable. Live camera frames are rendered from a
   looping animation, so detection/FPR values are not a stable measurement on live sources.
-- **WPF views were not visually inspected** (headless build environment); they compile cleanly,
-  reuse existing styles/controls, and were exercised in an off-screen STA smoke check
-  (instantiate the panels and dialog with the real theme, run a 6-sample synthetic validation
-  through the Feasibility panel, toggle source modes and language, publish + read back with
-  order id / SN through the PLC dialog); layout at very small window widths may still need
-  polish. The runtime smoke check is a development aid, not part of the regression runner.
+- **WPF views were exercised off-screen, not visually inspected** — `UiSmokeTests` (part of the
+  regression runner) shows `FeasibilityPanel`, `MultiCameraPanel`, `PlcResultBindingWindow` and
+  the full `MainWindow` off-screen on an STA thread with the real `App.xaml` resources + theme in
+  EN and 中文, drives the real buttons (6-sample synthetic validation, add/remove camera,
+  publish/read-back PASS + NG with order id/SN, language toggle, clean close). Pixel-level
+  rendering, DPI/theme variants and very narrow widths were not visually reviewed and may still
+  need polish. For this to work under the test host, theme/icon pack URIs are component-qualified
+  (`pack://application:,,,/VirtualPathVision;component/...`); product behaviour is unchanged.
 - **Live camera status polling** in the multi-camera panel refreshes the list every 500 ms while
   visible (no per-frame UI throttling beyond that); frame previews are not shown in the panel.
 - **Local device cameras** (`deviceIndex`) are stored/listed by the registry and panel but not
@@ -652,6 +806,11 @@ pwsh -File scripts\verify-live-camerabridge.ps1
 - **Synthetic generator** treats `sizeMm` as a nominal scale (`sizeMm × PixelsPerMm` pixels);
   it is not a radiometric camera simulation. Class accuracy (scratch/spot/stain) is not part
   of the feasibility report, only NG detection.
-- **PLC result binding** is verified on `InMemoryPlcClient` and in the dialog / panel controller
-  tests; S7/Modbus hardware and the DB blocks used for order/SN words are not yet validated on
-  live PLCs. The dialog shares the Industrial page's connected PLC client when available.
+- **PLC result binding** is verified on `InMemoryPlcClient` (48 assertions) and over a **real
+  NModbus TCP slave loopback** via `ModbusTcpPlcClient` (37 assertions), including DB3 order/SN
+  words; `ModbusTcpDriver` is loopback-verified too. **Not validated:** live S7/Modbus hardware,
+  and `ModbusRtuPlcClient` loopback (it opens a real `SerialPort` by name and this machine has no
+  paired virtual COM ports such as com0com); RTU shares `ModbusPlcMapping` with the tested TCP
+  adapter. The dialog shares the Industrial page's connected PLC client when available; the
+  Modbus TCP `IPlcClient` adapter is available programmatically (not wired into the dialog's
+  connection selector).

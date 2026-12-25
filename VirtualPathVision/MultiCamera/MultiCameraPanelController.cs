@@ -43,6 +43,10 @@ public sealed class MultiCameraPanelController : IAsyncDisposable, IDisposable
 
     public static string DefaultRegistryPath()
     {
+        // Optional override (tests / portable deployments); the app's default stays under %LOCALAPPDATA%.
+        string? overridePath = Environment.GetEnvironmentVariable("VPV_CAMERA_REGISTRY_PATH");
+        if (!string.IsNullOrWhiteSpace(overridePath)) return Path.GetFullPath(overridePath.Trim());
+
         string baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(baseDir)) baseDir = AppContext.BaseDirectory;
         return Path.Combine(baseDir, "VirtualPathVision", "cameras.json");

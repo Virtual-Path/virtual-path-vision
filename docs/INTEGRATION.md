@@ -323,7 +323,7 @@ covered by headless tests with a fake gateway.
 | Audit | JSON Lines file via background writer | Rotation, Windows Event Log, Syslog, OpenTelemetry |
 | MES | Login/JWT refresh, workOrderId, create/pass/fail | Live end-to-end verification against running MES stack |
 | OPC UA | Client username/password, security policy/mode, batch read, subscription | OPC UA **Server** (requires `OPCFoundation.NetStandard.Opc.Ua.Server`, not referenced) |
-| PLC / Modbus | Modbus TCP U16/U32/F32 + 4 byte orders + batch; Modbus RTU; S7 (CPU selectable) | EtherNet/IP, PROFINET, MC Protocol, FINS, ADS, SECS/GEM; live hardware validation |
+| PLC / Modbus | Modbus TCP U16/U32/F32 + 4 byte orders + batch; Modbus RTU; `ModbusTcpPlcClient` (`IPlcClient`) for recipe/alarm/result-binding over Modbus TCP with a real NModbus slave loopback test; S7 (CPU selectable) | EtherNet/IP, PROFINET, MC Protocol, FINS, ADS, SECS/GEM; live hardware / serial RTU validation |
 | Cameras | UVC/OpenCV index, RTSP/RTMP/HTTP URL, image-sequence replay | GenICam/GigE Vision/USB3 Vision, ONVIF, RealSense/OpenNI |
 | AI / 3D | ONNX YOLO with sidecar manifest + OpenCV backend/target; PLY/PCD/OBJ/STL import, PLY/PCD/OBJ/STL export, OpenCV/ROS camera_info YAML | TensorRT/Triton serving (local), glTF, ROS 2 native transport |
 | Cloud services | Multi-provider object storage (AWS S3 / Aliyun OSS / Tencent COS / Huawei OBS / R2 / B2 / Spaces / Wasabi / GCS S3 / MinIO / Azure Blob SAS), alert push (DingTalk/WeCom/Feishu/Slack/Teams/generic), KServe v2/Triton + generic JSON inference | Live provider verification in CI; built-in detection/segmentation output decoding (classification top-1 only) |
@@ -336,6 +336,11 @@ covered by headless tests with a fake gateway.
   order round-trips, OPC UA security config validation, AI manifest parsing, PLY/PCD/OBJ/STL
   round-trips, calibration YAML, cloud storage catalog/Azure upload-list-health, alert push
   payloads/signatures and KServe v2 / generic JSON inference parsing.
+- Also loopback-verified: `ModbusLoopbackTests` (37 assertions) runs `ModbusTcpPlcClient`/`PlcResultPublisher`
+  and `ModbusTcpDriver` against an in-process NModbus TCP slave over a real loopback TCP socket
+  (verdict coils, ready latch, order/SN holding registers, recipe/alarm coexistence); `CameraBridgeLoadTests`
+  and `UiSmokeTests` cover soak/load and off-screen WPF runtime respectively. See
+  [`FEASIBILITY.md`](FEASIBILITY.md) and [`PLC_PROTOCOL.md`](PLC_PROTOCOL.md).
 - Not exercised against real deployments in CI: live MQTT brokers, secure OPC UA servers, real MES
   stack, real cameras/PLC hardware, and live cloud storage / alert / inference providers (see
   [`CLOUD.md`](CLOUD.md)).

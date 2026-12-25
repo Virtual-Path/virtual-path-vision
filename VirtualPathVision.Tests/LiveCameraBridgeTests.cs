@@ -396,11 +396,11 @@ namespace VirtualPathVision.Tests
         private static string Tail(string text, int max)
             => string.IsNullOrEmpty(text) ? "<empty>" : text.Length <= max ? text : "..." + text[^max..];
 
-        // ───────────────────────────── Core repo / binary discovery ─────────────────────────────
+        // ───────────────────────────── Core repo / binary discovery (shared with CameraBridgeLoadTests) ─────────────────────────────
 
-        private sealed record LaunchTarget(string FileName, string[] ArgsPrefix, string WorkingDirectory, string Display);
+        internal sealed record LaunchTarget(string FileName, string[] ArgsPrefix, string WorkingDirectory, string Display);
 
-        private static LaunchTarget? FindBridge(out string discovery)
+        internal static LaunchTarget? FindBridge(out string discovery)
         {
             var notes = new List<string>();
 
@@ -565,7 +565,7 @@ namespace VirtualPathVision.Tests
 
         // ───────────────────────────── process / HTTP helpers ─────────────────────────────
 
-        private sealed class BridgeProcess : IDisposable
+        internal sealed class BridgeProcess : IDisposable
         {
             private readonly LaunchTarget _target;
             private readonly Process _process;
@@ -576,12 +576,20 @@ namespace VirtualPathVision.Tests
             private bool _disposed;
 
             public int Port { get; }
+            public int Width { get; }
+            public int Height { get; }
+            public int Fps { get; }
             public string BaseUrl => "http://127.0.0.1:" + Port;
 
-            public BridgeProcess(LaunchTarget target, int port)
+            public BridgeProcess(
+                LaunchTarget target, int port,
+                int width = 640, int height = 480, int fps = 20, string scene = "inspection-line")
             {
                 _target = target;
                 Port = port;
+                Width = width;
+                Height = height;
+                Fps = fps;
                 var psi = new ProcessStartInfo(target.FileName)
                 {
                     WorkingDirectory = target.WorkingDirectory,
@@ -593,15 +601,15 @@ namespace VirtualPathVision.Tests
                 foreach (string prefix in target.ArgsPrefix) psi.ArgumentList.Add(prefix);
                 psi.ArgumentList.Add("--serve");
                 psi.ArgumentList.Add("--scene");
-                psi.ArgumentList.Add(Scene);
+                psi.ArgumentList.Add(scene);
                 psi.ArgumentList.Add("--port");
                 psi.ArgumentList.Add(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 psi.ArgumentList.Add("--fps");
-                psi.ArgumentList.Add("20");
+                psi.ArgumentList.Add(fps.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 psi.ArgumentList.Add("--width");
-                psi.ArgumentList.Add(Width.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                psi.ArgumentList.Add(width.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 psi.ArgumentList.Add("--height");
-                psi.ArgumentList.Add(Height.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                psi.ArgumentList.Add(height.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 _process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             }
 
@@ -658,7 +666,7 @@ namespace VirtualPathVision.Tests
             }
         }
 
-        private static int GetFreePort()
+        internal static int GetFreePort()
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -667,7 +675,7 @@ namespace VirtualPathVision.Tests
             return port;
         }
 
-        private static async Task<bool> WaitUntilReadyAsync(BridgeProcess bridge, TimeSpan timeout)
+        internal static async Task<bool> WaitUntilReadyAsync(BridgeProcess bridge, TimeSpan timeout)
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
             var watch = Stopwatch.StartNew();

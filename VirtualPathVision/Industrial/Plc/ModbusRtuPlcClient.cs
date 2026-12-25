@@ -11,7 +11,8 @@ namespace VirtualPathVision.Industrial.Plc
 {
     /// <summary>
     /// Modbus RTU adapter for the protocol-neutral PLC layer. The recipe and alarm
-    /// blocks are mapped to holding registers; handshake bits are mapped to coils.
+    /// blocks are mapped to holding registers (and extra data blocks such as DB3 to a shared
+    /// data-block register range); handshake and result bits are mapped to coils.
     /// </summary>
     public sealed class ModbusRtuPlcClient : IPlcClient
     {
@@ -145,32 +146,13 @@ namespace VirtualPathVision.Industrial.Plc
         }
 
         private ushort BlockAddress(int block, int start, int count)
-        {
-            if (start < 0 || count < 0)
-                throw new ArgumentOutOfRangeException(nameof(start), "Block range must be non-negative.");
-
-            ushort baseAddress = block switch
-            {
-                PlcMemoryMap.RecipeBlock => _options.RecipeRegisterBase,
-                PlcMemoryMap.AlarmBlock => _options.AlarmRegisterBase,
-                _ => throw new ArgumentOutOfRangeException(nameof(block), block, "Only DB1 recipe and DB2 alarm blocks are mapped for Modbus RTU.")
-            };
-            int address = baseAddress + start;
-            if (address < 0 || address > ushort.MaxValue - count)
-                throw new ArgumentOutOfRangeException(nameof(start), "Modbus RTU register range is out of bounds.");
-            return (ushort)address;
-        }
+            => ModbusPlcMapping.BlockAddress(
+                block, start, count,
+                _options.RecipeRegisterBase, _options.AlarmRegisterBase,
+                _options.DataBlockRegisterBase, _options.DataBlockRegisterStride);
 
         private ushort BitAddress(int byteOffset, int bitOffset)
-        {
-            if (byteOffset < 0 || byteOffset > 255 || bitOffset < 0 || bitOffset > 7)
-                throw new ArgumentOutOfRangeException(nameof(byteOffset), "Modbus RTU bit address is out of range.");
-
-            int address = _options.CoilBase + byteOffset * 8 + bitOffset;
-            if (address > ushort.MaxValue)
-                throw new ArgumentOutOfRangeException(nameof(byteOffset), "Modbus RTU coil address is out of range.");
-            return (ushort)address;
-        }
+            => ModbusPlcMapping.CoilAddress(byteOffset, bitOffset, _options.CoilBase);
 
         private void EnsureConnected()
         {
@@ -232,9 +214,11 @@ namespace VirtualPathVision.Industrial.Plc
         public StopBits StopBits { get; set; } = StopBits.One;
         public byte UnitId { get; set; } = 1;
         public int TimeoutMilliseconds { get; set; } = 3000;
-        public ushort RecipeRegisterBase { get; set; } = 0;
-        public ushort AlarmRegisterBase { get; set; } = 100;
-        public ushort CoilBase { get; set; } = 1000;
+        public ushort RecipeRegisterBase { get; set; } = ModbusPlcMapping.DefaultRecipeRegisterBase;
+        public ushort AlarmRegisterBase { get; set; } = ModbusPlcMapping.DefaultAlarmRegisterBase;
+        public ushort DataBlockRegisterBase { get; set; } = ModbusPlcMapping.DefaultDataBlockRegisterBase;
+        public ushort DataBlockRegisterStride { get; set; } = ModbusPlcMapping.DefaultDataBlockRegisterStride;
+        public ushort CoilBase { get; set; } = ModbusPlcMapping.DefaultCoilBase;
 
         public void Validate()
         {
@@ -246,6 +230,8 @@ namespace VirtualPathVision.Industrial.Plc
                 throw new ArgumentOutOfRangeException(nameof(DataBits), "Data bits must be 5..8.");
             if (TimeoutMilliseconds <= 0 || TimeoutMilliseconds > 600_000)
                 throw new ArgumentOutOfRangeException(nameof(TimeoutMilliseconds), "Timeout must be 1..600000 ms.");
+            if (DataBlockRegisterStride == 0)
+                throw new ArgumentOutOfRangeException(nameof(DataBlockRegisterStride), "DataBlockRegisterStride must be positive.");
         }
     }
 

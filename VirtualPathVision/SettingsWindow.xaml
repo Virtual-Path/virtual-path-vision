@@ -1,7 +1,7 @@
 ﻿<Window x:Class="VirtualPathVision.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings" Icon="/Resources/Brand/icon.ico" Width="440" Height="640"
+        Title="Settings" Icon="pack://application:,,,/VirtualPathVision;component/Resources/Brand/icon.ico" Width="440" Height="640"
         Background="{DynamicResource BgBrush}" WindowStyle="None" AllowsTransparency="False"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
 

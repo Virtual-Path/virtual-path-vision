@@ -19,6 +19,12 @@ dotnet run --project VirtualPathVision.Benchmark -- all
 | `aws-receipt.json` | Dry-run AWS receipt; no live deployment |
 | `evidence/` | 13 annotated pass/reject/quarantine/escalate evidence images |
 
+> **Historical path note:** `evaluation.json` was generated from the earlier standalone checkout
+> (`D:\Engineering-Project\virtual-path-vision\benchmark\dataset`), so its `DatasetDir` field
+> records that historical location. It is intentionally left unchanged as provenance for the
+> committed numbers; re-running `dotnet run --project VirtualPathVision.Benchmark -- all` from
+> the current checkout regenerates the artifact with the current dataset path.
+
 ## Headline metrics
 
 - Precision **100.00%**, Recall **86.00%**, F1 **92.47%**, image accuracy **93.00%**

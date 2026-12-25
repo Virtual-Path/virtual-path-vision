@@ -22,9 +22,28 @@ namespace VirtualPathVision
         /// </summary>
         protected override void OnStartup(StartupEventArgs e)
         {
-            // 全局异常兜底：弹出可读的错误对话框，避免静默崩溃
-            DispatcherUnhandledException += OnDispatcherUnhandledException;
-            AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+            // InitializeServices() is idempotent: a host that already built the container (the
+            // off-screen UI smoke test does so explicitly) skips crash-dialog registration too.
+            if (Services == null)
+            {
+                // 全局异常兜底：弹出可读的错误对话框，避免静默崩溃
+                DispatcherUnhandledException += OnDispatcherUnhandledException;
+                AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+
+                InitializeServices();
+            }
+
+            base.OnStartup(e);
+        }
+
+        /// <summary>
+        /// 加载语言偏好、SQLite provider、appsettings.json、依赖注入容器与主题（不注册 WPF
+        /// 全局异常弹窗，也不触发 StartupUri）。由 <see cref="OnStartup"/> 调用；离屏 UI 冒烟测试
+        /// 也直接调用它，让 <see cref="MainWindow"/> 在测试宿主里使用真实的配置与服务。
+        /// </summary>
+        public static IServiceProvider InitializeServices()
+        {
+            if (Services != null) return Services;
 
             // SQLitePCL provider initialization (必须在任何 SQLite 操作之前)
             // Microsoft.Data.Sqlite 8.0 使用 SQLitePCLRaw.bundle_e_sqlite3，显式注册 provider
@@ -37,7 +56,7 @@ namespace VirtualPathVision
             CultureInfo.CurrentCulture = culture;
 
             // 1. 配置系统：appsettings.json（工业互联 / AI / AWS 参数，启动时读取一次）
-            //    注意：reloadOnChange 只让配置源本身可重载，
+            //    注意：reloadOnChange 只让配置源本身可重载；
             //    本应用在启动时一次性绑定 POCO，此后不再重新读取，
             //    因此修改 appsettings.json 需要重启程序才生效。
             var configuration = new ConfigurationBuilder()
@@ -83,8 +102,7 @@ namespace VirtualPathVision
 
             // 初始化主题服务
             ThemeService.Instance.Initialize();
-
-            base.OnStartup(e);
+            return Services;
         }
 
         /// <summary>退出时释放容器中的可释放服务</summary>

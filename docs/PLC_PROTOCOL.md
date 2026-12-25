@@ -56,21 +56,37 @@ recipe controller does not depend on a vendor SDK.
   same DB1/DB2/M10 map. It compiles, but has not been tested against real hardware or a
   Snap7 simulator yet.
 - `ModbusRtuPlcClient` — NModbus RTU adapter (serial port + `System.IO.Ports`).
-  It maps DB1/DB2 to holding registers and M10 bits to coils via configurable
-  base addresses (`RecipeRegisterBase`, `AlarmRegisterBase`, `CoilBase`). The card exposes
-  COM port, baud rate, unit ID and parity (data bits 8 / stop bits 1 defaults); the base
-  addresses remain code-level options. It has not been tested against a serial PLC yet.
+  It maps DB1/DB2 to holding registers, DB3+ to a shared data-block register range and M-bits
+  to coils via configurable base addresses (`RecipeRegisterBase`, `AlarmRegisterBase`,
+  `DataBlockRegisterBase`/`DataBlockRegisterStride`, `CoilBase`) through `ModbusPlcMapping`. The
+  card exposes COM port, baud rate, unit ID and parity (data bits 8 / stop bits 1 defaults); the
+  base addresses remain code-level options. It has not been tested against a serial PLC or a
+  virtual COM loopback yet (no paired ports/hardware on the build machine).
+- `ModbusTcpPlcClient` — NModbus TCP adapter implementing the same `IPlcClient` contract
+  (`Industrial/Plc/ModbusTcpPlcClient.cs`, options `Ip`, `Port`, `UnitId`, `TimeoutMilliseconds`,
+  register/coil bases). Connect and every request are bounded by `TimeoutMilliseconds`, reads/writes
+  are serialised, and it uses the same `ModbusPlcMapping`: DB1 recipe → holding registers 0–15,
+  DB2 alarms → 100–107, DB3+ (e.g. order-id/SN words) → 200 + (block−3)×100 + start, memory bits →
+  coils from 1000 (M20.0 = coil 1160). It is verified over a real in-process NModbus TCP slave
+  (`ModbusLoopbackTests`): `PlcResultPublisher` writes PASS/NG/RECHECK coils + ready latch +
+  order-id/SN holding registers and reads them back, a 16-word recipe download and alarm read
+  coexist on the same connection, and `ModbusTcpDriver` round-trips registers/coils against the
+  same slave.
 
 Planned work:
 
 - Snap7 local integration test for the existing S7 adapter.
+- Modbus RTU serial loopback (com0com / hardware) for `ModbusRtuPlcClient`.
 
 ## Inspection result binding (PASS / NG / RECHECK)
 
 `InspectionPlcBinding` maps an inspection verdict to configurable PLC points and
-`PlcResultPublisher` writes them through any `IPlcClient` (`InMemoryPlcClient`, S7 or Modbus
-RTU). Addresses are protocol-neutral `PlcPoint`s: `PlcPoint.Bit(byte, bit)` for M bits and
-`PlcPoint.Word(block, index)` for data-block words, so the same binding works across adapters.
+`PlcResultPublisher` writes them through any `IPlcClient` (`InMemoryPlcClient`, S7, Modbus
+RTU or Modbus TCP). Addresses are protocol-neutral `PlcPoint`s: `PlcPoint.Bit(byte, bit)` for
+M bits and `PlcPoint.Word(block, index)` for data-block words, so the same binding works across
+adapters. On Modbus, DB3+ word blocks are mapped through `DataBlockRegisterBase` /
+`DataBlockRegisterStride` (defaults 200 / 100), so `DB3.DBW0/1/2` land in holding registers
+200/201/202 without manual translation.
 
 | Signal | Default point | Notes |
 |---|---|---|
@@ -94,6 +110,12 @@ same client. Full protocol notes, binding validation rules and examples: [`FEASI
 `VirtualPathVision.Tests/PlcResultBindingTests.cs` adds 48 assertions against the in-memory
 simulator (verdict sequencing, custom bindings, 32-bit order id, SN packing/truncation,
 validation errors, concurrency, recipe coexistence).
+`VirtualPathVision.Tests/ModbusLoopbackTests.cs` adds 37 assertions against a **real in-process
+NModbus TCP slave** on a loopback socket: `ModbusTcpPlcClient` + `PlcResultPublisher` write
+PASS/NG/RECHECK coils, ready latch, order-id words and SN words over Modbus TCP and read them
+back, the slave's coil/holding-register store is asserted independently, recipe download +
+alarms + heartbeat + result binding coexist on one connection, `ModbusTcpDriver` round-trips
+registers/coils, and the in-memory PLC path is checked for parity.
 
 ## Industrial-page Modbus TCP enhancements
 
@@ -152,14 +174,19 @@ from the Modbus RTU `IPlcClient` adapter:
 
 `InteropTests.cs` additionally covers the Modbus 32-bit register layouts (all four orders,
 UInt32/Int32/Float32 round-trips and order parsing) and OPC UA security configuration validation.
+`ModbusLoopbackTests.cs` (37 assertions) covers the real Modbus TCP loopback described above
+(37 + 48 + 27 + existing Modbus codec checks in the 932-assertion suite).
 
 Run:
 
 ```powershell
 dotnet run --project VirtualPathVision.Tests/VirtualPathVision.Tests.csproj
+dotnet run --project VirtualPathVision.Tests -- --only modbus   # loopback suite only
 ```
 
 Current status: **protocol layer + in-memory simulator + S7.NetPlus adapter (CPU selectable) +
-Modbus RTU adapter + Modbus TCP 32-bit/batch helpers + OPC UA client security/batch/subscription
-APIs + Industrial-page card + localization + tests done; real PLC/Snap7 hardware, live secure OPC UA
-server, OPC UA Server and other vendor PLC protocols are not yet implemented/validated.**
+Modbus RTU adapter + Modbus TCP adapter (`ModbusTcpPlcClient`, loopback-verified) + Modbus TCP
+32-bit/batch helpers + OPC UA client security/batch/subscription APIs + Industrial-page card +
+localization + tests done (932 total assertions); real PLC/Snap7 hardware, Modbus RTU serial
+loopback, live secure OPC UA server, OPC UA Server and other vendor PLC protocols are not yet
+implemented/validated.**

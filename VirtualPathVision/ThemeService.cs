@@ -63,7 +63,10 @@ namespace VirtualPathVision
                 _ => "Themes/DarkTheme.xaml"
             };
 
-            dict.Source = new Uri($"pack://application:,,,/{themeFile}", UriKind.Absolute);
+            // 显式带上程序集名：pack://application:,,,/ 没有程序集段时按入口程序集解析，
+            // 测试宿主（入口程序集是 VirtualPathVision.Tests）里会找不到主题资源。
+            string assemblyName = typeof(ThemeService).Assembly.GetName().Name ?? "VirtualPathVision";
+            dict.Source = new Uri($"pack://application:,,,/{assemblyName};component/{themeFile}", UriKind.Absolute);
 
             // 移除旧的主题字典，添加新的
             var resources = Application.Current.Resources;
