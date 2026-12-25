@@ -13,6 +13,17 @@ public sealed class IntegrationConfig
     public WebhookConfig Webhook { get; set; } = new();
     public MqttConfig Mqtt { get; set; } = new();
     public AuditConfig Audit { get; set; } = new();
+    public FeasibilityConfig Feasibility { get; set; } = new();
+}
+
+/// <summary>Quality feasibility validation exposed by <c>POST /api/v1/feasibility</c>.</summary>
+public sealed class FeasibilityConfig
+{
+    /// <summary>Root folder for per-run evidence and report JSON. Relative paths resolve against the process working directory; empty disables artifact output.</summary>
+    public string ArtifactsRoot { get; set; } = System.IO.Path.Combine("artifacts", "feasibility");
+
+    /// <summary>Synthetic sample count used when a request omits <c>sampleCount</c>.</summary>
+    public int DefaultSampleCount { get; set; } = 30;
 }
 
 /// <summary>Loopback REST/OpenAPI/SSE endpoint for status and recent inspection results.</summary>

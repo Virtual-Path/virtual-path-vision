@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="FakeCameraBridgeServer.cs" />
     <Compile Include="ProductionLineTests.cs" />
     <Compile Include="ShutdownDeadlockTests.cs" />
     <Compile Include="InspectionTests.cs" />
@@ -24,6 +25,16 @@
     <Compile Include="IntegrationTests.cs" />
     <Compile Include="InteropTests.cs" />
     <Compile Include="CloudTests.cs" />
+    <Compile Include="CameraBridgeTests.cs" />
+    <Compile Include="FeasibilityTests.cs" />
+    <Compile Include="PlcResultBindingTests.cs" />
+    <Compile Include="MultiCameraTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="contracts\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
@@ -36,3 +47,5 @@
   </ItemGroup>
 
 </Project>
+
+

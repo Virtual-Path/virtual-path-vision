@@ -65,6 +65,36 @@ Planned work:
 
 - Snap7 local integration test for the existing S7 adapter.
 
+## Inspection result binding (PASS / NG / RECHECK)
+
+`InspectionPlcBinding` maps an inspection verdict to configurable PLC points and
+`PlcResultPublisher` writes them through any `IPlcClient` (`InMemoryPlcClient`, S7 or Modbus
+RTU). Addresses are protocol-neutral `PlcPoint`s: `PlcPoint.Bit(byte, bit)` for M bits and
+`PlcPoint.Word(block, index)` for data-block words, so the same binding works across adapters.
+
+| Signal | Default point | Notes |
+|---|---|---|
+| PASS | M20.0 | exactly one verdict bit is active after each publish |
+| NG | M20.1 | |
+| RECHECK | M20.2 | manual review / recheck required |
+| Result ready latch | M20.3 | cleared before the write, set after all points are stable; `ResultReadyBit = null` disables it |
+| Order id low/high words | unset | optional `OrderIdLowWord` / `OrderIdHighWord` (16 or 32 bits) |
+| SN word range | unset | optional `SnWordStart` + `SnWordCount` (default 8 → up to 16 ASCII chars, 2 chars per word, high byte first, zero padded) |
+
+Publish sequence: auto-connect → clear ready → write the three verdict bits → write order/SN
+words (zeroed when absent, so stale values never survive) → set ready → read all points back.
+`ReadResult()` returns the readback without writing. Publishes are serialised by a
+single-flight gate; order/SN word points must reference blocks that exist on the PLC (seed
+`DB3` in the simulator with `SeedBlock(3, new ushort[16])`). `InspectionVerdictExtensions`
+parses/formats `PASS`/`NG`/`RECHECK` (aliases `ok`, `fail`, `reject`, `review`, `quarantine`).
+
+The default M20.0–M20.3 bytes and optional DB blocks are disjoint from the recipe/alarm
+handshake (DB1, DB2, M10), so `PlcResultPublisher` coexists with `PlcRecipeController` on the
+same client. Full protocol notes, binding validation rules and examples: [`FEASIBILITY.md`](FEASIBILITY.md#4-plc-result-binding).
+`VirtualPathVision.Tests/PlcResultBindingTests.cs` adds 48 assertions against the in-memory
+simulator (verdict sequencing, custom bindings, 32-bit order id, SN packing/truncation,
+validation errors, concurrency, recipe coexistence).
+
 ## Industrial-page Modbus TCP enhancements
 
 The same Industrial page hosts a Modbus TCP master (`Industrial/ModbusTcpDriver.cs`), separate

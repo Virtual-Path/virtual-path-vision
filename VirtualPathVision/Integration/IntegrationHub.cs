@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using VirtualPathVision.Feasibility;
 
 namespace VirtualPathVision.Integration;
 
@@ -13,6 +15,7 @@ public sealed class IntegrationHub : IDisposable
 {
     private readonly InspectionResultStore _store = new();
     private readonly LocalApiServer? _api;
+    private readonly FeasibilityRunService? _feasibility;
     private readonly WebhookPublisher? _webhook;
     private readonly MqttPublisher? _mqtt;
     private readonly AuditLogWriter? _audit;
@@ -34,7 +37,14 @@ public sealed class IntegrationHub : IDisposable
         {
             try
             {
-                _api = new LocalApiServer(_store, config.Api.Port, config.Api.Token);
+                FeasibilityConfig feasibilityConfig = config.Feasibility ?? new FeasibilityConfig();
+                var feasibilityOptions = new FeasibilityOptions
+                {
+                    ArtifactsRoot = feasibilityConfig.ArtifactsRoot ?? string.Empty,
+                    DefaultSampleCount = Math.Max(0, feasibilityConfig.DefaultSampleCount)
+                };
+                _feasibility = new FeasibilityRunService(new FeasibilityValidator(feasibilityOptions));
+                _api = new LocalApiServer(_store, config.Api.Port, config.Api.Token, _feasibility);
             }
             catch (Exception ex)
             {
@@ -88,6 +98,7 @@ public sealed class IntegrationHub : IDisposable
     public string DeviceId { get; }
     public int? ApiPort => _api?.Port;
     public string? ApiBaseUrl => _api?.BaseUrl;
+    public FeasibilityRunService? Feasibility => _feasibility;
     public bool WebhookEnabled => _webhook != null;
     public bool MqttEnabled => _mqtt != null;
     public bool AuditEnabled => _audit != null;

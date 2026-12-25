@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **M7 foundation: CameraBridge live source, quality feasibility validation, PLC result binding and multi-camera management.**
+  - `CameraBridgeClient` (`CameraBridge/`): live adapter for Core's `/cam1/intrinsics` (validated JSON), `/cam1/depth` (16-bit PNG → millimetres), `/cam1/rgb` (JPEG + decoded `ColorFrame`) and `/cam1` MJPEG stream (`MjpegMultipartReader` pairs every RGB frame with depth + intrinsics into a `CameraFrame`). Retries transient errors/408/425/429/5xx and stream drops/stalls with exponential backoff, exposes Connected/Reconnecting/Error status plus last-frame time, retry counters and cancellation.
+  - `FeasibilityValidator` (`Feasibility/`): deterministic synthetic generator (millimetre-scaled scratches/spots/stains, 640×480, seeded), labelled dataset folder mode (reuses the `SyntheticDataset`/`EvaluationRunner` `labels.jsonl` layout with optional `sizeMm`/`defectType`), and live CameraBridge mode. Runs `DefectDetector` or the agentic `InspectionAgent` recheck, computes detection/false-positive rates, per-defect breakdown, smallest detectable size class, evidence images + `feasibility-report.json`; reports match the shared `virtual-path-sim` `feasibility-report.v1` contract (schema + example copied into `VirtualPathVision.Tests/contracts/`).
+  - Loopback REST: `POST /api/v1/feasibility` (returns the contract report with `X-Feasibility-Id`/`Location` headers), `GET /api/v1/feasibility?limit=N`, `GET /api/v1/feasibility/{id}`; `POST` support with bounded body, 400/401/404/405/413/502 JSON errors, OpenAPI schemas/paths and `Integration.Feasibility` config.
+  - `InspectionPlcBinding` + `PlcResultPublisher` (`Industrial/Plc/`): configurable PASS/NG/RECHECK bits (default M20.0–M20.3 incl. ready latch), optional 16/32-bit order id and ASCII SN words, serialised write + readback on any `IPlcClient` (verified on the in-memory simulator alongside the recipe handshake).
+  - `CameraRegistry` + `MultiCameraManager` (`MultiCamera/`): thread-safe registry (id, name, station/line, endpoint URL or local device index, enabled, intrinsics cache, status, last frame, FPS, error) with atomic JSON save/load; manager runs concurrent supervised CameraBridge sessions with per-camera frame routing, status events and fault isolation/reconnect.
+  - New headless suites: `CameraBridgeTests` (102), `FeasibilityTests` (139), `PlcResultBindingTests` (48), `MultiCameraTests` (64) against in-process fake CameraBridge HTTP servers (raw `TcpListener`) and the in-memory PLC simulator. Regression assertions grew from 427 to **780**; see [docs/FEASIBILITY.md](docs/FEASIBILITY.md).
+
 ### Changed
 - **Vision audit — color-aware edges, cleaner shape recognition and 3D UI fixes.**
   - Canny, Sobel, Laplacian and Contour modes now compute per-channel responses and merge them for

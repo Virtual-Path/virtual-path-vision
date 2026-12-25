@@ -81,6 +81,8 @@ outbox or retry queue.
 | `Mqtt.TimeoutMilliseconds` | `3000` | Connect/read/write timeout per event |
 | `Audit.Enabled` | `true` | Write application logs as JSON Lines |
 | `Audit.Path` | `%LOCALAPPDATA%/VirtualPathVision/audit.jsonl` | Audit file path; `%ENV%` variables are expanded and parent folders are created |
+| `Feasibility.ArtifactsRoot` | `artifacts/feasibility` | Evidence + `feasibility-report.json` output root for `POST /api/v1/feasibility` (relative to the working directory); empty disables artifact files |
+| `Feasibility.DefaultSampleCount` | `30` | Synthetic sample count when a feasibility request omits `sampleCount` |
 
 If the API port cannot be bound, the hub records an error and continues with webhook/MQTT/audit.
 Invalid webhook URLs or MQTT settings disable only that individual interface.
@@ -138,8 +140,9 @@ Example:
 ## 4. Loopback REST / OpenAPI / SSE
 
 - Bind address: `127.0.0.1` only (no LAN exposure), no URL ACL or administrator rights needed.
-- `GET` and `OPTIONS` are supported. `OPTIONS` always returns `204` with CORS headers
-  (`Access-Control-Allow-Origin: *`, `Authorization, Content-Type`, `GET, OPTIONS`).
+- `GET`, `POST` (feasibility route only) and `OPTIONS` are supported. `OPTIONS` always returns `204`
+  with CORS headers (`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: Authorization, Content-Type`,
+  `Access-Control-Allow-Methods: GET, POST, OPTIONS`).
 - Unknown/unauthenticated routes return JSON error objects: `{ "error": "..." }`.
 - Query limits larger than 200 are clamped; recent results are returned newest first.
 
@@ -151,6 +154,17 @@ Example:
 | `GET /api/v1/results/latest` | Bearer if token set | Latest event object; `404 {"error":"no_results"}` before the first event |
 | `GET /api/v1/results?limit=N` | Bearer if token set | `{count, items:[...]}` (default 20, clamped 1..200) |
 | `GET /api/v1/events` | Bearer if token set | SSE stream (`text/event-stream`) |
+| `POST /api/v1/feasibility` | Bearer if token set | Run quality feasibility validation from a `FeasibilityRequest` body; `200` + `FeasibilityReport` v1 JSON, `X-Feasibility-Id` and `Location` headers; `400`/`413`/`502` JSON errors |
+| `GET /api/v1/feasibility?limit=N` | Bearer if token set | `{count, items:[{id, storedAtUtc, report}]}` newest first (default 20, clamped 1..50) |
+| `GET /api/v1/feasibility/{id}` | Bearer if token set | Stored `FeasibilityReport` v1 JSON; `404 {"error":"not_found"}` when unknown |
+
+The feasibility endpoints validate synthetic, dataset-folder or live CameraBridge samples and
+return reports matching `virtual-path-sim`'s `feasibility-report.v1` contract; request fields,
+report semantics, PLC result binding and the multi-camera registry are documented in
+[`FEASIBILITY.md`](FEASIBILITY.md). `POST` requests are bounded to 1 MB and the request body is
+consumed before auth/route checks so `401`/`405`/`413` responses reach the client cleanly.
+Feasibility evidence and `feasibility-report.json` files are written under
+`Integration.Feasibility.ArtifactsRoot` (default `artifacts/feasibility`).
 
 SSE details:
 
