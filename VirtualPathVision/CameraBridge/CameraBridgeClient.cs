@@ -93,7 +93,16 @@ public sealed class CameraBridgeClient : IDisposable, IAsyncDisposable
         => ExecuteWithRetryAsync("intrinsics", async token =>
         {
             byte[] payload = await GetBytesAsync(Url("/intrinsics"), "intrinsics", token).ConfigureAwait(false);
-            return CameraBridgeIntrinsics.Parse(Encoding.UTF8.GetString(payload));
+            try
+            {
+                return CameraBridgeIntrinsics.Parse(Encoding.UTF8.GetString(payload));
+            }
+            catch (CameraBridgeException ex) when (!ex.IsTransient)
+            {
+                // A bridge that has just bound its port can still answer with an empty / not-yet-populated
+                // intrinsics document until its first frame is rendered; retry instead of failing fast.
+                throw new CameraBridgeException(ex.Message, transient: true, ex.StatusCode, ex);
+            }
         }, cancellationToken);
 
     /// <summary>Fetches the raw 16-bit greyscale depth PNG bytes from <c>/cam1/depth</c>.</summary>

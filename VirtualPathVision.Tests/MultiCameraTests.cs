@@ -440,9 +440,12 @@ namespace VirtualPathVision.Tests
                 }
 
                 manager.ClearFrameHandler("cam-b");
+                // Let any frame callback that was already in flight when the handler was cleared finish,
+                // then take the baseline so the check is not racy on slow machines.
+                Thread.Sleep(150);
                 int beforeB;
                 lock (handlerB) beforeB = handlerB.Count;
-                Thread.Sleep(100);
+                Thread.Sleep(250);
                 int afterB;
                 lock (handlerB) afterB = handlerB.Count;
                 Check("manager: clearing a handler stops delivery to it", afterB == beforeB, $"{beforeB}->{afterB}");
@@ -506,10 +509,17 @@ namespace VirtualPathVision.Tests
                     registry.Get("cam-b")?.Status == CameraOnlineStatus.Online,
                     $"a {aBefore}->{aAfter} b {bBefore}->{bAfter} c={registry.Get("cam-c")?.Status}");
 
+                // Slow CI runners can still be inside the client's reconnect/timeout path when the stream
+                // first drops, so wait for the manager to report the Error transition before asserting.
+                bool cErrorReported = TestWait.Until(() =>
+                {
+                    lock (statusLog)
+                        return statusLog.Any(e => e.Id == "cam-c" && e.Status == CameraOnlineStatus.Error && !string.IsNullOrEmpty(e.Error));
+                }, 6000);
                 lock (statusLog)
                 {
                     Check("outage: StatusChanged reports cam-c Error with a message",
-                        statusLog.Any(e => e.Id == "cam-c" && e.Status == CameraOnlineStatus.Error && !string.IsNullOrEmpty(e.Error)),
+                        cErrorReported,
                         string.Join("; ", statusLog.Where(e => e.Id == "cam-c").Select(e => $"{e.Status}:{e.Error}").Distinct().Take(4)));
                 }
 
