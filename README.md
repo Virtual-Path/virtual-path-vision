@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-932%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-943%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -74,7 +74,7 @@
 | **Feasibility, live camera & multi-camera** | CameraBridge HTTP source adapter (intrinsics, 16-bit depth PNG→mm, RGB JPEG, MJPEG pairing with retry/reconnect, validated against the real `VirtualPathCore.CameraBridge --serve` process), contract-v1 quality feasibility reports via the **Feasibility** page or loopback `POST /api/v1/feasibility` with evidence + artifact JSON, a persistent **Multi-Camera** registry/manager with live per-camera status (Online/Offline/Reconnecting/Error, FPS, last frame, error), and a **PLC result binding** dialog (PASS/NG/RECHECK → PLC points, publish + read back). See [feasibility guide](docs/FEASIBILITY.md). |
 | **System integration** | Loopback REST + OpenAPI 3 + SSE result stream, generic webhook, dependency-free MQTT 3.1.1 publisher (JSON or Sparkplug B protobuf DDATA) and JSONL audit trail — verified by headless tests against local fake endpoints. |
 | **Multi-cloud** | Object storage for AWS S3, Alibaba OSS, Tencent COS, Huawei OBS, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi, GCS (S3 HMAC), MinIO / custom S3 and Azure Blob SAS; NG alert push to DingTalk, WeCom, Feishu/Lark, Slack, Teams or generic webhooks; cloud vision inference via KServe v2/Triton or generic JSON. Real HTTP checks with health validation and headless tests. |
-| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 932 regression assertions (incl. 20 live assertions against the real Core CameraBridge when `virtual-path-core` is available, a real NModbus TCP loopback for PLC result binding, an off-screen STA WPF smoke of the panels/dialogs/MainWindow in EN + 中文, and CameraBridge soak + multi-camera load checks). |
+| **Platform** | .NET 8 WPF desktop app with light/dark themes, EN/中文 UI, barcode/QR tools, multi-cloud evidence path and 943 regression assertions (incl. 11 localization parity checks for both `.resx` files, 20 live assertions against the real Core CameraBridge when `virtual-path-core` is available, a real NModbus TCP loopback for PLC result binding, an off-screen STA WPF smoke of the panels/dialogs/MainWindow in EN + 中文, and CameraBridge soak + multi-camera load checks). |
 
 ### Full feature list
 
@@ -589,7 +589,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI fallback recording
 │   ├── Converters/                  # Value converters (log level → colour, …)
 │   └── face_detection_yunet_2023mar.onnx
-├── VirtualPathVision.Tests/         # Headless regression tests (932 assertions, incl. 27 PLC protocol + 48 PLC result-binding + 37 Modbus TCP loopback + 20 live CameraBridge + 17 soak/load + 58 UI controller + 20 WPF UI smoke checks)
+├── VirtualPathVision.Tests/         # Headless regression tests (943 assertions, incl. 27 PLC protocol + 48 PLC result-binding + 37 Modbus TCP loopback + 20 live CameraBridge + 17 soak/load + 58 UI controller + 20 WPF UI smoke + 11 localization parity checks)
 │   ├── ProductionLineTests.cs       # Stability, target tracking, MES protocol and payloads
 │   ├── ShutdownDeadlockTests.cs     # Shutdown deadlock, Dispose idempotency
 │   ├── InspectionTests.cs           # Detector recall/FP, edge margin, agent escalation and re-plan
@@ -605,6 +605,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── CameraBridgeLoadTests.cs     # Real Core soak (VPV_SOAK_SECONDS) + MultiCameraManager load against 4-8 fake servers (VPV_LOAD_*)
 │   ├── UiControllersTests.cs        # Feasibility / PLC binding / multi-camera panel controllers (headless)
 │   ├── UiSmokeTests.cs              # STA WPF smoke: real App resources/theme, panels + PLC dialog + MainWindow off-screen, EN/中文
+│   ├── LocalizationParityTests.cs   # Strings.resx / Strings.en.resx: XML parse, duplicate keys, identical key sets, no empty values
 │   ├── FakeCameraBridgeServer.cs    # In-process fake CameraBridge (TcpListener) + image/wait helpers
 │   └── contracts/                   # Copied feasibility-report.v1 schema + example (source noted in README)
 ├── VirtualPathVision.Inspection/    # Headless detector, agent loop, dataset and evaluation
@@ -612,6 +613,7 @@ Read: [technical report](docs/TECHNICAL_REPORT.md) ·
 │   ├── PointCloudIo.cs              # PLY (ASCII/binary LE/BE) + PCD (ASCII/binary) read/write
 │   ├── MeshIo.cs                    # OBJ/STL read/write
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info export
+├── docs/QUICKSTART.md               # 5-minute no-hardware tour (EN + 简体中文 summary)
 ├── docs/3D_VISION.md                # 3D vision guide: usage, algorithms, API and tests
 ├── docs/FEASIBILITY.md              # CameraBridge adapter, feasibility API/report, PLC result binding, multi-camera, WPF panels, live validation
 ├── scripts/verify-live-camerabridge.ps1 # Standalone live smoke check against the real Core CameraBridge process
@@ -706,6 +708,8 @@ executable) persists UI preferences such as language, theme and sidebar state.
 ---
 
 ## Getting Started
+
+> **In a hurry?** Follow the [5-minute no-hardware quickstart](docs/QUICKSTART.md) — it tours image processing, 3D vision, the PLC in-memory simulator, quality feasibility and the Cameras page with **no camera, PLC, cloud credentials or Virtual-Path-Core**. (English guide with a 简体中文 summary at the end.)
 
 ### Download (no build required)
 

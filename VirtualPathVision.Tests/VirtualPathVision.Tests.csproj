@@ -34,10 +34,19 @@
     <Compile Include="CameraBridgeLoadTests.cs" />
     <Compile Include="UiControllersTests.cs" />
     <Compile Include="UiSmokeTests.cs" />
+    <Compile Include="LocalizationParityTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="contracts\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Localization parity check reads the real resx files; copy them next to the test binary
+         so the check also works when the tests are launched outside the repository tree. -->
+    <Content Include="..\VirtualPathVision\Resources\Strings.resx" Link="Resources\Strings.resx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\VirtualPathVision\Resources\Strings.en.resx" Link="Resources\Strings.en.resx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

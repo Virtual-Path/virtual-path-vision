@@ -32,7 +32,7 @@
   <img src="https://img.shields.io/badge/OpenCV-5-5C3EE8?style=flat-square&logo=opencv" alt="OpenCV 5"/>
   <img src="https://img.shields.io/badge/3D-Vision-0A84FF?style=flat-square" alt="3D Vision"/>
   <img src="https://img.shields.io/badge/PLC-S7%20%C2%B7%20Modbus%20RTU-0A84FF?style=flat-square" alt="PLC"/>
-  <img src="https://img.shields.io/badge/tests-932%20passed-3FB950?style=flat-square" alt="tests"/>
+  <img src="https://img.shields.io/badge/tests-943%20passed-3FB950?style=flat-square" alt="tests"/>
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square" alt="Windows"/>
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License"/>
 </p>
@@ -74,7 +74,7 @@
 | **可行性验证、实时相机与多相机** | CameraBridge HTTP 实时源适配器（内参、16 位深度 PNG→毫米、RGB JPEG、MJPEG 配对及重试/重连；已对接真实 `VirtualPathCore.CameraBridge --serve` 进程验证）、通过 **质量可行性** 页面或回环 `POST /api/v1/feasibility` 输出契约 v1 质量可行性报告（含证据与产物 JSON）、带实时状态（在线/离线/重连/错误、FPS、最近帧、错误信息）的 **多相机** 注册表/管理器，以及 **PLC 结果点位绑定** 对话框（PASS/NG/RECHECK → PLC 点位，发布 + 回读）。见 [可行性验证说明](docs/FEASIBILITY.md)。 |
 | **系统集成** | 本地回环 REST + OpenAPI 3 + SSE 结果流、通用 Webhook、无第三方依赖的 MQTT 3.1.1 发布器（JSON 或 Sparkplug B protobuf DDATA）及 JSONL 审计日志，均有无界面测试覆盖。 |
 | **多云服务** | 对象存储支持 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2、Backblaze B2、DigitalOcean Spaces、Wasabi、GCS（S3 HMAC）、MinIO/自定义 S3 与 Azure Blob SAS；NG 告警推送支持钉钉、企业微信、飞书/Lark、Slack、Teams 与通用 Webhook；云视觉推理支持 KServe v2/Triton 与通用 JSON。带真实健康检查与无界面测试。 |
-| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 932 项回归断言（含 20 项针对真实 Core CameraBridge 的实机断言，需本机存在 `virtual-path-core`；37 项真实 NModbus TCP 从站回环的 PLC 结果绑定断言、17 项 CameraBridge 浸泡与多相机压测断言、20 项真实 App 资源/主题下的 STA 离屏 WPF 界面冒烟（面板/对话框/主窗口，中英文切换））。 |
+| **平台** | .NET 8 WPF 桌面应用，明暗主题、中英文界面、条码/二维码、多云证据链路与 943 项回归断言（含 11 项中英文 `.resx` 本地化一致性校验；20 项针对真实 Core CameraBridge 的实机断言，需本机存在 `virtual-path-core`；37 项真实 NModbus TCP 从站回环的 PLC 结果绑定断言、17 项 CameraBridge 浸泡与多相机压测断言、20 项真实 App 资源/主题下的 STA 离屏 WPF 界面冒烟（面板/对话框/主窗口，中英文切换））。 |
 
 ### 完整功能列表
 
@@ -547,7 +547,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   │   └── RecordingComponent.cs    # MP4/H.264 → mp4v/MJPG → AVI 回退录制
 │   ├── Converters/                  # 值转换器（日志级别 → 颜色 等）
 │   └── face_detection_yunet_2023mar.onnx
-├── VirtualPathVision.Tests/         # 无界面回归测试（932 项断言，含 27 项 PLC 协议 + 48 项 PLC 结果绑定 + 37 项 Modbus TCP 回环 + 20 项真实 CameraBridge 实机 + 17 项浸泡/压测 + 58 项 UI 控制器 + 20 项 WPF 界面冒烟）
+├── VirtualPathVision.Tests/         # 无界面回归测试（943 项断言，含 27 项 PLC 协议 + 48 项 PLC 结果绑定 + 37 项 Modbus TCP 回环 + 20 项真实 CameraBridge 实机 + 17 项浸泡/压测 + 58 项 UI 控制器 + 20 项 WPF 界面冒烟 + 11 项本地化一致性）
 │   ├── ProductionLineTests.cs       # 稳定判定、目标跟踪、MES 协议与报文
 │   ├── ShutdownDeadlockTests.cs     # 关窗死锁、Dispose 幂等
 │   ├── InspectionTests.cs           # 检测召回/误报、边缘掩膜、代理升级与复检
@@ -563,6 +563,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   ├── CameraBridgeLoadTests.cs     # 真实 Core 浸泡（VPV_SOAK_SECONDS）+ MultiCameraManager 对 4–8 路假相机压测（VPV_LOAD_*）
 │   ├── UiControllersTests.cs        # 可行性 / PLC 绑定 / 多相机面板控制器（无界面）
 │   ├── UiSmokeTests.cs              # STA WPF 冒烟：真实 App 资源/主题，面板 + PLC 对话框 + 主窗口离屏，中英文切换
+│   ├── LocalizationParityTests.cs   # Strings.resx / Strings.en.resx：XML 解析、重复键、键集合一致、无空值/纯空白值
 │   ├── FakeCameraBridgeServer.cs    # 进程内假 CameraBridge（TcpListener）+ 图像/等待辅助
 │   └── contracts/                   # 复制的 feasibility-report.v1 schema 与示例（来源见 README）
 ├── VirtualPathVision.Inspection/    # 无界面检测器、代理闭环、数据集与评测
@@ -570,6 +571,7 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 │   ├── PointCloudIo.cs              # PLY（ASCII/二进制 LE/BE）+ PCD（ASCII/二进制）读写
 │   ├── MeshIo.cs                    # OBJ/STL 读写
 │   └── CameraCalibrationIo.cs       # OpenCV YAML + ROS camera_info 导出
+├── docs/QUICKSTART.md               # 5 分钟无硬件快速上手（英文正文 + 简体中文速览）
 ├── docs/3D_VISION.md                # 3D 视觉说明：使用、算法、API 与测试
 ├── docs/FEASIBILITY.md              # CameraBridge 适配器、可行性 API/报告、PLC 结果绑定、多相机、WPF 面板、实机验证
 ├── scripts/verify-live-camerabridge.ps1 # 针对真实 Core CameraBridge 进程的独立实机冒烟脚本
@@ -660,6 +662,8 @@ F1 92.47 %、p95 13.75 ms（102 FPS）**；**34.5 %** 的工件在最终动作�
 ---
 
 ## 快速开始
+
+> **想先快速体验？** 请阅读 [5 分钟无硬件快速上手](docs/QUICKSTART.md) —— 无需相机、PLC、云凭据或 Virtual-Path-Core，即可依次体验图像处理、3D 视觉、PLC 内存仿真器、质量可行性与多相机页面（英文正文，文末附简体中文速览）。
 
 ### 直接下载（无需编译）
 

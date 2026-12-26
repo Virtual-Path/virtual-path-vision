@@ -714,17 +714,18 @@ configured.
 ```powershell
 dotnet build VirtualPathVision.sln
 dotnet run --project VirtualPathVision.Tests
-# 932 assertions pass (with virtual-path-core available):
+# 943 assertions pass (with virtual-path-core available):
 #   427 existing + 102 camera bridge + 139 feasibility + 48 PLC result binding + 64 multi-camera
 #   + 20 live CameraBridge (real Core process) + 17 sustain/load + 37 Modbus TCP loopback
-#   + 58 UI controller + 20 WPF UI smoke
+#   + 58 UI controller + 20 WPF UI smoke + 11 localization parity
 # Without the sibling Core repo / binary the live suite reports 1 SKIP-style pass instead of 20 checks
-# and the soak part reports 1 SKIP-style pass instead of 9 (8 load checks still run): 905 assertions.
+# and the soak part reports 1 SKIP-style pass instead of 9 (8 load checks still run): 916 assertions.
 
 # targeted suites (used by the load script):
-dotnet run --project VirtualPathVision.Tests -- --only load     # soak + multi-camera load
-dotnet run --project VirtualPathVision.Tests -- --only modbus   # real NModbus TCP loopback
-dotnet run --project VirtualPathVision.Tests -- --only ui       # off-screen STA WPF smoke
+dotnet run --project VirtualPathVision.Tests -- --only load          # soak + multi-camera load
+dotnet run --project VirtualPathVision.Tests -- --only modbus        # real NModbus TCP loopback
+dotnet run --project VirtualPathVision.Tests -- --only ui            # off-screen STA WPF smoke
+dotnet run --project VirtualPathVision.Tests -- --only localization  # Strings.resx / Strings.en.resx parity
 
 pwsh -File scripts\verify-live-camerabridge.ps1
 # [verify-live-camerabridge] CameraBridge is ready on http://127.0.0.1:<port> ...

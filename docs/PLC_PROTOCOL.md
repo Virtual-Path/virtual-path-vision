@@ -175,7 +175,7 @@ from the Modbus RTU `IPlcClient` adapter:
 `InteropTests.cs` additionally covers the Modbus 32-bit register layouts (all four orders,
 UInt32/Int32/Float32 round-trips and order parsing) and OPC UA security configuration validation.
 `ModbusLoopbackTests.cs` (37 assertions) covers the real Modbus TCP loopback described above
-(37 + 48 + 27 + existing Modbus codec checks in the 932-assertion suite).
+(37 + 48 + 27 + existing Modbus codec checks in the 943-assertion suite).
 
 Run:
 
@@ -187,6 +187,6 @@ dotnet run --project VirtualPathVision.Tests -- --only modbus   # loopback suite
 Current status: **protocol layer + in-memory simulator + S7.NetPlus adapter (CPU selectable) +
 Modbus RTU adapter + Modbus TCP adapter (`ModbusTcpPlcClient`, loopback-verified) + Modbus TCP
 32-bit/batch helpers + OPC UA client security/batch/subscription APIs + Industrial-page card +
-localization + tests done (932 total assertions); real PLC/Snap7 hardware, Modbus RTU serial
+localization + tests done (943 total assertions); real PLC/Snap7 hardware, Modbus RTU serial
 loopback, live secure OPC UA server, OPC UA Server and other vendor PLC protocols are not yet
 implemented/validated.**
